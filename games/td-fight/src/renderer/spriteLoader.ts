@@ -1,3 +1,4 @@
+import { loadedImage, loadImage } from '@shared/preload';
 import { getFighter } from '../engine/fighters';
 import type { CombatantId, FighterAppearance } from '../engine/types';
 import { BOSS_EXPRESSIONS, type BossExpression } from './bossExpression';
@@ -38,13 +39,21 @@ function canvas(size = SHEET_SIZE): HTMLCanvasElement {
   return c;
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Could not load ${url}`));
-    img.src = url;
-  });
+/** Every sprite sheet and boss head, for the loading screen to fetch before the title appears. */
+export const SPRITE_ASSET_URLS: readonly string[] = [
+  ...Object.values(SHEET_URLS),
+  ...Object.values(BOSS_URLS),
+  ...Object.values(BOSS_FACES_URLS),
+];
+
+/** Runs `use` now when the image is already cached (preloaded), otherwise once it arrives. */
+function withImage(url: string, use: (img: HTMLImageElement) => void): void {
+  const ready = loadedImage(url);
+  if (ready) use(ready);
+  else
+    loadImage(url)
+      .then(use)
+      .catch(() => undefined);
 }
 
 /** Draws an image onto a fresh canvas, removing a #FF00FF background when the corner pixel is magenta. */
@@ -132,18 +141,14 @@ export class SpriteBank {
   constructor() {
     const facesUrl = bossFacesUrl();
     if (facesUrl)
-      loadImage(facesUrl)
-        .then((img) => {
-          this.bossFaces = splitBossFaces(img);
-        })
-        .catch(() => undefined);
+      withImage(facesUrl, (img) => {
+        this.bossFaces = splitBossFaces(img);
+      });
     const url = bossHeadUrl();
     if (url)
-      loadImage(url)
-        .then((img) => {
-          this.bossHead = keyedCanvas(img, img.naturalWidth, img.naturalHeight);
-        })
-        .catch(() => undefined);
+      withImage(url, (img) => {
+        this.bossHead = keyedCanvas(img, img.naturalWidth, img.naturalHeight);
+      });
   }
 
   /** Sheets are generated from the mannequin immediately and swapped for custom art once it loads. */
@@ -161,23 +166,22 @@ export class SpriteBank {
       this.sheets.set(id, sheets);
       this.loadCustom(id);
     }
-    return sheets;
+    // A preloaded sheet is keyed synchronously by loadCustom, replacing the mannequin before first use.
+    return this.sheets.get(id) ?? sheets;
   }
 
   private loadCustom(id: CombatantId): void {
     const url = customUrl(id);
     if (!url || this.loading.has(id)) return;
     this.loading.add(id);
-    loadImage(url)
-      .then((img) => {
-        const base = keyedCanvas(img, SHEET_SIZE, SHEET_SIZE);
-        this.sheets.set(id, {
-          custom: true,
-          base,
-          alt: tinted(base, '#3b82f6', 0.28),
-          flash: tinted(base, '#ffffff', 0.75),
-        });
-      })
-      .catch(() => undefined);
+    withImage(url, (img) => {
+      const base = keyedCanvas(img, SHEET_SIZE, SHEET_SIZE);
+      this.sheets.set(id, {
+        custom: true,
+        base,
+        alt: tinted(base, '#3b82f6', 0.28),
+        flash: tinted(base, '#ffffff', 0.75),
+      });
+    });
   }
 }

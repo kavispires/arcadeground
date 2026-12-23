@@ -1,3 +1,4 @@
+import { loadedImage, loadImage } from '@shared/preload';
 import type { GamePhase, Player } from '../engine/types';
 import { BIA_CELL, BIA_COLUMNS, BIA_DRAW_SIZE, biaFrame } from './biaSheet';
 
@@ -15,17 +16,15 @@ export function biaSheetUrl(skin: BiaSkin): string | undefined {
   return SHEET_URLS[`../../assets/bia/sheet-${skin}.png`];
 }
 
-const sheets = new Map<BiaSkin, HTMLImageElement>();
-if (typeof Image !== 'undefined') {
-  for (const skin of BIA_SKINS) {
-    const url = biaSheetUrl(skin);
-    if (!url) continue;
-    const image = new Image();
-    image.src = url;
-    image.onload = () => {
-      sheets.set(skin, image);
-    };
-  }
+/** Both outfit sheets, for the loading screen to fetch before the title appears. */
+export const BIA_SHEET_URLS: readonly string[] = Object.values(SHEET_URLS);
+
+function sheetFor(skin: BiaSkin): HTMLImageElement | undefined {
+  const url = biaSheetUrl(skin);
+  if (!url) return undefined;
+  const image = loadedImage(url);
+  if (!image) loadImage(url).catch(() => undefined);
+  return image;
 }
 
 /**
@@ -42,7 +41,7 @@ export function drawBiaSprite(
   time: number,
   skin: BiaSkin = 'dress',
 ): boolean {
-  const sheet = sheets.get(skin) ?? sheets.values().next().value;
+  const sheet = sheetFor(skin) ?? BIA_SKINS.map(sheetFor).find(Boolean);
   if (!sheet) return false;
   const index = biaFrame(player, phase, y, time);
   const sx = (index % BIA_COLUMNS) * BIA_CELL;

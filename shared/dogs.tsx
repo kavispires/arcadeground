@@ -23,6 +23,9 @@ const DOG_URLS = import.meta.glob('./assets/dogs/*.png', {
   import: 'default',
 }) as Record<string, string>;
 
+/** Every dog photo, for a game's loading screen (cameos pop in mid-play, too late to fetch then). */
+export const DOG_IMAGE_URLS: readonly string[] = Object.values(DOG_URLS);
+
 export function dogImageUrl(id: string): string | undefined {
   return DOG_URLS[`./assets/dogs/${id}.png`];
 }
