@@ -1,5 +1,6 @@
 import type { ControlScheme } from '@shared/controls';
 import type { Localized } from '@shared/i18n';
+import type { BiaSkin } from '../renderer/biaSprite';
 
 /**
  * Every player-facing string in Bia Pop!'s UI. Score numbers drawn on the canvas need no translation. Stage and pickup names live in `content.ts`.
@@ -7,6 +8,8 @@ import type { Localized } from '@shared/i18n';
 const en = {
   title: {
     tagline: 'Pop every balloon with Bia',
+    outfit: 'Outfit',
+    skins: { dress: 'Dress', shorts: 'Shorts' } satisfies Record<BiaSkin, string>,
     tour: 'Tour',
     tourBlurb: 'Ten stages, a 99-second clock, blocks, ladders and prizes.',
     startFrom: 'Start from stage',
@@ -111,6 +114,8 @@ export const biaPopText: Localized<BiaPopText> = {
   pt: {
     title: {
       tagline: 'Estoure todos os balões com a Bia',
+      outfit: 'Roupa',
+      skins: { dress: 'Vestido', shorts: 'Shortinho' },
       tour: 'Turnê',
       tourBlurb: 'Dez fases, um relógio de 99 segundos, blocos, escadas e prêmios.',
       startFrom: 'Começar da fase',

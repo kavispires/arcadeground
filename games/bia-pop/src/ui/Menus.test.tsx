@@ -95,12 +95,13 @@ describe('how to play', () => {
 });
 
 describe('reset progress', () => {
-  it('asks first, then erases scores and stages but keeps sound settings', () => {
+  it('asks first, then erases scores and stages but keeps sound settings and the outfit', () => {
     localStorage.setItem(LEGACY_STORAGE_KEY, '{"state":{"furthestStage":4},"version":1}');
     const store = useSaveStore.getState();
     store.reachStage(4);
     store.recordRun('tour', 12000);
     store.setVolume('musicVolume', 40);
+    store.setSkin('shorts');
     const onReset = vi.fn(() => useSaveStore.getState().resetSave());
     render(
       <TitleScreen
@@ -109,6 +110,7 @@ describe('reset progress', () => {
         onHowTo={vi.fn()}
         onSettings={vi.fn()}
         onReset={onReset}
+        onSkin={vi.fn()}
       />,
     );
 
@@ -124,6 +126,26 @@ describe('reset progress', () => {
     expect(save.furthestStage).toBe(0);
     expect(save.highScores.tour).toBe(0);
     expect(save.musicVolume).toBe(40);
+    expect(save.skin).toBe('shorts');
     expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe('outfit picker', () => {
+  it('marks the saved outfit and picks the other one', () => {
+    const onSkin = vi.fn();
+    render(
+      <TitleScreen
+        save={{ ...useSaveStore.getState(), skin: 'dress' }}
+        onStart={vi.fn()}
+        onHowTo={vi.fn()}
+        onSettings={vi.fn()}
+        onReset={vi.fn()}
+        onSkin={onSkin}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Dress' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Shorts' }));
+    expect(onSkin).toHaveBeenCalledWith('shorts');
   });
 });

@@ -164,6 +164,7 @@ export function App() {
           onHowTo={() => setShowHowTo(true)}
           onSettings={() => setShowSettings(true)}
           onReset={save.resetSave}
+          onSkin={save.setSkin}
         />
         {showHowTo && <HowToPlay onClose={() => setShowHowTo(false)} />}
         {settings}
@@ -190,6 +191,7 @@ export function App() {
         key={session.id}
         controller={controller}
         sound={sound}
+        skin={save.skin}
         onHud={setHud}
         onEvents={onEvents}
         header={

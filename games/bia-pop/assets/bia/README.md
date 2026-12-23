@@ -1,6 +1,11 @@
 # Bia's sprite sheet
 
-Drop Bia's art here as **`sheet.png`**. The game picks it up automatically; until it exists, Bia is drawn as the vector placeholder character.
+Bia has two outfits, picked on the title screen. Each one is a sheet in this folder:
+
+- **`sheet-dress.png`**: her dress (the default).
+- **`sheet-shorts.png`**: shorts and a blue shirt.
+
+The game picks them up automatically. A missing outfit falls back to the other sheet; with no sheets at all, Bia is drawn as the vector placeholder character. To add another outfit, save `sheet-<name>.png` and add `<name>` to `BIA_SKINS` in `src/renderer/biaSprite.ts` (plus its label in `src/i18n/text.ts`).
 
 - **Size:** 512×384 px, a 4×3 grid of 128×128 cells, transparent background.
 - **Facing:** every frame faces **right**. The game mirrors her when she runs left.
@@ -13,6 +18,6 @@ Drop Bia's art here as **`sheet.png`**. The game picks it up automatically; unti
 | 2   | run 3 · run 4 · climb 1 · climb 2                 |
 | 3   | shoot (arm up) · fall · hit · cheer (stage clear) |
 
-`_template/sheet_template.png` is a labeled guide with a stick figure in each pose; draw over it and save as `sheet.png`. Regenerate the guide with `yarn templates:bia-pop`. The layout lives in `src/renderer/biaSheet.ts`.
+`_template/sheet_template.png` is a labeled guide with a stick figure in each pose; draw over it and save it as one of the outfit sheets above. Regenerate the guide with `yarn templates:bia-pop`. The layout lives in `src/renderer/biaSheet.ts`.
 
 The cover poster is `public/bia-pop/poster.jpg` (1024×1024 JPEG, shown on the hub card and behind the title menu). The current one is a placeholder: replace the file to swap in the real art. `yarn templates:bia-pop` only writes the placeholder when that file is missing.

@@ -1,6 +1,6 @@
 > **TD Fliperama note:** this is the source spec for **Bia Pop!** (`games/bia-pop/`, formerly Pop Rush). Deviations from it:
 >
-> - **Branding:** original name and art ("Bia Pop!", modern vector visuals); credited as "Inspired by Super Pang". The heroine is Bia, a little girl drawn from `assets/bia/sheet.png` (see the README there) with the vector character as the fallback. The cover poster is `public/bia-pop/poster.jpg` (currently a placeholder).
+> - **Branding:** original name and art ("Bia Pop!", modern vector visuals); credited as "Inspired by Super Pang". The heroine is Bia, a little girl drawn from `assets/bia/sheet-<outfit>.png` (see the README there) with the vector character as the fallback. The title screen has an **Outfit** picker (Dress or Shorts, saved with the progress and kept on reset). The cover poster is `public/bia-pop/poster.jpg` (currently a placeholder).
 > - **Layout:** the spec's `src/game/{engine,renderer,audio,ui}` tree lives under `games/bia-pop/src/`, plus `state/` for the persisted zustand store (`bia-pop:v1`, which reads an old `pop-rush:v1` save when there is no new one) and `i18n/`.
 > - **Menus:** TD Fliperama's house style (`shared/ui/kit.tsx`) with a sky-blue accent; Settings has mute (M) plus music and effects volume.
 > - **Language:** English and Brazilian Portuguese via `@shared/i18n`; stage, weapon and prize names are translated in `src/i18n/content.ts`. The READY! banner reads PREPARE-SE! in Portuguese; canvas score numbers need no translation.

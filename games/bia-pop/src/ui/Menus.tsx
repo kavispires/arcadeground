@@ -9,6 +9,7 @@ import { STAGES } from '../engine/stages';
 import type { GameMode, HudSnapshot } from '../engine/types';
 import { PRIZE_HELP, PRIZE_ORDER, stageText } from '../i18n/content';
 import { biaPopText } from '../i18n/text';
+import { BIA_SKINS, type BiaSkin, biaSheetUrl } from '../renderer/biaSprite';
 import type { SaveData } from '../state/useSaveStore';
 import { PickupIcon } from './GameHud';
 
@@ -25,9 +26,54 @@ interface TitleProps {
   onHowTo: () => void;
   onSettings: () => void;
   onReset: () => void;
+  onSkin: (skin: BiaSkin) => void;
 }
 
-export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset }: TitleProps) {
+/** Bia's first idle frame cropped from an outfit's 4×3 sheet. */
+function SkinPortrait({ skin }: { skin: BiaSkin }) {
+  const url = biaSheetUrl(skin);
+  return (
+    <span
+      aria-hidden="true"
+      className="block size-11 bg-no-repeat"
+      style={
+        url
+          ? { backgroundImage: `url(${url})`, backgroundSize: '400% 300%', backgroundPosition: '0 0' }
+          : undefined
+      }
+    />
+  );
+}
+
+function SkinPicker({ skin, onSkin }: { skin: BiaSkin; onSkin: (skin: BiaSkin) => void }) {
+  const t = useTranslation(biaPopText).title;
+  return (
+    <fieldset className="rounded-2xl border border-white/10 bg-ink/70 px-2 pt-0.5 pb-2 backdrop-blur-sm">
+      <legend className="px-1 text-xs tracking-widest text-white/60 uppercase">{t.outfit}</legend>
+      <div className="grid grid-cols-2 gap-2">
+        {BIA_SKINS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={skin === option}
+            onClick={() => onSkin(option)}
+            className={clsx(
+              'flex items-center justify-center gap-1.5 rounded-xl border-2 pr-3 focus-visible:outline-2 focus-visible:outline-accent-bright',
+              skin === option ? 'border-accent bg-accent/20' : 'border-white/15 bg-white/5 hover:bg-white/10',
+            )}
+          >
+            <SkinPortrait skin={option} />
+            <span className="font-display text-sm font-black tracking-wide uppercase italic">
+              {t.skins[option]}
+            </span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset, onSkin }: TitleProps) {
   const scheme = useControls();
   const t = useTranslation(biaPopText).title;
   const language = useLanguage();
@@ -41,6 +87,7 @@ export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset }: Tit
         {t.tagline}
       </p>
       <div className="flex w-full max-w-sm flex-col gap-3">
+        <SkinPicker skin={save.skin} onSkin={onSkin} />
         <MenuButton primary autoFocus onClick={() => onStart('tour', 0)}>
           <span className="inline-flex items-center gap-2">
             <Play className="size-5" aria-hidden="true" /> {t.tour}

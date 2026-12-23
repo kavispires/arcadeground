@@ -5,6 +5,7 @@ import { HUD_HEIGHT, LOGICAL_HEIGHT } from '../engine/constants';
 import { toHudSnapshot } from '../engine/simulation';
 import type { GameEvent, HudSnapshot } from '../engine/types';
 import { biaPopText } from '../i18n/text';
+import type { BiaSkin } from '../renderer/biaSprite';
 import { CanvasRenderer, VIEW_HEIGHT, VIEW_WIDTH } from '../renderer/canvasRenderer';
 import type { GameController } from './gameController';
 
@@ -15,6 +16,8 @@ interface Props {
   onEvents: (events: GameEvent[]) => void;
   /** Overlays positioned over the canvas. */
   children?: ReactNode;
+  /** Bia's outfit for this session. */
+  skin: BiaSkin;
   /** Rendered on top of the canvas in a 384 × 40 logical band that scales with it (the HUD). */
   header?: ReactNode;
 }
@@ -23,7 +26,7 @@ const sameHud = (a: HudSnapshot | null, b: HudSnapshot) =>
   !!a && (Object.keys(b) as (keyof HudSnapshot)[]).every((key) => a[key] === b[key]);
 
 /** Owns the requestAnimationFrame loop, keyboard listeners and canvas sizing for one session. */
-export function GameCanvas({ controller, sound, onHud, onEvents, children, header }: Props) {
+export function GameCanvas({ controller, sound, skin, onHud, onEvents, children, header }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const columnRef = useRef<HTMLDivElement>(null);
@@ -37,6 +40,7 @@ export function GameCanvas({ controller, sound, onHud, onEvents, children, heade
     const frame = frameRef.current;
     if (!canvas || !frame) return;
     const renderer = new CanvasRenderer(canvas);
+    renderer.skin = skin;
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     renderer.reducedMotion = motionQuery.matches;
     const onMotion = () => {
@@ -115,7 +119,7 @@ export function GameCanvas({ controller, sound, onHud, onEvents, children, heade
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onHidden);
     };
-  }, [controller, sound]);
+  }, [controller, sound, skin]);
 
   return (
     <div

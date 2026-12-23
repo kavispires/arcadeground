@@ -1,7 +1,7 @@
 import type { GamePhase, Player } from '../engine/types';
 
 /**
- * Bia's sprite sheet layout (`assets/bia/sheet.png`): a 4×3 grid of 128px cells, all facing right, read
+ * Bia's sprite sheet layout (`assets/bia/sheet-<outfit>.png`): a 4×3 grid of 128px cells, all facing right, read
  * left to right, top to bottom. Each cell maps to 32×32 arena pixels (4 sheet px per arena px) with Bia's
  * feet on the bottom-center; she should stand about 112px tall, matching her 20×28 play box.
  */

@@ -1,22 +1,37 @@
 import type { GamePhase, Player } from '../engine/types';
 import { BIA_CELL, BIA_COLUMNS, BIA_DRAW_SIZE, biaFrame } from './biaSheet';
 
-const SHEET_URL = Object.values(
-  import.meta.glob('../../assets/bia/sheet.png', { eager: true, query: '?url', import: 'default' }),
-)[0] as string | undefined;
+/** Bia's outfits; each is `assets/bia/sheet-<skin>.png`. */
+export const BIA_SKINS = ['dress', 'shorts'] as const;
+export type BiaSkin = (typeof BIA_SKINS)[number];
 
-let sheet: HTMLImageElement | null = null;
-if (SHEET_URL && typeof Image !== 'undefined') {
-  const image = new Image();
-  image.src = SHEET_URL;
-  image.onload = () => {
-    sheet = image;
-  };
+const SHEET_URLS = import.meta.glob('../../assets/bia/sheet-*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+export function biaSheetUrl(skin: BiaSkin): string | undefined {
+  return SHEET_URLS[`../../assets/bia/sheet-${skin}.png`];
+}
+
+const sheets = new Map<BiaSkin, HTMLImageElement>();
+if (typeof Image !== 'undefined') {
+  for (const skin of BIA_SKINS) {
+    const url = biaSheetUrl(skin);
+    if (!url) continue;
+    const image = new Image();
+    image.src = url;
+    image.onload = () => {
+      sheets.set(skin, image);
+    };
+  }
 }
 
 /**
- * Draws Bia from the sprite sheet with her feet at (x, y), mirrored when she faces left. Returns false
- * while there is no sheet yet, so the caller can draw the vector placeholder instead.
+ * Draws Bia from her outfit's sprite sheet (or the other outfit's while it loads) with her feet at (x, y),
+ * mirrored when she faces left. Returns false while there is no sheet yet, so the caller can draw the
+ * vector placeholder instead.
  */
 export function drawBiaSprite(
   ctx: CanvasRenderingContext2D,
@@ -25,7 +40,9 @@ export function drawBiaSprite(
   x: number,
   y: number,
   time: number,
+  skin: BiaSkin = 'dress',
 ): boolean {
+  const sheet = sheets.get(skin) ?? sheets.values().next().value;
   if (!sheet) return false;
   const index = biaFrame(player, phase, y, time);
   const sx = (index % BIA_COLUMNS) * BIA_CELL;
