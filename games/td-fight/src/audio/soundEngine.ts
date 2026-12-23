@@ -324,6 +324,17 @@ export class SoundEngine {
     }
   }
 
+  /** A dog barks: two quick yips with a breathy edge, on the effects channel. */
+  bark(pitch: number, start = 0): void {
+    if (!this.ctx || this.muted) return;
+    [start, start + 0.17].forEach((delay, i) => {
+      const f = pitch * (i ? 0.92 : 1);
+      this.tone(f * 1.25, f * 0.7, 0.11, 'sawtooth', 0.16, delay);
+      this.tone(f * 0.5, f * 0.35, 0.1, 'square', 0.1, delay);
+      this.hiss(0.08, 0.12, f * 3, f * 1.5, delay);
+    });
+  }
+
   unlockJingle(): void {
     if (!this.ctx || this.muted) return;
     [523, 659, 784, 1046, 1318].forEach((f, i) => {

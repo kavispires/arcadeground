@@ -6,9 +6,11 @@ import { ladderDifficulty } from './engine/ai';
 import { BOSS_NAME } from './engine/boss';
 import { FIGHTERS, getFighter, isFighterId } from './engine/fighters';
 import { buildLadder, fighterUnlockOrder, type LadderMatch } from './engine/progression';
-import type { FighterId, GameMode, HudSnapshot, OpponentId } from './engine/types';
+import type { FighterId, GameEvent, GameMode, HudSnapshot, OpponentId } from './engine/types';
 import { availableFighters, useSaveStore } from './state/useSaveStore';
 import { CharacterSelect, DIFFICULTY_LEVEL, type SelectResult } from './ui/CharacterSelect';
+import { DogCameoView } from './ui/DogCameo';
+import { type Cameo, DogCameos } from './ui/dogCameos';
 import { FightHud } from './ui/FightHud';
 import { GameCanvas } from './ui/GameCanvas';
 import { type DummyMode, GameController, type HistoryEntry } from './ui/gameController';
@@ -63,8 +65,6 @@ type Screen =
   | { kind: 'victory' }
   | { kind: 'inspector' };
 
-const noop = () => undefined;
-
 type Outcome = { kind: 'none' } | { kind: 'won' } | { kind: 'lost' } | { kind: 'unlock'; id: FighterId };
 
 const DUMMY_MODES: [DummyMode, string][] = [
@@ -98,6 +98,7 @@ export function App() {
   const [dummy, setDummy] = useState<DummyMode>('stand');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const sessionCount = useRef(0);
+  const [cameo, setCameo] = useState<Cameo | null>(null);
 
   const sound = useMemo(() => new SoundEngine(), []);
   useGamepadMenu(screen.kind !== 'fight' || paused || outcome.kind !== 'none', () => sound.ui('move'));
@@ -166,6 +167,21 @@ export function App() {
         : null,
     [session],
   );
+  const dogs = useMemo(() => (session ? new DogCameos() : null), [session]);
+  const onFightEvents = useCallback(
+    (events: GameEvent[]) => {
+      const next = dogs?.handle(events, performance.now());
+      if (!next) return;
+      setCameo(next);
+      // Bark as the dog finishes popping in and the WOOF bubble appears.
+      sound.bark(next.dog.barkPitch, 0.35);
+    },
+    [dogs, sound],
+  );
+  useEffect(() => {
+    if (dogs) setCameo(null);
+  }, [dogs]);
+
   // The practice dummy mode is applied live so changing it never restarts the match.
   if (controller) controller.dummy = dummy;
 
@@ -402,9 +418,16 @@ export function App() {
           exaggeratedBlood={save.exaggeratedBlood}
           mirror={session.p1 === session.p2}
           onHud={setHud}
-          onEvents={noop}
+          onEvents={onFightEvents}
           onPauseKey={togglePause}
-          hud={hud && <FightHud hud={hud} />}
+          hud={
+            <>
+              {hud && <FightHud hud={hud} />}
+              {cameo && (
+                <DogCameoView key={cameo.key} cameo={cameo} paused={paused} onDone={() => setCameo(null)} />
+              )}
+            </>
+          }
         >
           {paused && !ended && (
             <PauseMenu

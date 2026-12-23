@@ -97,6 +97,73 @@ body {
   animation-play-state: paused;
 }
 
+/* Combo dog cameo: pop in from the side, bark, duck out. */
+.dog-cameo {
+  --dog-out: -110%;
+  animation: dog-pop 1.3s ease-in-out both;
+}
+
+.dog-cameo[data-side="right"] {
+  --dog-out: 110%;
+}
+
+.dog-bark {
+  animation: dog-bark 1.3s both;
+}
+
+[data-paused="true"].dog-cameo,
+[data-paused="true"] .dog-bark {
+  animation-play-state: paused;
+}
+
+@keyframes dog-pop {
+  0% {
+    transform: translate(var(--dog-out), 12%) rotate(0deg);
+  }
+  18% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  28% {
+    transform: translate(0, -6%) rotate(-3deg);
+  }
+  38%,
+  72% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate(var(--dog-out), 12%) rotate(0deg);
+  }
+}
+
+@keyframes dog-bark {
+  0%,
+  22% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  30%,
+  68% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes dog-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+}
+
 @keyframes fusion-converge {
   0% {
     opacity: 0;
@@ -114,6 +181,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dog-cameo {
+    animation-name: dog-fade;
+  }
+  .dog-bark {
+    animation: none;
+  }
   .fusion-echo {
     display: none;
   }
