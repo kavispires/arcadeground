@@ -133,7 +133,7 @@ describe('specials', () => {
     }
   });
 
-  it("keeps Mug Toss on back-forward without firing Marcelo's Water Cannon on the same input", () => {
+  it("keeps Mug Toss on back-forward without firing Marcelo's Dice Cannon on the same input", () => {
     const mugToss = motionSteps(['B', 'F'], 'lp');
     const flaviane = fightingMatch('flaviane', 'kavis');
     script(flaviane, mugToss);
@@ -196,9 +196,9 @@ describe('specials', () => {
     expect(p2Of(standing).hp).toBe(100 - 2);
   });
 
-  it('Geyser telegraphs under the opponent, then erupts', () => {
+  it('Dice Geyser telegraphs under the opponent, then erupts', () => {
     const state = fightingMatch('marcelo', 'kavis', { x1: 300, x2: 460 });
-    script(state, command('marcelo', 'marcelo_geyser'));
+    script(state, command('marcelo', 'marcelo_dice_geyser'));
     run(state, 20);
     expect(state.projectiles[0]?.x).toBe(460);
     expect(p2Of(state).hp).toBe(100);
@@ -277,23 +277,23 @@ describe('specials', () => {
     expect(state.p1.hp).toBe(100 - 10);
   });
 
-  it('Tsunami Tackle armors through one hit', () => {
+  it('Roll for Initiative armors through one hit', () => {
     const state = fightingMatch('marcelo', 'kavis', { x1: 300, x2: 360 });
-    script(state, command('marcelo', 'marcelo_tsunami_tackle'));
+    script(state, command('marcelo', 'marcelo_roll_for_initiative'));
     const events = eventsOf(state, 30, idle, press('lp'));
     expect(events.some((e) => e.type === 'armor')).toBe(true);
     expect(p2Of(state).hp).toBe(100 - 14);
   });
 
-  it('Whirlpool Slam grabs through block, but only up close', () => {
-    const whirlpool = command('marcelo', 'marcelo_whirlpool_slam');
+  it('Critical Hit grabs through block, but only up close', () => {
+    const criticalHit = command('marcelo', 'marcelo_critical_hit');
     const close = fightingMatch('marcelo', 'kavis', { x1: 380, x2: 440 });
-    script(close, whirlpool, press('block'));
+    script(close, criticalHit, press('block'));
     run(close, 30, idle, press('block'));
     expect(p2Of(close).hp).toBe(100 - 16);
 
     const far = fightingMatch('marcelo', 'kavis', { x1: 380, x2: 470 });
-    script(far, whirlpool, press('block'));
+    script(far, criticalHit, press('block'));
     run(far, 30, idle, press('block'));
     expect(p2Of(far).hp).toBe(100);
   });

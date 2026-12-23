@@ -41,13 +41,13 @@ describe('PauseMenu', () => {
     const controlsTab = screen.getByRole('tab', { name: 'Controls' });
     const movesTab = screen.getByRole('tab', { name: 'Moves' });
     expect(controlsTab.getAttribute('aria-selected')).toBe('true');
-    expect(screen.queryByText('Water Cannon')).toBeNull();
+    expect(screen.queryByText('Dice Cannon')).toBeNull();
 
     fireEvent.keyDown(controlsTab, { key: 'ArrowRight' });
 
     expect(movesTab.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(movesTab);
-    expect(screen.getByText('Water Cannon')).toBeTruthy();
+    expect(screen.getByText('Dice Cannon')).toBeTruthy();
     expect(screen.getByText('← → → + LP')).toBeTruthy();
     expect(screen.getByText('Signature combo')).toBeTruthy();
     const lowPunch = screen.getByText('LP', { exact: true });
@@ -135,7 +135,7 @@ describe('PauseMenu', () => {
     buttons[0].pressed = true;
     step();
     expect(click).toHaveBeenCalled();
-    expect(screen.getByText('Water Cannon')).toBeTruthy();
+    expect(screen.getByText('Dice Cannon')).toBeTruthy();
   });
 });
 

@@ -237,12 +237,132 @@ function drawMoveFlourish(ctx: Ctx, f: FighterState, def: MoveDefinition, frame:
       ctx.stroke();
     }
   }
+  if (effect?.type === 'grab') {
+    // Critical Hit: a small green-and-purple burst hugging the fist. It stays well short of the
+    // grab's point-blank reach so it never reads as a ranged attack.
+    const t = (f.moveFrame - def.startup + 3) / (def.active + 15);
+    if (t > 0 && t < 1) {
+      const handX = f.x + f.facing * 24;
+      const handY = f.y - 78;
+      const reach = 6 + 16 * Math.min(1, t * 3);
+      ctx.globalAlpha = t < 0.5 ? 1 : 1 - (t - 0.5) * 2;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 8;
+      const aim = f.facing < 0 ? Math.PI : 0;
+      const bands = ['#22c55e', '#86efac', '#c084fc', '#7e22ce'];
+      bands.forEach((band, i) => {
+        const spread = 0.22 + i * 0.05;
+        ctx.strokeStyle = band;
+        ctx.shadowColor = band;
+        ctx.beginPath();
+        ctx.ellipse(
+          handX,
+          handY,
+          reach * (0.55 + i * 0.15),
+          6 + i * 3,
+          0,
+          aim - spread * Math.PI,
+          aim + spread * Math.PI,
+        );
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#f5d0fe';
+      ctx.shadowColor = '#a855f7';
+      for (let i = 0; i < 4; i++) {
+        const along = ((i * 0.31 + t * 1.6) % 1) * reach;
+        const y = handY + Math.sin(i * 2.3 + frame * 0.6) * (5 + along * 0.3);
+        drawSparkle(ctx, handX + f.facing * along, y, 1.5 + (i % 2));
+      }
+    }
+  }
   if (effect?.type === 'dash' && inActive(f, def)) {
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = color;
     const behind = effect.vx >= 0 ? -f.facing : f.facing;
     for (let i = 1; i <= 3; i++) ctx.fillRect(f.x + behind * (14 + i * 10), f.y - 70 + i * 12, 16, 2);
   }
+  ctx.restore();
+}
+
+/** A four-point twinkle star. */
+function drawSparkle(ctx: Ctx, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 2);
+  ctx.quadraticCurveTo(x, y, x + r * 2, y);
+  ctx.quadraticCurveTo(x, y, x, y + r * 2);
+  ctx.quadraticCurveTo(x, y, x - r * 2, y);
+  ctx.quadraticCurveTo(x, y, x, y - r * 2);
+  ctx.fill();
+}
+
+/** A six-sided die with pips, centered at (x, y). */
+function drawDie(ctx: Ctx, x: number, y: number, size: number, spin: number, edge: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spin);
+  ctx.fillStyle = '#fffbeb';
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-size / 2, -size / 2, size, size, size * 0.22);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#134e4a';
+  const pip = Math.max(0.7, size * 0.1);
+  for (const [px, py] of [
+    [-0.25, -0.25],
+    [0, 0],
+    [0.25, 0.25],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(px * size, py * size, pip, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function tracePolygon(ctx: Ctx, points: readonly (readonly [number, number])[]) {
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (const [x, y] of points.slice(1)) ctx.lineTo(x, y);
+}
+
+/** A spinning twenty-sided die: hexagonal outline, a central face, and a "20". */
+function drawD20(ctx: Ctx, r: number, spin: number, edge: string) {
+  ctx.save();
+  ctx.rotate(spin);
+  const hex = Array.from({ length: 6 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+    return [Math.cos(a) * r, Math.sin(a) * r] as const;
+  });
+  const face = [hex[0], hex[2], hex[4]].map(([x, y]) => [x * 0.55, y * 0.55] as const);
+  ctx.fillStyle = '#fffbeb';
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  tracePolygon(ctx, hex);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#99f6e4';
+  ctx.beginPath();
+  tracePolygon(ctx, face);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  face.forEach(([x, y], i) => {
+    for (const [hx, hy] of [hex[(i * 2 + 5) % 6], hex[i * 2], hex[(i * 2 + 1) % 6]]) {
+      ctx.moveTo(x, y);
+      ctx.lineTo(hx, hy);
+    }
+  });
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#134e4a';
+  ctx.font = `900 ${Math.round(r * 0.62)}px "Avenir Next Condensed", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('20', 0, r * 0.06);
   ctx.restore();
 }
 
@@ -253,15 +373,12 @@ function drawProjectile(ctx: Ctx, p: Projectile, frame: number) {
   ctx.shadowColor = p.color;
   ctx.shadowBlur = 10;
   if (p.armDelay && p.armDelay > 0) {
-    // Telegraph: bubbles at the floor where it will erupt.
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = 0.7;
+    // Telegraph: little dice tumbling on the floor where it will erupt.
+    ctx.globalAlpha = 0.8;
     for (let i = 0; i < 4; i++) {
       const x = Math.sin(frame * 0.5 + i * 1.6) * p.radius;
-      const y = -((frame * 1.5 + i * 5) % 14);
-      ctx.beginPath();
-      ctx.arc(x, y + FLOOR_Y - p.y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      const y = -((frame * 1.5 + i * 5) % 14) + FLOOR_Y - p.y;
+      drawDie(ctx, x, y, 5, frame * 0.3 + i, p.color);
     }
     ctx.restore();
     return;
@@ -282,33 +399,25 @@ function drawProjectile(ctx: Ctx, p: Projectile, frame: number) {
       ctx.fill();
       break;
     }
-    case 'water': {
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f0fdfa';
-      ctx.beginPath();
-      ctx.arc(dir * 4, -4, p.radius * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      for (let i = 1; i <= 3; i++) {
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(-dir * (p.radius + i * 6), Math.sin(frame * 0.6 + i) * 4, 3.5 - i * 0.7, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    case 'd20': {
+      drawD20(ctx, p.radius * 1.4, frame * 0.2 * dir, '#0f766e');
       break;
     }
-    case 'geyser': {
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = 0.8;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, p.radius, p.radius * 1.3, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Water column trailing down to the floor.
-      ctx.globalAlpha = 0.45;
-      ctx.fillRect(-p.radius * 0.6, 0, p.radius * 1.2, Math.max(0, FLOOR_Y - p.y));
+    case 'dice': {
+      // A fountain of tumbling dice, trailing down to the floor.
+      const height = Math.max(0, FLOOR_Y - p.y);
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4;
+        drawDie(
+          ctx,
+          Math.sin(frame * 0.4 + i * 2) * p.radius * 0.6,
+          t * height,
+          7 - t * 2,
+          frame * 0.35 + i,
+          p.color,
+        );
+      }
+      drawDie(ctx, 0, 0, 10, frame * 0.25, p.color);
       break;
     }
     case 'volt': {

@@ -160,7 +160,11 @@ export class SoundEngine {
           if (style === 'volt' || move.visual === 'beam' || move.visual === 'pillar')
             this.tone(2400, 900, 0.18, 'sawtooth', 0.11);
           else if (style === 'seed') this.tone(900, 1300, 0.1, 'triangle', 0.14);
-          else if (style === 'water' || style === 'geyser') this.hiss(0.35, 0.24, 300, 1400);
+          else if (style === 'd20' || style === 'dice')
+            // Dice clattering on a table.
+            [0, 0.05, 0.09, 0.15, 0.19].forEach((delay, i) => {
+              this.tone(1800 - i * 180, 1200 - i * 120, 0.03, 'square', 0.1, delay);
+            });
           else if (style === 'mug') this.tone(1300, 1500, 0.12, 'triangle', 0.14);
           else if (style === 'heart')
             [660, 880].forEach((f, i) => {

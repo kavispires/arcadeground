@@ -73,8 +73,8 @@ export interface Box {
 
 export type ProjectileStyle =
   | 'seed'
-  | 'water'
-  | 'geyser'
+  | 'd20'
+  | 'dice'
   | 'volt'
   | 'mug'
   | 'heart'

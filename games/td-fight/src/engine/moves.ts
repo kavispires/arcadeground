@@ -310,10 +310,10 @@ export const SPECIAL_MOVES = {
     vfxColor: '#16a34a',
   }),
 
-  // Marcelo · Tidal Force: slow, heavy and impossible to push around.
-  marcelo_water_cannon: move({
-    id: 'marcelo_water_cannon',
-    name: 'Water Cannon',
+  // Marcelo · Tidal Force: the RPG game master. Slow, heavy and impossible to push around; everything is dice.
+  marcelo_dice_cannon: move({
+    id: 'marcelo_dice_cannon',
+    name: 'Dice Cannon',
     kind: 'special_punch',
     height: 'mid',
     frames: [14, 2, 22],
@@ -326,7 +326,7 @@ export const SPECIAL_MOVES = {
     knockback: 3,
     effect: {
       type: 'projectile',
-      style: 'water',
+      style: 'd20',
       speed: 3.2,
       radius: 14,
       ttl: 170,
@@ -335,9 +335,9 @@ export const SPECIAL_MOVES = {
     },
     vfxColor: '#2dd4bf',
   }),
-  marcelo_tsunami_tackle: move({
-    id: 'marcelo_tsunami_tackle',
-    name: 'Tsunami Tackle',
+  marcelo_roll_for_initiative: move({
+    id: 'marcelo_roll_for_initiative',
+    name: 'Roll for Initiative',
     kind: 'special_kick',
     height: 'mid',
     frames: [12, 16, 24],
@@ -352,9 +352,9 @@ export const SPECIAL_MOVES = {
     effect: { type: 'dash', vx: 4.2, armor: true },
     vfxColor: '#0d9488',
   }),
-  marcelo_whirlpool_slam: move({
-    id: 'marcelo_whirlpool_slam',
-    name: 'Whirlpool Slam',
+  marcelo_critical_hit: move({
+    id: 'marcelo_critical_hit',
+    name: 'Critical Hit',
     kind: 'special_punch',
     height: 'mid',
     frames: [6, 3, 30],
@@ -368,9 +368,9 @@ export const SPECIAL_MOVES = {
     effect: { type: 'grab', range: 64 },
     vfxColor: '#5eead4',
   }),
-  marcelo_geyser: move({
-    id: 'marcelo_geyser',
-    name: 'Geyser',
+  marcelo_dice_geyser: move({
+    id: 'marcelo_dice_geyser',
+    name: 'Dice Geyser',
     kind: 'special_kick',
     height: 'mid',
     frames: [14, 2, 22],
@@ -384,7 +384,7 @@ export const SPECIAL_MOVES = {
     knockdown: true,
     effect: {
       type: 'projectile',
-      style: 'geyser',
+      style: 'dice',
       speed: 0,
       radius: 15,
       ttl: 40,
