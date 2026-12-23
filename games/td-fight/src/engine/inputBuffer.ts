@@ -1,4 +1,4 @@
-import { INPUT_BUFFER_FRAMES } from './constants';
+import { INPUT_BUFFER_FRAMES, LONG_MOTION_BUFFER_FRAMES } from './constants';
 import type { Button, Dir, DirPress, Facing, InputFrame, Motion } from './types';
 
 export const BUTTONS: readonly Button[] = ['lp', 'hp', 'lk', 'hk'];
@@ -45,31 +45,30 @@ export function pressedButton(input: InputFrame, prev: InputFrame): Button | nul
 
 /** Appends this frame's direction presses and drops anything older than the buffer window. */
 export function recordDirections(buffer: DirPress[], dirs: Dir[], frame: number): DirPress[] {
-  const kept = buffer.filter((entry) => frame - entry.frame <= INPUT_BUFFER_FRAMES);
+  const kept = buffer.filter((entry) => frame - entry.frame <= LONG_MOTION_BUFFER_FRAMES);
   for (const dir of dirs) kept.push({ dir, frame });
   return kept;
 }
 
-const MOTION_DIRS: Record<Motion, [Dir, Dir]> = {
-  BF: ['B', 'F'],
-  DF: ['D', 'F'],
-  DD: ['D', 'D'],
-};
-
-/** True when the last two buffered presses spell the motion within the buffer window. */
+/** Match the most recent taps in order. A diagonal can satisfy one tap, never two. */
 export function matchesMotion(buffer: readonly DirPress[], motion: Motion, frame: number): boolean {
-  const recent = buffer.filter((entry) => frame - entry.frame <= INPUT_BUFFER_FRAMES);
-  if (recent.length < 2) return false;
-  const [first, second] = MOTION_DIRS[motion];
-  const last = recent[recent.length - 1];
-  if (last.dir !== second) return false;
-  for (let i = recent.length - 2; i >= 0; i--) {
-    const entry = recent[i];
-    if (entry.dir === first && (first !== second || entry.frame < last.frame)) return true;
-    // A stray up press breaks a motion; other directions in between (e.g. diagonals) are fine.
-    if (entry.dir === 'U') return false;
+  const window = motion.length === 2 ? INPUT_BUFFER_FRAMES : LONG_MOTION_BUFFER_FRAMES;
+  let index = buffer.length - 1;
+  const last = buffer[index];
+  if (!last || frame - last.frame > INPUT_BUFFER_FRAMES) return false;
+
+  for (let tap = motion.length - 1; tap >= 0; tap--) {
+    const edge = buffer[index];
+    if (!edge || frame - edge.frame > window) return false;
+
+    let matched = false;
+    while (buffer[index]?.frame === edge.frame) {
+      if (buffer[index].dir === motion[tap]) matched = true;
+      index--;
+    }
+    if (!matched) return false;
   }
-  return false;
+  return true;
 }
 
 export function mirrorInput(input: InputFrame): InputFrame {

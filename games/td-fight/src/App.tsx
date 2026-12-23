@@ -23,6 +23,7 @@ import {
 } from './ui/Menus';
 import { SpriteInspector } from './ui/SpriteInspector';
 import { TouchControls } from './ui/TouchControls';
+import { useGamepadMenu } from './ui/useGamepadMenu';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
@@ -85,6 +86,8 @@ export function App() {
   const [dummy, setDummy] = useState<DummyMode>('stand');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const sessionCount = useRef(0);
+
+  useGamepadMenu(screen.kind !== 'fight' || paused || outcome.kind !== 'none');
 
   const sound = useMemo(() => new SoundEngine(), []);
   sound.muted = save.muted;

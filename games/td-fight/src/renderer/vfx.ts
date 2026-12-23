@@ -56,6 +56,23 @@ export class Vfx {
         case 'teleport':
           this.sparks.push({ x: e.x, y: e.y, life: 16, max: 16, size: 24, color: '#a855f7', kind: 'puff' });
           break;
+        case 'heal':
+          this.sparks.push({
+            x: e.x,
+            y: e.y + 40,
+            life: 20,
+            max: 20,
+            size: 26,
+            color: '#86efac',
+            kind: 'ring',
+          });
+          if (e.amount > 0)
+            this.texts.push({ x: e.x, y: e.y, life: 45, text: `+${e.amount}`, color: '#86efac' });
+          break;
+        case 'reflect':
+          this.sparks.push({ x: e.x, y: e.y, life: 14, max: 14, size: 22, color: '#e9d5ff', kind: 'ring' });
+          this.texts.push({ x: e.x, y: e.y - 20, life: 30, text: 'REFLECT!', color: '#e9d5ff' });
+          break;
         case 'glare':
           this.sparks.push({ x: e.x, y: e.y, life: 10, max: 10, size: 40, color: '#ffffff', kind: 'flash' });
           break;

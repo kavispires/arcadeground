@@ -148,7 +148,9 @@ export function CharacterSelect({ mode, available, bossAvailable, initialFighter
         >
           {mode === 'arcade' ? 'Start run' : 'Fight!'}
         </MenuButton>
-        <MenuButton onClick={onBack}>Back</MenuButton>
+        <MenuButton back onClick={onBack}>
+          Back
+        </MenuButton>
       </div>
     </main>
   );

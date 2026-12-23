@@ -3,12 +3,21 @@ import { aiInput, createAi, ladderDifficulty } from './ai';
 import { FIGHTER_IDS } from './fighters';
 import { buildLadder } from './progression';
 import { createMatch, stepMatch } from './simulation';
-import { p2Of } from './testUtils';
+import { fightingMatch, p2Of, press } from './testUtils';
 
 describe('AI', () => {
   it('scales reaction time from 0.55 s to 0.18 s across the ladder', () => {
     expect(createAi(1, ladderDifficulty(0)).reactionFrames).toBe(33);
     expect(createAi(1, ladderDifficulty(6)).reactionFrames).toBe(11);
+  });
+
+  it('can enter a three-tap special with repeated directions while facing left', () => {
+    const state = fightingMatch('flaviane', 'kavis', { x1: 160, x2: 530 });
+    const cpu = createAi(11, 1);
+    for (let frame = 0; frame < 600 && p2Of(state).currentMoveId !== 'kavis_seed_shot'; frame++) {
+      stepMatch(state, [press('left'), aiInput(cpu, state, 1)]);
+    }
+    expect(p2Of(state).currentMoveId).toBe('kavis_seed_shot');
   });
 
   it('finishes CPU-vs-CPU matches for every fighter without NaN', () => {

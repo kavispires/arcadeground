@@ -34,6 +34,7 @@ export const COMBO_RUN_COST = 12;
 
 /** Inputs. */
 export const INPUT_BUFFER_FRAMES = 18;
+export const LONG_MOTION_BUFFER_FRAMES = 30;
 export const QUEUED_BUTTON_FRAMES = 6;
 
 /** Combat feel. */
@@ -47,6 +48,10 @@ export const KNOCKDOWN_FRAMES = 34;
 export const WAKEUP_FRAMES = 14;
 export const THROW_RANGE = 52;
 export const THROW_DISTANCE = 44;
+/** Gravity for bouncing and arcing projectiles. */
+export const PROJECTILE_GRAVITY = 0.18;
+/** A reflected projectile comes back this much faster. */
+export const REFLECT_SPEEDUP = 1.15;
 
 /** Rounds. */
 export const ROUND_SECONDS = 99;

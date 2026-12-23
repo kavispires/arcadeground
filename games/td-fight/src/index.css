@@ -34,6 +34,15 @@ body {
     0 0 24px #f59e0b88;
 }
 
+[data-pad-focus] {
+  outline: 2px solid var(--color-fight);
+  outline-offset: 3px;
+}
+
+[data-pad-editing] {
+  outline-style: dashed;
+}
+
 @keyframes blink {
   0%,
   100% {

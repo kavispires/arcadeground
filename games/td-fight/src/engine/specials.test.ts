@@ -2,34 +2,53 @@ import { describe, expect, it } from 'vitest';
 import { CHAIN_DAMAGE_SCALE } from './constants';
 import { FIGHTER_IDS, FIGHTERS } from './fighters';
 import { EMPTY_INPUT } from './inputBuffer';
-import { getMove, UNIVERSAL_COMBO } from './moves';
+import { getMove, isSpecialKind, UNIVERSAL_COMBO } from './moves';
 import { eventsOf, fightingMatch, p2Of, press, run, script } from './testUtils';
-import type { Button, InputFrame, Motion } from './types';
+import type { Button, Facing, FighterId, InputFrame, Motion, MotionDir } from './types';
 
 const idle = EMPTY_INPUT;
 
-/** Tap-tap input for a fighter facing right. */
-function motion(m: Motion, button: Button): [InputFrame, number][] {
-  const [a, b] =
-    m === 'BF'
-      ? (['left', 'right'] as const)
-      : m === 'DF'
-        ? (['down', 'right'] as const)
-        : (['down', 'down'] as const);
-  return [
-    [press(a), 2],
-    [idle, 2],
-    [press(b), 1],
-    [press(b, button), 1],
-  ];
+function motionSteps(motion: Motion, button: Button, facing: Facing = 1): [InputFrame, number][] {
+  const directions: Record<MotionDir, 'left' | 'right' | 'down'> = {
+    B: facing === 1 ? 'left' : 'right',
+    F: facing === 1 ? 'right' : 'left',
+    D: 'down',
+  };
+  return motion.flatMap((dir, index): [InputFrame, number][] => {
+    const key = directions[dir];
+    return index === motion.length - 1
+      ? [
+          [press(key), 1],
+          [press(key, button), 1],
+        ]
+      : [
+          [press(key), 2],
+          [idle, 2],
+        ];
+  });
+}
+
+function command(fighter: FighterId, moveId: string, facing: Facing = 1) {
+  const special = FIGHTERS[fighter].specials.find((s) => s.moveId === moveId);
+  if (!special) throw new Error(`${fighter} has no special ${moveId}`);
+  return motionSteps(special.motion, special.button, facing);
 }
 
 describe('fighter roster', () => {
-  it('has 8 fighters with two specials each and a reachable signature combo total', () => {
+  it('gives each special a distinct arrow sequence and each fighter a reachable signature combo', () => {
     expect(FIGHTER_IDS).toHaveLength(8);
+    const allMoves = new Set<string>();
+    const allMotions = new Set<string>();
     for (const id of FIGHTER_IDS) {
       const def = FIGHTERS[id];
-      for (const special of def.specials) expect(() => getMove(special.moveId)).not.toThrow();
+      for (const special of def.specials) {
+        const move = getMove(special.moveId);
+        expect(isSpecialKind(move.kind)).toBe(true);
+        // Kick-button specials are kicks, so they hurt THE BIG HEAD at full strength.
+        expect(move.kind).toBe(special.button.endsWith('k') ? 'special_kick' : 'special_punch');
+        allMoves.add(special.moveId);
+        allMotions.add(special.motion.join(''));
+      }
       const chained = def.signatureCombo.inputs.reduce(
         (sum, b, i) =>
           sum + (i === 0 ? getMove(b).damage : Math.round(getMove(b).damage * CHAIN_DAMAGE_SCALE)),
@@ -37,32 +56,75 @@ describe('fighter roster', () => {
       );
       expect(chained).toBeLessThanOrEqual(def.signatureCombo.totalDamage);
     }
+    expect(allMoves.size).toBe(32);
+    expect(allMotions.size).toBe(32);
     expect(UNIVERSAL_COMBO.totalDamage).toBe(22);
+  });
+
+  it('keeps every special inside its balance band', () => {
+    for (const id of FIGHTER_IDS) {
+      for (const special of FIGHTERS[id].specials) {
+        const move = getMove(special.moveId);
+        const type = move.effect?.type;
+        const label = `${id} ${move.name}`;
+        if (type === 'projectile') {
+          expect(move.damage, label).toBeLessThanOrEqual(13);
+          expect(move.startup, label).toBeGreaterThanOrEqual(10);
+        } else if (type === 'rising') {
+          expect(move.damage, label).toBeLessThanOrEqual(18);
+          expect(move.recovery, label).toBeGreaterThanOrEqual(20);
+        } else if (type === 'dash' && move.damage > 0) {
+          expect(move.damage, label).toBeLessThanOrEqual(15);
+        }
+        expect(move.damage, label).toBeLessThanOrEqual(18);
+      }
+    }
   });
 });
 
 describe('specials', () => {
+  it.each([1, -1] as const)('starts every listed special when facing %i', (facing) => {
+    for (const id of FIGHTER_IDS) {
+      for (const special of FIGHTERS[id].specials) {
+        const [x1, x2] = facing === 1 ? [300, 500] : [500, 300];
+        const state = fightingMatch(id, 'kavis', { x1, x2 });
+        state.p1.hp -= 10;
+        script(state, motionSteps(special.motion, special.button, facing));
+        expect(state.p1.currentMoveId, `${id}: ${special.motion.join('')}`).toBe(special.moveId);
+      }
+    }
+  });
+
+  it("keeps Mug Toss on back-forward without firing Marcelo's Water Cannon on the same input", () => {
+    const mugToss = motionSteps(['B', 'F'], 'lp');
+    const flaviane = fightingMatch('flaviane', 'kavis');
+    script(flaviane, mugToss);
+    expect(flaviane.p1.currentMoveId).toBe('flaviane_mug_toss');
+
+    const marcelo = fightingMatch('marcelo', 'kavis');
+    script(marcelo, mugToss);
+    expect(marcelo.p1.currentMoveId).toBe('lp');
+  });
+
   it('fires one projectile at a time that damages on contact', () => {
     const state = fightingMatch('kavis', 'mariana', { x1: 250, x2: 450 });
-    script(state, motion('BF', 'lp'));
+    const seedShot = command('kavis', 'kavis_seed_shot');
+    script(state, seedShot);
     run(state, 12);
     expect(state.projectiles).toHaveLength(1);
-    script(state, motion('BF', 'lp'));
+    script(state, seedShot);
     expect(state.projectiles).toHaveLength(1);
     run(state, 60);
-    expect(p2Of(state).hp).toBe(100 - 11);
+    expect(p2Of(state).hp).toBe(100 - 10);
   });
 
   it('cancels opposing projectiles', () => {
     const state = fightingMatch('kavis', 'mariana', { x1: 250, x2: 550 });
-    const flare: [InputFrame, number][] = [
-      [press('right'), 2],
-      [idle, 2],
-      [press('left'), 1],
-      [press('left', 'hp'), 1],
-    ];
-    for (let i = 0; i < flare.length; i++) {
-      run(state, flare[i][1], motion('BF', 'lp')[i][0], flare[i][0]);
+    const kavis = command('kavis', 'kavis_seed_shot');
+    const mariana = command('mariana', 'mariana_shadow_skull', -1);
+    for (let i = 0; i < kavis.length; i++) {
+      const [input, frames] = kavis[i];
+      run(state, frames, input, mariana[i][0]);
     }
     const events = eventsOf(state, 80);
     expect(events.some((e) => e.type === 'projectile_clash')).toBe(true);
@@ -70,21 +132,62 @@ describe('specials', () => {
     expect(p2Of(state).hp).toBe(100);
   });
 
-  it('Quake Stomp is low: beats standing block, stopped by crouch block', () => {
-    const standing = fightingMatch('marcelo', 'kavis', { x1: 300, x2: 420 });
-    script(standing, motion('DD', 'lk'), press('block'));
-    run(standing, 60, idle, press('block'));
-    expect(p2Of(standing).hp).toBe(100 - 13);
+  it('Thorn Creep hits low', () => {
+    const thornCreep = command('kavis', 'kavis_thorn_creep');
+    const standing = fightingMatch('kavis', 'mariana', { x1: 300, x2: 420 });
+    script(standing, thornCreep, press('block'));
+    run(standing, 70, idle, press('block'));
+    expect(p2Of(standing).hp).toBe(100 - 11);
 
-    const crouching = fightingMatch('marcelo', 'kavis', { x1: 300, x2: 420 });
-    script(crouching, motion('DD', 'lk'), press('down', 'block'));
-    run(crouching, 60, idle, press('down', 'block'));
+    const crouching = fightingMatch('kavis', 'mariana', { x1: 300, x2: 420 });
+    script(crouching, thornCreep, press('down', 'block'));
+    run(crouching, 70, idle, press('down', 'block'));
     expect(p2Of(crouching).hp).toBe(100 - 2);
   });
 
-  it('Flash Blink teleports behind and stuns', () => {
+  it('Mug Toss arcs in as an overhead', () => {
+    const mugToss = command('flaviane', 'flaviane_mug_toss');
+    const crouching = fightingMatch('flaviane', 'kavis', { x1: 300, x2: 460 });
+    script(crouching, mugToss, press('down', 'block'));
+    run(crouching, 70, idle, press('down', 'block'));
+    expect(p2Of(crouching).hp).toBe(100 - 10);
+
+    const standing = fightingMatch('flaviane', 'kavis', { x1: 300, x2: 460 });
+    script(standing, mugToss, press('block'));
+    run(standing, 70, idle, press('block'));
+    expect(p2Of(standing).hp).toBe(100 - 2);
+  });
+
+  it('Geyser telegraphs under the opponent, then erupts', () => {
+    const state = fightingMatch('marcelo', 'kavis', { x1: 300, x2: 460 });
+    script(state, command('marcelo', 'marcelo_geyser'));
+    run(state, 20);
+    expect(state.projectiles[0]?.x).toBe(460);
+    expect(p2Of(state).hp).toBe(100);
+    run(state, 30);
+    expect(p2Of(state).hp).toBe(100 - 13);
+  });
+
+  it('Ring Toss flies back like a boomerang', () => {
+    const state = fightingMatch('maris', 'kavis', { x1: 200, x2: 700 });
+    script(state, command('maris', 'maris_ring_toss'));
+    run(state, 12);
+    expect(state.projectiles[0].vx).toBeGreaterThan(0);
+    run(state, 55);
+    expect(state.projectiles[0].vx).toBeLessThan(0);
+  });
+
+  it('Lens Zap drains the run meter', () => {
     const state = fightingMatch('didigo', 'kavis', { x1: 300, x2: 450 });
-    script(state, motion('DD', 'lk'));
+    script(state, command('didigo', 'didigo_lens_zap'));
+    run(state, 10);
+    expect(p2Of(state).hp).toBe(100 - 10);
+    expect(p2Of(state).runMeter).toBeLessThan(75);
+  });
+
+  it('Short Circuit teleports behind and stuns', () => {
+    const state = fightingMatch('didigo', 'kavis', { x1: 300, x2: 450 });
+    script(state, command('didigo', 'didigo_short_circuit'));
     run(state, 9);
     expect(state.p1.x).toBeGreaterThan(p2Of(state).x);
     expect(p2Of(state).action).toBe('hitstun');
@@ -92,48 +195,102 @@ describe('specials', () => {
 
   it('Void Step reappears behind with a kick', () => {
     const state = fightingMatch('astephanie', 'kavis', { x1: 300, x2: 450 });
-    script(state, motion('DF', 'hk'));
+    script(state, command('astephanie', 'astephanie_void_step'));
     run(state, 30);
     expect(state.p1.x).toBeGreaterThan(p2Of(state).x);
-    expect(p2Of(state).hp).toBe(100 - 13);
+    expect(p2Of(state).hp).toBe(100 - 14);
   });
 
-  it('Sunny Parry absorbs a hit and counters', () => {
+  it('Witch Ward absorbs a hit and counters', () => {
     const state = fightingMatch('kavis', 'drica', { x1: 380, x2: 418 });
-    const parry: [InputFrame, number][] = [
-      [press('down'), 2],
-      [idle, 2],
-      [press('down'), 1],
-      [press('down', 'lp'), 1],
-    ];
-    for (const [input, frames] of parry) run(state, frames, idle, input);
+    for (const [input, frames] of command('drica', 'drica_witch_ward', -1)) run(state, frames, idle, input);
     run(state, 20, press('hp'));
     expect(p2Of(state).hp).toBe(100);
     expect(state.p1.hp).toBe(100 - 15);
   });
 
+  it('Broom Getaway hops backward, untouchable', () => {
+    const state = fightingMatch('drica', 'kavis', { x1: 400, x2: 440 });
+    script(state, command('drica', 'drica_broom_getaway'));
+    run(state, 1, idle, press('hp'));
+    run(state, 24);
+    expect(state.p1.hp).toBe(100);
+    expect(state.p1.x).toBeLessThan(350);
+  });
+
   it('Violet Whip pulls the opponent closer', () => {
     const state = fightingMatch('astephanie', 'kavis', { x1: 300, x2: 440 });
-    script(state, motion('BF', 'lp'));
+    script(state, command('astephanie', 'astephanie_violet_whip'));
     run(state, 12);
-    expect(p2Of(state).hp).toBe(100 - 10);
+    expect(p2Of(state).hp).toBe(100 - 11);
     expect(p2Of(state).x - state.p1.x).toBeLessThan(60);
   });
 
-  it('Boulder Tackle armors through one hit', () => {
-    const state = fightingMatch('marcelo', 'kavis', { x1: 300, x2: 360 });
-    script(state, motion('BF', 'hp'));
-    const events = eventsOf(state, 30, idle, press('lp'));
-    expect(events.some((e) => e.type === 'armor')).toBe(true);
-    expect(p2Of(state).hp).toBe(100 - 16);
+  it('Prism Mirror sends a projectile back at its thrower', () => {
+    const state = fightingMatch('kavis', 'astephanie', { x1: 250, x2: 450 });
+    script(state, command('kavis', 'kavis_seed_shot'));
+    while (state.projectiles.length === 0 || state.projectiles[0].x < 350) run(state, 1);
+    const events: string[] = [];
+    for (const [input, frames] of command('astephanie', 'astephanie_prism_mirror', -1))
+      for (let i = 0; i < frames; i++) events.push(...eventsOf(state, 1, idle, input).map((e) => e.type));
+    events.push(...eventsOf(state, 80).map((e) => e.type));
+    expect(events).toContain('reflect');
+    expect(p2Of(state).hp).toBe(p2Of(state).maxHp);
+    expect(state.p1.hp).toBe(100 - 10);
   });
 
-  it('Ice Shard chills the run meter', () => {
-    const state = fightingMatch('maris', 'kavis', { x1: 300, x2: 450 });
-    script(state, motion('BF', 'lp'));
+  it('Tsunami Tackle armors through one hit', () => {
+    const state = fightingMatch('marcelo', 'kavis', { x1: 300, x2: 360 });
+    script(state, command('marcelo', 'marcelo_tsunami_tackle'));
+    const events = eventsOf(state, 30, idle, press('lp'));
+    expect(events.some((e) => e.type === 'armor')).toBe(true);
+    expect(p2Of(state).hp).toBe(100 - 14);
+  });
+
+  it('Whirlpool Slam grabs through block, but only up close', () => {
+    const whirlpool = command('marcelo', 'marcelo_whirlpool_slam');
+    const close = fightingMatch('marcelo', 'kavis', { x1: 380, x2: 440 });
+    script(close, whirlpool, press('block'));
+    run(close, 30, idle, press('block'));
+    expect(p2Of(close).hp).toBe(100 - 16);
+
+    const far = fightingMatch('marcelo', 'kavis', { x1: 380, x2: 470 });
+    script(far, whirlpool, press('block'));
+    run(far, 30, idle, press('block'));
+    expect(p2Of(far).hp).toBe(100);
+  });
+
+  it('Sexy Sip heals for run meter, and only when hurt', () => {
+    const sexySip = command('flaviane', 'flaviane_sexy_sip');
+    const state = fightingMatch('flaviane', 'kavis', { x1: 200, x2: 600 });
+    state.p1.hp = 80;
+    script(state, sexySip);
     run(state, 40);
-    expect(p2Of(state).hp).toBe(100 - 9);
-    expect(p2Of(state).runMeter).toBeLessThan(80);
+    expect(state.p1.hp).toBe(88);
+
+    const tired = fightingMatch('flaviane', 'kavis', { x1: 200, x2: 600 });
+    tired.p1.hp = 80;
+    tired.p1.runMeter = 30;
+    script(tired, sexySip);
+    run(tired, 40);
+    expect(tired.p1.hp).toBe(80);
+  });
+
+  it('Soul Leech steals HP', () => {
+    const state = fightingMatch('mariana', 'kavis', { x1: 300, x2: 400 });
+    state.p1.hp = 80;
+    script(state, command('mariana', 'mariana_soul_leech'));
+    run(state, 30);
+    expect(p2Of(state).hp).toBe(100 - 11);
+    expect(state.p1.hp).toBe(86);
+  });
+
+  it('The Hundred lands four quick hits', () => {
+    const state = fightingMatch('maris', 'kavis', { x1: 380, x2: 420 });
+    script(state, command('maris', 'maris_the_hundred'));
+    const hits = eventsOf(state, 40).filter((e) => e.type === 'hit');
+    expect(hits).toHaveLength(4);
+    expect(p2Of(state).hp).toBe(100 - 16);
   });
 
   it('chains a signature combo for its listed total', () => {
@@ -146,11 +303,7 @@ describe('specials', () => {
       ['lk', 40],
     ] as const)
       steps.push([press(key), 1], [idle, wait]);
-    const events: string[] = [];
-    for (const [input, frames] of steps) {
-      run(state, frames, input);
-      events.push(...state.events.map((e) => e.type));
-    }
+    for (const [input, frames] of steps) run(state, frames, input);
     expect(p2Of(state).maxHp - p2Of(state).hp).toBe(30);
   });
 });

@@ -3,6 +3,7 @@ import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { EMPTY_INPUT } from '../engine/inputBuffer';
 import { createMatch, drainEvents, setPaused, stepMatch } from '../engine/simulation';
 import type { GameEvent, InputFrame, MatchSetup, MatchState } from '../engine/types';
+import { connectedGamepad, PAD_START, padDirections, padPressed } from './gamepad';
 
 export type Control = keyof InputFrame;
 export type DummyMode = 'stand' | 'crouch' | 'block' | 'crouch_block' | 'cpu';
@@ -36,13 +37,7 @@ const PAD_BUTTONS: [number, Control][] = [
   [3, 'hp'],
   [4, 'run'],
   [5, 'block'],
-  [12, 'up'],
-  [13, 'down'],
-  [14, 'left'],
-  [15, 'right'],
 ];
-const PAD_START = 9;
-const STICK_DEADZONE = 0.35;
 const CONTROLS: Control[] = ['left', 'right', 'up', 'down', 'lp', 'hp', 'lk', 'hk', 'block', 'run'];
 
 export interface SessionOptions {
@@ -84,7 +79,9 @@ export class GameController {
   private pad = new Set<Control>();
   private latched = new Set<Control>();
   private pauseLatch = false;
-  private padStartHeld = false;
+  private padStartHeld = true;
+  // A/B can enter a fight from a menu; require a fresh press before treating them as kicks.
+  private suppressedKicks = new Set([0, 1]);
   private accumulator = 0;
   private lastHistoryKey = '';
   private historyId = 0;
@@ -139,6 +136,8 @@ export class GameController {
   }
 
   resume(): void {
+    this.suppressedKicks.add(0);
+    this.suppressedKicks.add(1);
     setPaused(this.state, false);
   }
 
@@ -147,20 +146,23 @@ export class GameController {
   }
 
   private pollGamepad(): void {
-    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
-    const gp = Array.from(pads ?? []).find((p) => p?.connected);
+    const gp = connectedGamepad();
     const next = new Set<Control>();
-    if (gp) {
-      for (const [index, control] of PAD_BUTTONS) if (gp.buttons[index]?.pressed) next.add(control);
-      const [ax = 0, ay = 0] = gp.axes;
-      if (ax < -STICK_DEADZONE) next.add('left');
-      if (ax > STICK_DEADZONE) next.add('right');
-      if (ay < -STICK_DEADZONE) next.add('up');
-      if (ay > STICK_DEADZONE) next.add('down');
-      const start = !!gp.buttons[PAD_START]?.pressed;
-      if (start && !this.padStartHeld) this.pauseLatch = true;
-      this.padStartHeld = start;
+    for (const [index, control] of PAD_BUTTONS) {
+      if (!padPressed(gp, index)) this.suppressedKicks.delete(index);
+      else if (this.paused && (index === 0 || index === 1)) this.suppressedKicks.add(index);
+      else if (!this.paused && !this.suppressedKicks.has(index)) next.add(control);
     }
+    if (!this.paused && gp) {
+      const { up, down, left, right } = padDirections(gp);
+      if (up) next.add('up');
+      if (down) next.add('down');
+      if (left) next.add('left');
+      if (right) next.add('right');
+    }
+    const start = padPressed(gp, PAD_START);
+    if (start && !this.padStartHeld) this.pauseLatch = true;
+    this.padStartHeld = start;
     for (const control of next) if (!this.pad.has(control)) this.latched.add(control);
     this.pad = next;
   }

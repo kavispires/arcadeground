@@ -32,17 +32,23 @@ export function isGrounded(f: FighterState): boolean {
   return f.y >= FLOOR_Y;
 }
 
+function isLowProfile(f: FighterState): boolean {
+  if (!f.currentMoveId) return false;
+  const effect = getMoveSafe(f.currentMoveId)?.effect;
+  return effect?.type === 'dash' && !!effect.lowProfile;
+}
+
 export function isCrouchingPosture(f: FighterState): boolean {
   if (f.action === 'crouch' || f.action === 'block_crouch') return true;
   if (f.action === 'hitstun' || f.action === 'blockstun') return f.lowPosture;
-  return f.currentMoveId === 'maris_glacier_slide';
+  return isLowProfile(f);
 }
 
 /** The hurtbox, or null while the fighter cannot be hit (knocked down, waking up, vanished, KO). */
 export function hurtbox(f: FighterState): Box | null {
   if (f.action === 'knockdown' || f.action === 'wakeup' || f.action === 'ko' || f.invisible) return null;
   if (!isGrounded(f)) return { x: f.x - 15, y: f.y - 84, w: 30, h: 70 };
-  if (f.currentMoveId === 'maris_glacier_slide') return { x: f.x - 22, y: f.y - 40, w: 44, h: 40 };
+  if (isLowProfile(f)) return { x: f.x - 22, y: f.y - 40, w: 44, h: 40 };
   const height = isCrouchingPosture(f) ? CROUCH_HEIGHT : STAND_HEIGHT;
   return { x: f.x - 17, y: f.y - height, w: 34, h: height };
 }
@@ -67,9 +73,22 @@ export function blocks(posture: 'stand' | 'crouch' | null, height: HitHeight): b
   return posture === 'stand' ? height !== 'low' : height !== 'overhead';
 }
 
-export function isParrying(f: FighterState, def: MoveDefinition | null): boolean {
-  if (def?.effect?.type !== 'parry') return false;
+function inActiveFrames(f: FighterState, def: MoveDefinition): boolean {
   return f.moveFrame >= def.startup && f.moveFrame < def.startup + def.active;
+}
+
+export function isParrying(f: FighterState, def: MoveDefinition | null): boolean {
+  return def?.effect?.type === 'parry' && inActiveFrames(f, def);
+}
+
+export function isReflecting(f: FighterState): boolean {
+  const def = f.currentMoveId ? getMoveSafe(f.currentMoveId) : null;
+  return def?.effect?.type === 'reflect' && inActiveFrames(f, def);
+}
+
+/** Throws and command grabs ignore blocking and parries. */
+export function isUnblockable(def: MoveDefinition): boolean {
+  return def.kind === 'throw' || def.effect?.type === 'grab';
 }
 
 /** True when the fighter is mid-combo for the opponent (so the next hit extends the counter). */
@@ -89,7 +108,6 @@ export interface HitContext {
   y: number;
   color?: string;
   pushback?: number;
-  chillsRun?: number;
 }
 
 export type HitOutcome = 'hit' | 'blocked' | 'parried' | 'armored';
@@ -146,7 +164,7 @@ export function resolveFighterHit(state: MatchState, defender: FighterState, ctx
   const defMove = defender.currentMoveId ? getMoveSafe(defender.currentMoveId) : null;
   const stop = HITSTOP[def.weight];
 
-  if (isParrying(defender, defMove) && def.kind !== 'throw') {
+  if (isParrying(defender, defMove) && !isUnblockable(def)) {
     state.events.push({ type: 'parry', x: defender.x, y: defender.y - 60 });
     defender.flash = 10;
     // Skip straight to the parry's recovery.
@@ -173,7 +191,7 @@ export function resolveFighterHit(state: MatchState, defender: FighterState, ctx
     return 'parried';
   }
 
-  if (defender.armorHits > 0) {
+  if (defender.armorHits > 0 && !isUnblockable(def)) {
     defender.armorHits -= 1;
     damageFighter(state, defender, ctx.damage);
     defender.flash = 8;
@@ -183,7 +201,7 @@ export function resolveFighterHit(state: MatchState, defender: FighterState, ctx
     return 'armored';
   }
 
-  if (def.kind !== 'throw' && blocks(blockPosture(defender), def.height)) {
+  if (!isUnblockable(def) && blocks(blockPosture(defender), def.height)) {
     const chip = isSpecialKind(def.kind) ? Math.max(1, Math.round(ctx.damage * SPECIAL_CHIP_RATE)) : 0;
     if (chip > 0) damageFighter(state, defender, chip);
     defender.lowPosture = blockPosture(defender) === 'crouch';
@@ -208,7 +226,8 @@ export function resolveFighterHit(state: MatchState, defender: FighterState, ctx
   defender.flash = 6;
   defender.hitstop = stop;
   if (attacker && !ctx.isProjectile) attacker.hitstop = stop;
-  if (ctx.chillsRun) defender.runMeter = Math.max(0, defender.runMeter - ctx.chillsRun);
+  if (def.runDrain) defender.runMeter = Math.max(0, defender.runMeter - def.runDrain);
+  if (def.lifesteal && attacker) attacker.hp = Math.min(attacker.maxHp, attacker.hp + def.lifesteal);
 
   if (def.knockdown || airborne || defender.hp <= 0) {
     knockDown(

@@ -83,8 +83,9 @@ describe('blocking', () => {
       [
         [press('left'), 1],
         [idle, 1],
-        [press('right'), 1],
-        [press('right', 'hp'), 1],
+        [press('down'), 1],
+        [press('left'), 1],
+        [press('left', 'lp'), 1],
       ],
       press('block'),
     );
@@ -149,9 +150,27 @@ describe('input buffer', () => {
     let buffer: DirPress[] = [];
     buffer = recordDirections(buffer, ['B'], 10);
     buffer = recordDirections(buffer, ['F'], 20);
-    expect(matchesMotion(buffer, 'BF', 22)).toBe(true);
-    expect(matchesMotion(buffer, 'BF', 40)).toBe(false);
-    expect(matchesMotion(buffer, 'DF', 22)).toBe(false);
+    expect(matchesMotion(buffer, ['B', 'F'], 22)).toBe(true);
+    expect(matchesMotion(buffer, ['B', 'F'], 40)).toBe(false);
+    expect(matchesMotion(buffer, ['D', 'F'], 22)).toBe(false);
+  });
+
+  it('allows more time for three separate taps without accepting an incomplete or out-of-order motion', () => {
+    let buffer = recordDirections([], ['B'], 10);
+    buffer = recordDirections(buffer, ['F'], 22);
+    expect(matchesMotion(buffer, ['B', 'F', 'F'], 23)).toBe(false);
+    buffer = recordDirections(buffer, ['F'], 35);
+    expect(matchesMotion(buffer, ['B', 'F', 'F'], 39)).toBe(true);
+    expect(matchesMotion(buffer, ['F', 'B', 'F'], 39)).toBe(false);
+    expect(matchesMotion(buffer, ['B', 'F', 'F'], 41)).toBe(false);
+  });
+
+  it('accepts a diagonal as one tap, but not as two directions in sequence', () => {
+    let buffer = recordDirections([], ['F', 'D'], 10);
+    expect(matchesMotion(buffer, ['F', 'D'], 10)).toBe(false);
+    buffer = recordDirections(buffer, ['B'], 14);
+    expect(matchesMotion(buffer, ['D', 'B'], 14)).toBe(true);
+    expect(matchesMotion(buffer, ['F', 'D', 'B'], 14)).toBe(false);
   });
 
   it('records edges only, so holding forward never spells F,F', () => {

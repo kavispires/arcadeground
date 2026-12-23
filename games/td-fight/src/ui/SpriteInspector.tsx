@@ -171,7 +171,9 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-4 py-6 pb-20 text-white">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-3xl font-black text-yellow-300">Sprite Inspector</h2>
-        <MenuButton onClick={onClose}>Back</MenuButton>
+        <MenuButton back onClick={onClose}>
+          Back
+        </MenuButton>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm">
         <label className="flex items-center gap-2">

@@ -4,6 +4,7 @@ import {
   circleOverlapsBox,
   hurtbox,
   isGrounded,
+  isReflecting,
   overlaps,
   resolveFighterHit,
   stepPush,
@@ -25,8 +26,10 @@ import {
   MAX_FIGHTER_DIST,
   PRACTICE_REGEN_DELAY,
   PRACTICE_REGEN_RATE,
+  PROJECTILE_GRAVITY,
   PUSH_HALF_WIDTH,
   QUEUED_BUTTON_FRAMES,
+  REFLECT_SPEEDUP,
   ROUND_END_FRAMES,
   ROUND_INTRO_FRAMES,
   ROUND_SECONDS,
@@ -93,6 +96,8 @@ export function createFighter(defId: FighterId, slot: Slot): FighterState {
     currentMoveId: null,
     moveFrame: 0,
     moveHasHit: false,
+    moveHits: 0,
+    rehitAt: 0,
     hitstop: 0,
     comboCount: 0,
     dialSeq: [],
@@ -223,6 +228,8 @@ function startMove(state: MatchState, f: FighterState, moveId: string, action: '
   f.currentMoveId = moveId;
   f.moveFrame = 0;
   f.moveHasHit = false;
+  f.moveHits = 0;
+  f.rehitAt = 0;
   f.action = action;
   f.actionFrame = 0;
   f.queued = null;
@@ -230,7 +237,9 @@ function startMove(state: MatchState, f: FighterState, moveId: string, action: '
   if (def.effect?.type === 'dash') {
     f.armorHits = def.effect.armor ? 1 : 0;
     f.projectileInvuln = def.effect.projectileInvuln ?? false;
+    if (def.effect.invulnFrames) f.invulnFrames = def.effect.invulnFrames + def.startup;
   }
+  if (def.effect?.type === 'heal') f.runMeter = Math.max(0, f.runMeter - def.effect.meterCost);
   if (def.effect?.type === 'rising') f.invulnFrames = def.effect.invulnFrames + def.startup;
   if (action === 'special') state.events.push({ type: 'special', slot: f.slot, moveId });
   else state.events.push({ type: 'whoosh', slot: f.slot, weight: def.weight });
@@ -264,6 +273,7 @@ function groundedMoveFor(
     if (special.button !== button || !matchesMotion(f.buffer, special.motion, state.frame)) continue;
     const move = getMove(special.moveId);
     if (move.effect?.type === 'projectile' && hasLiveProjectile(state, f)) continue;
+    if (move.effect?.type === 'heal' && (f.runMeter < move.effect.meterCost || f.hp >= f.maxHp)) continue;
     f.buffer = [];
     return { id: special.moveId, action: 'special' };
   }
@@ -483,6 +493,9 @@ function updateMove(state: MatchState, f: FighterState, input: InputFrame): void
   const activeEnd = def.startup + def.active;
   const opp = opponentOf(state, f);
 
+  if (effect?.type === 'multihit' && f.moveHasHit && f.moveHits < effect.hits && f.moveFrame >= f.rehitAt)
+    f.moveHasHit = false;
+
   if (effect?.type === 'dash') {
     if (f.moveFrame === activeStart && effect.hopVy) {
       f.vy = effect.hopVy;
@@ -500,6 +513,12 @@ function updateMove(state: MatchState, f: FighterState, input: InputFrame): void
     spawnProjectile(state, f, def);
   } else if (effect?.type === 'blink' && f.moveFrame === activeStart) {
     doBlink(state, f, effect.range, effect.stunFrames);
+  } else if (effect?.type === 'grab' && f.moveFrame === activeStart) {
+    if (opp) doGrab(state, f, opp, def, effect.range);
+  } else if (effect?.type === 'heal' && f.moveFrame === activeStart) {
+    const healed = Math.min(effect.amount, f.maxHp - f.hp);
+    f.hp += healed;
+    state.events.push({ type: 'heal', x: f.x, y: f.y - 100, amount: healed });
   } else if (effect?.type === 'vanish') {
     if (f.moveFrame === 4) {
       f.invisible = true;
@@ -557,24 +576,27 @@ function finishDial(state: MatchState, f: FighterState): void {
 function spawnProjectile(state: MatchState, f: FighterState, def: MoveDefinition): void {
   if (def.effect?.type !== 'projectile') return;
   const e = def.effect;
+  const x = e.atTarget ? Math.max(WALL_LEFT, Math.min(WALL_RIGHT, targetX(state, f))) : f.x + f.facing * 30;
   const projectile: Projectile = {
     id: state.nextId++,
     ownerSlot: f.slot,
     moveId: def.id,
     kind: def.kind,
     style: e.style,
-    x: f.x + f.facing * 30,
-    y: f.y + e.yOffset,
+    x,
+    y: (e.atTarget ? FLOOR_Y : f.y) + e.yOffset,
     vx: f.facing * e.speed,
-    vy: e.bounce ? -2.4 : 0,
+    vy: e.vy ?? (e.bounce ? -2.4 : 0),
     radius: e.radius,
     damage: def.damage,
     color: def.vfxColor ?? '#ffffff',
     ttl: e.ttl,
     isLow: e.isLow,
     pushback: e.pushback,
-    chillsRun: e.chillsRun,
     bounce: e.bounce,
+    arc: e.arc,
+    armDelay: e.armDelay,
+    returnAt: e.boomerang ? Math.floor(e.ttl / 2) : undefined,
   };
   state.projectiles.push(projectile);
   state.events.push({ type: 'special', slot: f.slot, moveId: def.id, style: e.style });
@@ -600,6 +622,29 @@ function doBlink(state: MatchState, f: FighterState, range: number, stunFrames: 
   }
 }
 
+/** Command grab: connects only on a grounded, hittable opponent within range. */
+function doGrab(
+  state: MatchState,
+  f: FighterState,
+  opp: FighterState,
+  def: MoveDefinition,
+  range: number,
+): void {
+  if (!isGrounded(opp) || opp.invulnFrames > 0 || !hurtbox(opp) || Math.abs(opp.x - f.x) > range) return;
+  f.moveHasHit = true;
+  resolveFighterHit(state, opp, {
+    def,
+    damage: def.damage,
+    attacker: f,
+    source: f.slot,
+    dir: f.facing,
+    isProjectile: false,
+    x: (f.x + opp.x) / 2,
+    y: f.y - 60,
+  });
+  state.events.push({ type: 'throw', x: f.x, y: f.y - 60 });
+}
+
 function doThrow(state: MatchState, f: FighterState, opp: FighterState): void {
   f.moveHasHit = true;
   opp.x = Math.max(WALL_LEFT, Math.min(WALL_RIGHT, f.x - f.facing * THROW_DISTANCE));
@@ -616,6 +661,13 @@ function doThrow(state: MatchState, f: FighterState, opp: FighterState): void {
   state.events.push({ type: 'throw', x: f.x, y: f.y - 60 });
 }
 
+function markConnected(f: FighterState, def: MoveDefinition): void {
+  f.moveHasHit = true;
+  f.moveHits += 1;
+  // The hit belongs to the frame that just played (`moveFrame` was already advanced).
+  if (def.effect?.type === 'multihit') f.rehitAt = f.moveFrame - 1 + def.effect.interval;
+}
+
 /** Melee hitboxes against the opponent fighter or the boss. */
 function checkMelee(state: MatchState, f: FighterState): void {
   if ((f.action !== 'attack' && f.action !== 'special') || !f.currentMoveId || f.moveHasHit || f.hitstop > 0)
@@ -630,7 +682,7 @@ function checkMelee(state: MatchState, f: FighterState): void {
   if (opp) {
     const hurt = hurtbox(opp);
     if (!hurt || opp.invulnFrames > 0 || !overlaps(box, hurt)) return;
-    f.moveHasHit = true;
+    markConnected(f, def);
     const outcome = resolveFighterHit(state, opp, {
       def,
       damage,
@@ -656,7 +708,7 @@ function checkMelee(state: MatchState, f: FighterState): void {
     if (DIAL_MOVES.includes(def.id) && f.dialSeq.length > 0) f.dialWindow = DIAL_CANCEL_WINDOW;
   } else if (state.boss) {
     if (!overlaps(box, bossBox(state.boss)) || state.boss.action === 'ko') return;
-    f.moveHasHit = true;
+    markConnected(f, def);
     const dealt = hitBoss(state, state.boss, f, def, damage, false);
     f.chainDamage += dealt;
     if (DIAL_MOVES.includes(def.id) && f.dialSeq.length > 0) f.dialWindow = DIAL_CANCEL_WINDOW;
@@ -666,14 +718,22 @@ function checkMelee(state: MatchState, f: FighterState): void {
 function updateProjectiles(state: MatchState): void {
   const live: Projectile[] = [];
   for (const p of state.projectiles) {
+    if (p.armDelay && p.armDelay > 0) {
+      p.armDelay -= 1;
+      live.push(p);
+      continue;
+    }
     p.ttl -= 1;
+    if (p.returnAt !== undefined && p.ttl === p.returnAt) p.vx = -p.vx;
     p.x += p.vx;
     p.y += p.vy;
-    if (p.bounce) {
-      p.vy += 0.18;
+    if (p.bounce || p.arc) {
+      p.vy += PROJECTILE_GRAVITY;
       if (p.y >= FLOOR_Y - p.radius) {
         p.y = FLOOR_Y - p.radius;
         p.vy = -4.2;
+        // Arcing projectiles shatter on landing.
+        if (p.arc) p.ttl = 0;
       }
     }
     if (p.ownerSlot === 'boss' && p.style === 'beam' && p.y >= FLOOR_Y - 4) p.ttl = 0;
@@ -686,7 +746,7 @@ function updateProjectiles(state: MatchState): void {
     for (let j = i + 1; j < live.length; j++) {
       const a = live[i];
       const b = live[j];
-      if (a.ttl <= 0 || b.ttl <= 0 || a.ownerSlot === b.ownerSlot) continue;
+      if (a.ttl <= 0 || b.ttl <= 0 || a.ownerSlot === b.ownerSlot || a.armDelay || b.armDelay) continue;
       if (Math.hypot(a.x - b.x, a.y - b.y) <= a.radius + b.radius) {
         a.ttl = 0;
         b.ttl = 0;
@@ -706,6 +766,7 @@ function hitWithProjectile(state: MatchState, p: Projectile): boolean {
     const hurt = hurtbox(target);
     if (!hurt || target.invulnFrames > 0 || target.projectileInvuln) return false;
     if (!circleOverlapsBox(p.x, p.y, p.radius, hurt)) return false;
+    if (isReflecting(target)) return reflectProjectile(state, p, target);
     const owner = p.ownerSlot === 'boss' ? null : p.ownerSlot === 0 ? state.p1 : state.p2;
     const moveDef = def ?? bossProjectileDef(p);
     resolveFighterHit(state, target, {
@@ -719,7 +780,6 @@ function hitWithProjectile(state: MatchState, p: Projectile): boolean {
       y: p.y,
       color: p.color,
       pushback: p.pushback,
-      chillsRun: p.chillsRun,
     });
     return true;
   }
@@ -729,6 +789,17 @@ function hitWithProjectile(state: MatchState, p: Projectile): boolean {
     hitBoss(state, state.boss, state.p1, def, p.damage, true);
     return true;
   }
+  return false;
+}
+
+/** Sends a fighter projectile back at its thrower; boss shots and stationary ones are just absorbed. */
+function reflectProjectile(state: MatchState, p: Projectile, reflector: FighterState): boolean {
+  state.events.push({ type: 'reflect', x: p.x, y: p.y });
+  if (p.ownerSlot === 'boss' || p.vx === 0) return true;
+  p.ownerSlot = reflector.slot;
+  p.vx = reflector.facing * Math.abs(p.vx) * REFLECT_SPEEDUP;
+  p.ttl = Math.max(p.ttl, 90);
+  p.returnAt = undefined;
   return false;
 }
 

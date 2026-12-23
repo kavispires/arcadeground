@@ -3,7 +3,17 @@ import { getFighter } from './fighters';
 import { EMPTY_INPUT } from './inputBuffer';
 import { getMove } from './moves';
 import { random, randomInt } from './prng';
-import type { Button, FighterAction, FighterState, InputFrame, MatchState, Motion, Slot } from './types';
+import type {
+  Button,
+  FighterAction,
+  FighterState,
+  InputFrame,
+  MatchState,
+  Motion,
+  MotionDir,
+  Slot,
+  SpecialInput,
+} from './types';
 
 /** Facing-relative intent: `f`/`b` are toward/away from the opponent. */
 interface Intent {
@@ -76,10 +86,17 @@ function hold(intent: Intent, frames: number): Intent[] {
   return Array.from({ length: frames }, () => intent);
 }
 
+const DIRECTION_INTENT: Record<MotionDir, Intent> = { F: { f: true }, B: { b: true }, D: { d: true } };
+
 function specialScript(motion: Motion, button: Button): Intent[] {
-  if (motion === 'BF') return [...hold({ b: true }, 2), ...hold({}, 2), { f: true }, { f: true, button }];
-  if (motion === 'DF') return [...hold({ d: true }, 2), ...hold({}, 2), { f: true }, { f: true, button }];
-  return [...hold({ d: true }, 2), ...hold({}, 2), { d: true }, { d: true, button }];
+  // Keep the CPU's six-frame windup for both command lengths.
+  const tapFrames = motion.length === 2 ? 2 : 1;
+  return motion.flatMap((dir, index) => {
+    const intent = DIRECTION_INTENT[dir];
+    return index === motion.length - 1
+      ? [intent, { ...intent, button }]
+      : [...hold(intent, tapFrames), ...hold({}, tapFrames)];
+  });
 }
 
 function comboScript(inputs: Button[]): Intent[] {
@@ -93,6 +110,25 @@ function comboScript(inputs: Button[]): Intent[] {
 
 function chance(ai: AiState, p: number): boolean {
   return random(ai) < p;
+}
+
+type SpecialRole = 'ranged' | 'antiAir' | 'heal' | 'close';
+
+function roleOf(special: SpecialInput): SpecialRole {
+  const move = getMove(special.moveId);
+  const type = move.effect?.type;
+  if (type === 'projectile') return 'ranged';
+  if (type === 'heal') return 'heal';
+  if (type === 'rising' || move.visual === 'pillar') return 'antiAir';
+  return 'close';
+}
+
+function pick<T>(ai: AiState, items: T[]): T | undefined {
+  return items.length ? items[randomInt(ai, items.length)] : undefined;
+}
+
+function specialPlan(special: SpecialInput, recovery: number): Intent[] {
+  return [...specialScript(special.motion, special.button), ...hold({}, recovery)];
 }
 
 function decide(ai: AiState, state: MatchState, me: FighterState, view: Snapshot): Intent[] {
@@ -113,30 +149,33 @@ function decide(ai: AiState, state: MatchState, me: FighterState, view: Snapshot
     const move = getMove(view.moveId as string);
     if (chance(ai, blockChance)) return hold({ block: true, d: move.height === 'low' }, 14);
   }
+  const byRole = (role: SpecialRole) => def.specials.filter((s) => roleOf(s) === role);
+  const antiAir = pick(ai, byRole('antiAir'));
   if (!view.grounded && dist < 90 && view.action !== 'knockdown') {
+    if (antiAir && chance(ai, 0.1 + 0.45 * d)) return specialPlan(antiAir, 12);
     if (chance(ai, 0.15 + 0.6 * d)) return [{ d: true }, { d: true, button: 'hp' }, ...hold({}, 10)];
     if (chance(ai, blockChance)) return hold({ block: true }, 14);
   }
 
-  const projectileSpecial = def.specials.find((s) => getMove(s.moveId).effect?.type === 'projectile');
-  const otherSpecial = def.specials.find((s) => s !== projectileSpecial);
+  const ranged = pick(ai, byRole('ranged'));
+  const heal = byRole('heal').find((s) => {
+    const effect = getMove(s.moveId).effect;
+    return effect?.type === 'heal' && me.runMeter >= effect.meterCost && me.hp <= me.maxHp - effect.amount;
+  });
+  const otherSpecial = pick(ai, byRole('close'));
   const runMeterOk = me.runMeter > 40;
 
   if (dist > 170) {
-    if (
-      projectileSpecial &&
-      !state.projectiles.some((p) => p.ownerSlot === me.slot) &&
-      chance(ai, specialChance)
-    )
-      return [...specialScript(projectileSpecial.motion, projectileSpecial.button), ...hold({}, 12)];
+    if (heal && dist > 220 && chance(ai, 0.2 + 0.3 * d)) return specialPlan(heal, 8);
+    if (ranged && !state.projectiles.some((p) => p.ownerSlot === me.slot) && chance(ai, specialChance))
+      return specialPlan(ranged, 12);
     if (runMeterOk && chance(ai, 0.3 + 0.3 * d)) return hold({ f: true, run: true }, 18 + randomInt(ai, 16));
     if (chance(ai, 0.15)) return [{ u: true, f: true }, ...hold({ f: true }, 6)];
     return hold({ f: true }, 16 + randomInt(ai, 20));
   }
 
   if (dist > 70) {
-    if (otherSpecial && chance(ai, specialChance * 0.6))
-      return [...specialScript(otherSpecial.motion, otherSpecial.button), ...hold({}, 16)];
+    if (otherSpecial && chance(ai, specialChance * 0.6)) return specialPlan(otherSpecial, 16);
     if (chance(ai, 0.18 + 0.12 * d)) {
       const jumpKick: Intent[] = [
         { u: true, f: true },
@@ -154,8 +193,7 @@ function decide(ai: AiState, state: MatchState, me: FighterState, view: Snapshot
     const combo = chance(ai, 0.5) ? def.signatureCombo.inputs : (['hp', 'hp', 'hk'] as Button[]);
     return comboScript(combo);
   }
-  if (otherSpecial && chance(ai, specialChance * 0.4))
-    return [...specialScript(otherSpecial.motion, otherSpecial.button), ...hold({}, 16)];
+  if (otherSpecial && chance(ai, specialChance * 0.4)) return specialPlan(otherSpecial, 16);
   const roll = random(ai);
   if (roll < 0.08 && view.grounded) return [{ f: true }, { f: true, button: 'lp' }, ...hold({}, 20)];
   if (roll < 0.2) return [{ d: true }, { d: true, button: 'hk' }, ...hold({}, 18)];

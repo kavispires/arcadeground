@@ -1,11 +1,11 @@
 import clsx from 'clsx';
 import { Gamepad2, HelpCircle, ScanEye, Swords, Trophy, Volume2, VolumeX } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
 import { getMove } from '../engine/moves';
 import type { LadderMatch } from '../engine/progression';
 import { stageName } from '../engine/progression';
-import type { FighterId } from '../engine/types';
+import type { Button, FighterId, Motion, MotionDir } from '../engine/types';
 import type { SaveData } from '../state/useSaveStore';
 import { Portrait } from './Portrait';
 
@@ -15,12 +15,14 @@ export function MenuButton({
   primary,
   className,
   autoFocus,
+  back,
 }: {
   children: ReactNode;
   onClick: () => void;
   primary?: boolean;
   className?: string;
   autoFocus?: boolean;
+  back?: boolean;
 }) {
   return (
     <button
@@ -28,6 +30,8 @@ export function MenuButton({
       onClick={onClick}
       // biome-ignore lint/a11y/noAutofocus: keyboard players start on the main action
       autoFocus={autoFocus}
+      data-pad-default={primary ? '' : undefined}
+      data-pad-back={back ? '' : undefined}
       className={clsx(
         'font-display rounded-xl border px-5 py-2.5 text-lg font-black tracking-wide uppercase transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300',
         primary
@@ -231,6 +235,11 @@ export function LadderIntro({
   const canSwitch = index > 0 && available.length > 1;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (
+        (event.code === 'Enter' || event.code === 'Space') &&
+        (event.target as HTMLElement | null)?.closest('button')
+      )
+        return;
       if (event.code === 'Enter' || event.code === 'Space' || event.code === 'KeyU') {
         event.preventDefault();
         onFight();
@@ -312,60 +321,83 @@ export function LadderIntro({
         <MenuButton primary autoFocus onClick={onFight}>
           Fight!
         </MenuButton>
-        <MenuButton onClick={onQuit}>Quit run</MenuButton>
+        <MenuButton back onClick={onQuit}>
+          Quit run
+        </MenuButton>
       </div>
     </Screen>
   );
 }
 
-/** Action, keyboard keys, gamepad / touch buttons. */
+const ATTACK_LABELS: Record<Button, [key: string, xbox: string]> = {
+  lp: ['U', 'X'],
+  hp: ['I', 'Y'],
+  lk: ['J', 'A'],
+  hk: ['K', 'B'],
+};
+
+/** Action, keyboard keys, Xbox buttons. */
 export const CONTROL_ROWS: [string, string, string][] = [
-  ['Move · jump · crouch', 'WASD / Arrows', 'D-pad'],
-  ['Low · High punch', 'U · I', 'Y · X'],
-  ['Low · High kick', 'J · K', 'B · A'],
-  ['Block (hold)', 'O / Space', 'R'],
-  ['Run (hold + forward)', 'L / Shift', 'L'],
-  ['Pause', 'Enter / Esc', 'Start · ⏸'],
+  ['Move · jump · crouch', 'WASD / Arrows', 'D-pad / Left stick'],
+  [
+    'Low · High punch',
+    `${ATTACK_LABELS.lp[0]} · ${ATTACK_LABELS.hp[0]}`,
+    `${ATTACK_LABELS.lp[1]} · ${ATTACK_LABELS.hp[1]}`,
+  ],
+  [
+    'Low · High kick',
+    `${ATTACK_LABELS.lk[0]} · ${ATTACK_LABELS.hk[0]}`,
+    `${ATTACK_LABELS.lk[1]} · ${ATTACK_LABELS.hk[1]}`,
+  ],
+  ['Block (hold)', 'O / Space', 'RB'],
+  ['Run (hold + forward)', 'L / Shift', 'LB'],
+  ['Pause', 'Enter / Esc', 'Menu'],
   ['Mute', 'M', ''],
 ];
 
-function tapTap(motion: string, button: string): string {
-  const arrows: Record<string, string> = { B: '←', F: '→', D: '↓' };
-  return `${motion
-    .split('')
-    .map((d) => arrows[d])
-    .join(' ')} + ${button.toUpperCase()}`;
+const DIRECTION_ARROWS: Record<MotionDir, string> = { B: '←', F: '→', D: '↓' };
+
+function specialCommand(motion: Motion, button: Button): string {
+  return `${motion.map((dir) => DIRECTION_ARROWS[dir]).join(' ')} + ${button.toUpperCase()}`;
 }
 
-/** Controls plus the fighter's own specials and combos, for the pause menu. */
-export function ControlsCard({ fighterId }: { fighterId: FighterId }) {
+/** Keyboard and gamepad controls, for the pause menu. */
+export function ControlsCard() {
+  return (
+    <table className="w-full text-left text-xs">
+      <thead>
+        <tr className="text-white/50">
+          <th className="pb-1 font-normal">Action</th>
+          <th className="pb-1 font-normal">Keys</th>
+          <th className="pb-1 font-normal">Xbox</th>
+        </tr>
+      </thead>
+      <tbody>
+        {CONTROL_ROWS.map(([action, keys, pad]) => (
+          <tr key={action} className="border-t border-white/10">
+            <td className="py-1 pr-2 text-white/70">{action}</td>
+            <td className="py-1 pr-2 font-mono">{keys}</td>
+            <td className="py-1 font-mono">{pad}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Fighter-specific specials and combos, for the pause menu. */
+export function MovesCard({ fighterId }: { fighterId: FighterId }) {
   const def = FIGHTERS[fighterId];
   return (
-    <div className="grid w-full gap-3 text-left text-xs sm:grid-cols-2">
-      <table className="w-full">
-        <thead>
-          <tr className="text-white/50">
-            <th className="pb-1 font-normal">Action</th>
-            <th className="pb-1 font-normal">Keys</th>
-            <th className="pb-1 font-normal">Pad</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CONTROL_ROWS.map(([action, keys, pad]) => (
-            <tr key={action} className="border-t border-white/10">
-              <td className="py-1 pr-2 text-white/70">{action}</td>
-              <td className="py-1 pr-2 font-mono">{keys}</td>
-              <td className="py-1 font-mono">{pad}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="w-full text-left text-xs">
       <div className="flex flex-col gap-1.5">
         <div className="font-display text-sm font-black text-yellow-300">{def.name}'s moves</div>
         {def.specials.map((special) => (
           <div key={special.moveId} className="flex justify-between gap-2 border-t border-white/10 pt-1">
             <span className="text-white/80">{getMove(special.moveId).name}</span>
-            <span className="font-mono">{tapTap(special.motion, special.button)}</span>
+            <span className="font-mono whitespace-nowrap">
+              {specialCommand(special.motion, special.button)}
+            </span>
           </div>
         ))}
         <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
@@ -387,7 +419,13 @@ export function ControlsCard({ fighterId }: { fighterId: FighterId }) {
           <span className="font-mono">→ + LP</span>
         </div>
         <p className="text-white/50">
-          → means toward your opponent. Tap the two directions, then the button.
+          Tap the arrows in order, then press the attack button. → is toward your opponent; ← is away.
+        </p>
+        <p className="text-white/50">
+          Keyboard / Xbox:{' '}
+          {Object.entries(ATTACK_LABELS)
+            .map(([button, [key, xbox]]) => `${button.toUpperCase()} ${key}/${xbox}`)
+            .join(' · ')}
         </p>
       </div>
     </div>
@@ -397,6 +435,7 @@ export function ControlsCard({ fighterId }: { fighterId: FighterId }) {
 export function Overlay({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
     <div
+      data-pad-modal
       className={clsx(
         'z-30 flex items-center justify-center bg-black/60 p-3 backdrop-blur-[2px]',
         // The wide (pause) card covers the whole screen so it fits on phones too.
@@ -430,11 +469,27 @@ export function PauseMenu({
   muted: boolean;
   onToggleMute: () => void;
 }) {
+  const [activeTab, setActiveTab] = useState<'controls' | 'moves'>('controls');
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const current = event.target as HTMLButtonElement;
+    const currentIndex = current.dataset.pauseTab === 'moves' ? 1 : 0;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % 2;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex + 1) % 2;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    setActiveTab(nextIndex === 0 ? 'controls' : 'moves');
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   return (
     <Overlay wide>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <h2 className="font-display mr-2 text-3xl font-black text-yellow-300">Paused</h2>
-        <MenuButton primary autoFocus onClick={onResume} className="px-4! py-1.5! text-base!">
+        <MenuButton primary autoFocus back onClick={onResume} className="px-4! py-1.5! text-base!">
           Resume
         </MenuButton>
         <MenuButton onClick={onRetry} className="px-4! py-1.5! text-base!">
@@ -444,7 +499,45 @@ export function PauseMenu({
           Quit
         </MenuButton>
       </div>
-      <ControlsCard fighterId={fighterId} />
+      <div
+        role="tablist"
+        aria-label="Pause menu"
+        className="flex w-full gap-2 border-b border-white/15"
+        onKeyDown={onTabKeyDown}
+      >
+        {(['controls', 'moves'] as const).map((tab, index) => (
+          <button
+            key={tab}
+            ref={(element) => {
+              tabRefs.current[index] = element;
+            }}
+            id={`pause-tab-${tab}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            aria-controls={`pause-panel-${tab}`}
+            tabIndex={activeTab === tab ? 0 : -1}
+            data-pause-tab={tab}
+            onClick={() => setActiveTab(tab)}
+            className={clsx(
+              'rounded-t-lg px-4 py-2 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-yellow-300',
+              activeTab === tab
+                ? 'border-b-2 border-yellow-300 text-yellow-300'
+                : 'text-white/60 hover:text-white',
+            )}
+          >
+            {tab === 'controls' ? 'Controls' : 'Moves'}
+          </button>
+        ))}
+      </div>
+      <section
+        id={`pause-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`pause-tab-${activeTab}`}
+        className="w-full"
+      >
+        {activeTab === 'controls' ? <ControlsCard /> : <MovesCard fighterId={fighterId} />}
+      </section>
       <button type="button" onClick={onToggleMute} className="text-sm text-white/70 hover:text-white">
         {muted ? 'Sound off' : 'Sound on'} (M)
       </button>
@@ -479,7 +572,9 @@ export function MatchEnd({
         <MenuButton primary autoFocus onClick={onPrimary}>
           {primaryLabel}
         </MenuButton>
-        <MenuButton onClick={onSecondary}>{secondaryLabel}</MenuButton>
+        <MenuButton back onClick={onSecondary}>
+          {secondaryLabel}
+        </MenuButton>
       </div>
     </Overlay>
   );
@@ -519,7 +614,7 @@ export function ArcadeVictory({ player, onDone }: { player: FighterId; onDone: (
       <p className="text-white/60">
         Every fighter you beat stays on your roster. THE BIG HEAD is now in Quick Match.
       </p>
-      <MenuButton primary autoFocus onClick={onDone}>
+      <MenuButton primary autoFocus back onClick={onDone}>
         Back to title
       </MenuButton>
     </Screen>
@@ -530,12 +625,16 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
   const rows = CONTROL_ROWS.map(([action, keys, pad]) => [action, pad ? `${keys} · ${pad}` : keys]);
   return (
     <div
+      data-pad-modal
       className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4"
       role="dialog"
       aria-modal="true"
     >
       <div className="max-h-full w-full max-w-xl overflow-auto rounded-2xl border border-white/10 bg-ink-soft p-6 text-white">
         <h2 className="font-display mb-3 text-3xl font-black text-yellow-300">How to play</h2>
+        <p className="mb-3 text-sm text-white/70">
+          Menus: D-pad or left stick to move, A to select, B to go back.
+        </p>
         <table className="w-full text-sm">
           <tbody>
             {rows.map(([action, keys]) => (
@@ -548,8 +647,9 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
         </table>
         <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-white/80">
           <li>
-            Specials are <b>tap-tap</b>: tap two directions, then a button (e.g. ← → + LP). F means toward
-            your opponent.
+            Each fighter has their own specials. Tap the two or three arrows in order, then press the attack
+            button. → is toward your opponent; ← is away. See the list below or the <b>Moves</b> tab when
+            paused.
           </li>
           <li>
             Standing block stops highs, mids and jump attacks; crouch-block stops lows. Blocked specials chip
@@ -575,12 +675,12 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
               <div key={id} className="rounded-lg bg-white/5 px-2 py-1">
                 <b>{def.name}</b>
                 <div className="text-white/70">
-                  {def.specials
-                    .map(
-                      (s) =>
-                        `${getMove(s.moveId).name}: ${s.motion.split('').join(',')} + ${s.button.toUpperCase()}`,
-                    )
-                    .join(' · ')}
+                  {def.specials.map(({ moveId, motion, button }) => (
+                    <div key={moveId}>
+                      {getMove(moveId).name}:{' '}
+                      <span className="whitespace-nowrap">{specialCommand(motion, button)}</span>
+                    </div>
+                  ))}
                 </div>
                 <div className="text-white/50">
                   Combo: {def.signatureCombo.inputs.map((b) => b.toUpperCase()).join(', ')}
@@ -590,7 +690,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
           })}
         </div>
         <div className="mt-5 text-right">
-          <MenuButton primary autoFocus onClick={onClose}>
+          <MenuButton primary autoFocus back onClick={onClose}>
             Got it
           </MenuButton>
         </div>

@@ -9,8 +9,9 @@ export type HitHeight = 'high' | 'mid' | 'low' | 'overhead';
 export type AttackKind = 'punch' | 'kick' | 'throw' | 'special_punch' | 'special_kick';
 export type HitWeight = 'light' | 'heavy' | 'big';
 export type Button = 'lp' | 'hp' | 'lk' | 'hk';
-export type Motion = 'BF' | 'DF' | 'DD';
-export type Dir = 'F' | 'B' | 'D' | 'U';
+export type MotionDir = 'F' | 'B' | 'D';
+export type Motion = readonly [MotionDir, MotionDir] | readonly [MotionDir, MotionDir, MotionDir];
+export type Dir = MotionDir | 'U';
 
 export type FighterId =
   'kavis' | 'flaviane' | 'marcelo' | 'mariana' | 'didigo' | 'drica' | 'astephanie' | 'maris';
@@ -64,7 +65,20 @@ export interface Box {
   h: number;
 }
 
-export type ProjectileStyle = 'orb' | 'wind' | 'fire' | 'star' | 'ice' | 'shockwave' | 'beam' | 'sneeze';
+export type ProjectileStyle =
+  | 'seed'
+  | 'water'
+  | 'geyser'
+  | 'volt'
+  | 'mug'
+  | 'heart'
+  | 'skull'
+  | 'pumpkin'
+  | 'void'
+  | 'ring'
+  | 'shockwave'
+  | 'beam'
+  | 'sneeze';
 
 export type SpecialEffect =
   | {
@@ -76,8 +90,17 @@ export type SpecialEffect =
       yOffset: number;
       isLow?: boolean;
       pushback?: number;
-      chillsRun?: number;
       bounce?: boolean;
+      /** Initial vertical speed (negative is up). */
+      vy?: number;
+      /** Falls under gravity and pops when it reaches the floor. */
+      arc?: boolean;
+      /** Spawns under the target instead of in front of the user. */
+      atTarget?: boolean;
+      /** Frames it sits harmlessly (telegraphed) before it moves or hits. */
+      armDelay?: number;
+      /** Turns around halfway through its life and flies back. */
+      boomerang?: boolean;
     }
   | {
       type: 'dash';
@@ -86,12 +109,24 @@ export type SpecialEffect =
       armor?: boolean;
       projectileInvuln?: boolean;
       lowProfile?: boolean;
+      invulnFrames?: number;
     }
   | { type: 'rising'; vx: number; vy: number; invulnFrames: number }
   | { type: 'blink'; stunFrames: number; range: number }
   | { type: 'parry'; counterDamage: number }
   | { type: 'whip'; pullTo: number }
-  | { type: 'vanish'; teleportAt: number };
+  | { type: 'vanish'; teleportAt: number }
+  /** Unblockable grab that only connects within `range` of a grounded opponent. */
+  | { type: 'grab'; range: number }
+  /** Restores HP at the active frame; needs and spends `meterCost` run meter. */
+  | { type: 'heal'; amount: number; meterCost: number }
+  /** Sends fighter projectiles back (and absorbs the boss's) during the active frames. */
+  | { type: 'reflect' }
+  /** Can connect up to `hits` times, `interval` frames apart. */
+  | { type: 'multihit'; hits: number; interval: number };
+
+/** Renderer-only flourishes for melee specials. */
+export type MeleeVisual = 'beam' | 'whip' | 'pillar' | 'burst' | 'flurry';
 
 export interface MoveDefinition {
   id: string;
@@ -113,6 +148,11 @@ export interface MoveDefinition {
   frameIndex: number;
   weight: HitWeight;
   effect?: SpecialEffect;
+  /** HP the attacker regains when this connects. */
+  lifesteal?: number;
+  /** Run meter drained from the defender on hit. */
+  runDrain?: number;
+  visual?: MeleeVisual;
   vfxColor?: string;
 }
 
@@ -146,7 +186,7 @@ export interface FighterDefinition {
   maxHp: number;
   speedMult: number;
   appearance: FighterAppearance;
-  specials: [SpecialInput, SpecialInput];
+  specials: [SpecialInput, SpecialInput, SpecialInput, SpecialInput];
   signatureCombo: { inputs: Button[]; totalDamage: number };
   victoryQuip: string;
 }
@@ -174,6 +214,9 @@ export interface FighterState {
   currentMoveId: string | null;
   moveFrame: number;
   moveHasHit: boolean;
+  /** Connections of the current move (multi-hit specials) and the move frame of the next allowed hit. */
+  moveHits: number;
+  rehitAt: number;
   hitstop: number;
   /** Hits landed in the current combo (as the attacker). */
   comboCount: number;
@@ -256,8 +299,11 @@ export interface Projectile {
   ttl: number;
   isLow?: boolean;
   pushback?: number;
-  chillsRun?: number;
   bounce?: boolean;
+  arc?: boolean;
+  armDelay?: number;
+  /** Remaining `ttl` at which a boomerang turns around. */
+  returnAt?: number;
 }
 
 export type RoundResult = Slot | 'boss' | 'draw';
@@ -287,6 +333,8 @@ export type GameEvent =
   | { type: 'throw'; x: number; y: number }
   | { type: 'glare'; x: number; y: number }
   | { type: 'teleport'; x: number; y: number }
+  | { type: 'heal'; x: number; y: number; amount: number }
+  | { type: 'reflect'; x: number; y: number }
   | { type: 'knockdown'; x: number }
   | { type: 'combo'; slot: Slot; hits: number }
   | { type: 'combo_finish'; slot: Slot; name: string; damage: number }

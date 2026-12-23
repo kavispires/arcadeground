@@ -1,3 +1,4 @@
+import { getMove } from '../engine/moves';
 import type { GameEvent } from '../engine/types';
 
 type Wave = OscillatorType;
@@ -123,17 +124,26 @@ export class SoundEngine {
         case 'special': {
           if (!this.ready(`special-${event.moveId}`)) break;
           const style = event.style;
-          if (style === 'orb') this.tone(600, 1400, 0.2, 'sawtooth', 0.12);
-          else if (style === 'wind') this.hiss(0.35, 0.22, 400, 1800);
-          else if (style === 'fire') this.hiss(0.3, 0.28, 300, 900, 0, 'lowpass');
-          else if (style === 'ice') this.tone(1600, 2400, 0.16, 'triangle', 0.14);
-          else if (style === 'star')
-            [880, 1320, 1760].forEach((f, i) => {
+          const move = getMove(event.moveId);
+          if (style === 'volt' || move.visual === 'beam' || move.visual === 'pillar')
+            this.tone(2400, 900, 0.18, 'sawtooth', 0.11);
+          else if (style === 'seed') this.tone(900, 1300, 0.1, 'triangle', 0.14);
+          else if (style === 'water' || style === 'geyser') this.hiss(0.35, 0.24, 300, 1400);
+          else if (style === 'mug') this.tone(1300, 1500, 0.12, 'triangle', 0.14);
+          else if (style === 'heart')
+            [660, 880].forEach((f, i) => {
+              this.tone(f, f * 1.05, 0.12, 'sine', 0.12, i * 0.08);
+            });
+          else if (style === 'skull') this.tone(180, 90, 0.4, 'sawtooth', 0.16);
+          else if (style === 'pumpkin')
+            [523, 784, 659].forEach((f, i) => {
               this.tone(f, f, 0.08, 'triangle', 0.1, i * 0.05);
             });
+          else if (style === 'void') this.tone(300, 120, 0.4, 'sine', 0.2);
+          else if (style === 'ring') this.tone(1600, 2200, 0.14, 'triangle', 0.12);
           else if (style === 'shockwave') this.tone(90, 40, 0.35, 'sawtooth', 0.25);
-          else if (event.moveId === 'didigo_lens_beam') this.tone(2400, 1200, 0.15, 'sawtooth', 0.1);
-          else if (event.moveId.includes('upper')) this.tone(200, 700, 0.25, 'square', 0.18);
+          else if (move.effect?.type === 'rising') this.tone(200, 700, 0.25, 'square', 0.18);
+          else if (move.effect?.type === 'heal') this.tone(500, 700, 0.3, 'sine', 0.12);
           else this.hiss(0.15, 0.2, 600, 2400);
           break;
         }
@@ -142,6 +152,15 @@ export class SoundEngine {
             [1046, 1568].forEach((f, i) => {
               this.tone(f, f, 0.1, 'triangle', 0.18, i * 0.06);
             });
+          break;
+        case 'heal':
+          if (this.ready('heal'))
+            [784, 988, 1175].forEach((f, i) => {
+              this.tone(f, f, 0.1, 'sine', 0.12, i * 0.07);
+            });
+          break;
+        case 'reflect':
+          if (this.ready('reflect')) this.tone(1800, 2600, 0.12, 'triangle', 0.16);
           break;
         case 'armor':
           if (this.ready('armor')) this.tone(150, 120, 0.12, 'square', 0.2);
