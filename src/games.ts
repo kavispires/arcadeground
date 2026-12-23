@@ -5,10 +5,22 @@ export interface GameEntry {
   tagline: string;
   tags: string[];
   accent: string;
+  /** Square key art under `public/`, relative to the site base. */
+  poster?: string;
 }
 
 /** Every folder in `games/` should have an entry here so it shows up on the hub. */
 export const games: GameEntry[] = [
+  {
+    id: 'td-fight',
+    title: 'TD Fight',
+    inspiredBy: 'Street Fighter II & Mortal Kombat 3',
+    tagline:
+      'A single-player fighting ladder: recruit your friends one KO at a time, then kick a giant floating head into next week.',
+    tags: ['Fighting', 'Single player', 'Arcade ladder'],
+    accent: '#facc15',
+    poster: 'td-fight/poster.jpg',
+  },
   {
     id: 'pop-rush',
     title: 'Pop Rush',
@@ -25,14 +37,6 @@ export const games: GameEntry[] = [
       'Answer the phones, stack matching orders and race them to the right kitchen across twelve towns.',
     tags: ['Arcade', 'Time management', 'Three modes'],
     accent: '#e8553d',
-  },
-  {
-    id: 'td-fight',
-    title: 'TD Fight',
-    inspiredBy: 'Street Fighter II & Mortal Kombat 3',
-    tagline: 'Recruit your friends one KO at a time, then kick a giant floating head into next week.',
-    tags: ['Fighting', 'Local 2P', 'Arcade ladder'],
-    accent: '#facc15',
   },
 ];
 

@@ -14,6 +14,22 @@ describe('Hub', () => {
     expect(popRush).toHaveAttribute('href', '/games/pop-rush/');
   });
 
+  it('shows the TD Fight poster on a single-player card', () => {
+    const { container } = render(<Hub />);
+
+    const tdFight = screen.getByRole('link', { name: /^TD Fight\b/ });
+    expect(container.querySelector('img[src="/td-fight/poster.jpg"]')).not.toBeNull();
+    expect(tdFight).toContainElement(container.querySelector('img[src="/td-fight/poster.jpg"]'));
+    expect(within(tdFight).getByText('Single player')).toBeVisible();
+    expect(within(tdFight).getByText(/^A single-player fighting ladder:/)).toBeVisible();
+    expect(within(tdFight).queryByText('Local 2P')).toBeNull();
+  });
+
+  it('lists TD Fight first', () => {
+    render(<Hub />);
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('TD Fight');
+  });
+
   it('lists every game folder with a link to its page', () => {
     const folders = readdirSync(resolve(import.meta.dirname, '../games'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())

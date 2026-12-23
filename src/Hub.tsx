@@ -9,6 +9,16 @@ function GameCard({ game }: { game: GameEntry }) {
       style={{ '--accent': game.accent } as React.CSSProperties}
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-(--accent)" />
+      {game.poster && (
+        <img
+          src={`${import.meta.env.BASE_URL}${game.poster}`}
+          alt=""
+          width={1024}
+          height={1024}
+          loading="lazy"
+          className="-mx-6 -mt-6 aspect-square w-[calc(100%+3rem)] max-w-none object-cover"
+        />
+      )}
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">{game.title}</h2>
         <p className="mt-1 text-xs tracking-widest text-white/50 uppercase">Inspired by {game.inspiredBy}</p>

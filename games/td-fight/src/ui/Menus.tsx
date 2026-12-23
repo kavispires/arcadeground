@@ -250,6 +250,20 @@ interface TitleProps {
   onReset: () => void;
 }
 
+function TitlePoster() {
+  return (
+    <h1 className="w-[min(72vw,36dvh,20rem)]">
+      <img
+        src={`${import.meta.env.BASE_URL}td-fight/poster.jpg`}
+        alt="TD Fight"
+        width={1024}
+        height={1024}
+        className="aspect-square w-full rounded-2xl shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/15"
+      />
+    </h1>
+  );
+}
+
 export function TitleScreen(props: TitleProps) {
   const { save } = props;
   const [confirmReset, setConfirmReset] = useState(false);
@@ -257,7 +271,7 @@ export function TitleScreen(props: TitleProps) {
   const lockedModesHint = !props.onQuickMatch || !props.onPractice ? 'locked-modes-hint' : undefined;
   return (
     <Screen className="justify-center">
-      <Logo />
+      <TitlePoster />
       <p className="-mt-2 text-sm tracking-[0.3em] text-white/60 uppercase">
         Friends · Fists · One giant head
       </p>
