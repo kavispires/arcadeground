@@ -175,7 +175,7 @@ function karaoke(): StageArt {
       ctx.strokeRect(sx - 80, 66, 160, 84);
       ctx.font = 'bold 12px "Avenir Next", sans-serif';
       ctx.textAlign = 'center';
-      const lines = ['♪ HIT ME ONE MORE TIME ♪', 'SING IT LOUD, BABY!'];
+      const lines = ['♪ EU NÃO VOU ♪', 'TE CONTAR PORQUÊ'];
       const progress = (frame % 150) / 150;
       lines.forEach((line, row) => {
         const y = 100 + row * 22;

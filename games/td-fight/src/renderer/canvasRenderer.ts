@@ -99,7 +99,7 @@ function drawMoveFlourish(ctx: Ctx, f: FighterState, def: MoveDefinition, frame:
   const color = def.vfxColor ?? '#ffffff';
   const box = activeHitbox(f, def);
   ctx.save();
-  if (box && (!def.visual || def.visual === 'flurry')) {
+  if (box && (!def.visual || def.visual === 'flurry' || def.visual === 'notes')) {
     // Smear arc along the active hitbox (a fan of them for flurries).
     ctx.globalAlpha = 0.55;
     ctx.strokeStyle = color;
@@ -119,6 +119,18 @@ function drawMoveFlourish(ctx: Ctx, f: FighterState, def: MoveDefinition, frame:
         f.facing === 1 ? 0.5 : Math.PI + 0.7,
       );
       ctx.stroke();
+    }
+  }
+  if (box && def.visual === 'notes') {
+    // Music notes spraying off the hit, drifting up as the move plays out.
+    const t = (f.moveFrame - def.startup) / def.active;
+    ctx.globalAlpha = 1 - t * 0.5;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
+    for (let i = 0; i < 4; i++) {
+      const x = box.x + box.w / 2 + f.facing * (i - 1.5) * 12 + Math.sin(frame * 0.4 + i * 1.7) * 4;
+      const y = box.y + box.h / 2 - t * 26 - (i % 2) * 14;
+      drawNote(ctx, x, y, 7 + (i % 2) * 2, i % 2 ? '#fdf4ff' : color, i % 3 === 0);
     }
   }
   if (box && def.visual === 'beam') {
@@ -285,6 +297,34 @@ function drawMoveFlourish(ctx: Ctx, f: FighterState, def: MoveDefinition, frame:
   ctx.restore();
 }
 
+/** An eighth note (or a beamed pair) with its head centered at (x, y). */
+function drawNote(ctx: Ctx, x: number, y: number, size: number, color: string, pair = false) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.5, size * 0.22);
+  const heads = pair ? [0, size * 1.3] : [0];
+  for (const dx of heads) {
+    ctx.beginPath();
+    ctx.ellipse(x + dx, y, size * 0.5, size * 0.36, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + dx + size * 0.45, y);
+    ctx.lineTo(x + dx + size * 0.45, y - size * 1.6);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  if (pair) {
+    ctx.moveTo(x + size * 0.45, y - size * 1.6);
+    ctx.lineTo(x + size * 1.75, y - size * 1.6);
+  } else {
+    ctx.moveTo(x + size * 0.45, y - size * 1.6);
+    ctx.quadraticCurveTo(x + size * 1.3, y - size * 1.1, x + size * 1.1, y - size * 0.5);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** A four-point twinkle star. */
 function drawSparkle(ctx: Ctx, x: number, y: number, r: number) {
   ctx.beginPath();
@@ -384,19 +424,66 @@ function drawProjectile(ctx: Ctx, p: Projectile, frame: number) {
     return;
   }
   switch (p.style) {
-    case 'seed': {
-      ctx.rotate(Math.atan2(p.vy, p.vx));
-      ctx.fillStyle = '#bbf7d0';
+    case 'note': {
+      // A bobbing music note with sound-wave arcs trailing behind it.
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      for (let i = 1; i <= 3; i++) {
+        ctx.globalAlpha = 0.9 - i * 0.22;
+        const r = 6 + i * 6 + ((frame * 0.8) % 6);
+        const back = dir < 0 ? 0 : Math.PI;
+        ctx.beginPath();
+        ctx.arc(-dir * (4 + i * 4), 0, r, back - 0.7, back + 0.7);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      drawNote(
+        ctx,
+        -p.radius * 0.4,
+        p.radius * 0.5 + Math.sin(frame * 0.35) * 2,
+        p.radius * 1.2,
+        '#f0fdf4',
+        true,
+      );
+      break;
+    }
+    case 'cable': {
+      // A microphone slithering along the floor, dragging its wavy cable behind it.
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.shadowBlur = 0;
       ctx.beginPath();
-      ctx.ellipse(0, 0, p.radius * 1.3, p.radius * 0.75, 0, 0, Math.PI * 2);
+      for (let i = 0; i <= 12; i++) {
+        const x = -dir * (8 + i * 4);
+        const y = p.radius * 0.6 + Math.sin(frame * 0.5 - i * 0.8) * 3;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.save();
+      ctx.rotate(dir * (0.2 + Math.sin(frame * 0.5) * 0.15));
+      ctx.fillStyle = '#3f3f46';
+      ctx.fillRect(-dir * 10 - 3, -1, 13, 5);
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#d4d4d8';
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(dir * 4, 0, p.radius * 0.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = p.color;
+      ctx.strokeStyle = '#71717a';
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.ellipse(-p.radius * 1.3, -3, 5, 2.5, -0.6, 0, Math.PI * 2);
-      ctx.fill();
+      for (const o of [-3, 0, 3]) {
+        ctx.moveTo(dir * 4 + o, -p.radius * 0.5);
+        ctx.lineTo(dir * 4 + o, p.radius * 0.5);
+      }
+      ctx.stroke();
+      ctx.restore();
       break;
     }
     case 'd20': {

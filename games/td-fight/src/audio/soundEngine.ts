@@ -159,7 +159,12 @@ export class SoundEngine {
           const move = getMove(event.moveId);
           if (style === 'volt' || move.visual === 'beam' || move.visual === 'pillar')
             this.tone(2400, 900, 0.18, 'sawtooth', 0.11);
-          else if (style === 'seed') this.tone(900, 1300, 0.1, 'triangle', 0.14);
+          else if (style === 'note')
+            // A sung "la-la".
+            [523, 659].forEach((f, i) => {
+              this.tone(f, f * 1.02, 0.14, 'sine', 0.16, i * 0.11);
+            });
+          else if (style === 'cable') this.tone(1900, 2600, 0.28, 'sine', 0.07);
           else if (style === 'd20' || style === 'dice')
             // Dice clattering on a table.
             [0, 0.05, 0.09, 0.15, 0.19].forEach((delay, i) => {
@@ -180,6 +185,8 @@ export class SoundEngine {
             this.hiss(0.05, 0.16, 2400, 4200, 0.07);
           } else if (style === 'ring') this.tone(1600, 2200, 0.14, 'triangle', 0.12);
           else if (style === 'shockwave') this.tone(90, 40, 0.35, 'sawtooth', 0.25);
+          else if (move.effect?.type === 'rising' && move.visual === 'notes')
+            this.tone(440, 1320, 0.32, 'triangle', 0.16);
           else if (move.effect?.type === 'rising') this.tone(200, 700, 0.25, 'square', 0.18);
           else if (move.effect?.type === 'heal') this.tone(500, 700, 0.3, 'sine', 0.12);
           else this.hiss(0.15, 0.2, 600, 2400);

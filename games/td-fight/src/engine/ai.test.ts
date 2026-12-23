@@ -21,10 +21,10 @@ describe('AI', () => {
   it('can enter a three-tap special with repeated directions while facing left', () => {
     const state = fightingMatch('flaviane', 'kavis', { x1: 160, x2: 530 });
     const cpu = createAi(11, 1);
-    for (let frame = 0; frame < 600 && p2Of(state).currentMoveId !== 'kavis_seed_shot'; frame++) {
+    for (let frame = 0; frame < 600 && p2Of(state).currentMoveId !== 'kavis_sound_wave'; frame++) {
       stepMatch(state, [press('left'), aiInput(cpu, state, 1)]);
     }
-    expect(p2Of(state).currentMoveId).toBe('kavis_seed_shot');
+    expect(p2Of(state).currentMoveId).toBe('kavis_sound_wave');
   });
 
   it('finishes CPU-vs-CPU matches for every fighter without NaN', () => {

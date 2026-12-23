@@ -72,7 +72,7 @@ export interface Box {
 }
 
 export type ProjectileStyle =
-  | 'seed'
+  | 'note'
   | 'd20'
   | 'dice'
   | 'volt'
@@ -82,6 +82,7 @@ export type ProjectileStyle =
   | 'pumpkin'
   | 'card'
   | 'ring'
+  | 'cable'
   | 'shockwave'
   | 'beam'
   | 'sneeze';
@@ -132,7 +133,7 @@ export type SpecialEffect =
   | { type: 'multihit'; hits: number; interval: number };
 
 /** Renderer-only flourishes for melee specials. */
-export type MeleeVisual = 'beam' | 'whip' | 'pillar' | 'burst' | 'flurry';
+export type MeleeVisual = 'beam' | 'whip' | 'pillar' | 'burst' | 'flurry' | 'notes';
 
 export interface MoveDefinition {
   id: string;

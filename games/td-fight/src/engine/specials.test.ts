@@ -146,11 +146,11 @@ describe('specials', () => {
 
   it('fires one projectile at a time that damages on contact', () => {
     const state = fightingMatch('kavis', 'mariana', { x1: 250, x2: 450 });
-    const seedShot = command('kavis', 'kavis_seed_shot');
-    script(state, seedShot);
+    const soundWave = command('kavis', 'kavis_sound_wave');
+    script(state, soundWave);
     run(state, 12);
     expect(state.projectiles).toHaveLength(1);
-    script(state, seedShot);
+    script(state, soundWave);
     expect(state.projectiles).toHaveLength(1);
     run(state, 60);
     expect(p2Of(state).hp).toBe(100 - 10);
@@ -158,7 +158,7 @@ describe('specials', () => {
 
   it('cancels opposing projectiles', () => {
     const state = fightingMatch('kavis', 'mariana', { x1: 250, x2: 550 });
-    const kavis = command('kavis', 'kavis_seed_shot');
+    const kavis = command('kavis', 'kavis_sound_wave');
     const mariana = command('mariana', 'mariana_bad_mood', -1);
     for (let i = 0; i < kavis.length; i++) {
       const [input, frames] = kavis[i];
@@ -170,15 +170,15 @@ describe('specials', () => {
     expect(p2Of(state).hp).toBe(100);
   });
 
-  it('Thorn Creep hits low', () => {
-    const thornCreep = command('kavis', 'kavis_thorn_creep');
+  it('Mic Cable hits low', () => {
+    const micCable = command('kavis', 'kavis_mic_cable');
     const standing = fightingMatch('kavis', 'mariana', { x1: 300, x2: 420 });
-    script(standing, thornCreep, press('block'));
+    script(standing, micCable, press('block'));
     run(standing, 70, idle, press('block'));
     expect(p2Of(standing).hp).toBe(100 - 11);
 
     const crouching = fightingMatch('kavis', 'mariana', { x1: 300, x2: 420 });
-    script(crouching, thornCreep, press('down', 'block'));
+    script(crouching, micCable, press('down', 'block'));
     run(crouching, 70, idle, press('down', 'block'));
     expect(p2Of(crouching).hp).toBe(100 - 2);
   });
@@ -266,7 +266,7 @@ describe('specials', () => {
 
   it('Prism Mirror sends a projectile back at its thrower', () => {
     const state = fightingMatch('kavis', 'astephanie', { x1: 250, x2: 450 });
-    script(state, command('kavis', 'kavis_seed_shot'));
+    script(state, command('kavis', 'kavis_sound_wave'));
     while (state.projectiles.length === 0 || state.projectiles[0].x < 350) run(state, 1);
     const events: string[] = [];
     for (const [input, frames] of command('astephanie', 'astephanie_prism_mirror', -1))

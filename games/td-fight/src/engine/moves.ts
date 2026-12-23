@@ -235,10 +235,10 @@ const NO_BOX: Rect = { x: 0, y: 0, w: 0, h: 0 };
  * lifesteal, overhead) cost damage or startup; reversals 14–18 dmg with 4–6 startup but 20+ recovery on whiff.
  */
 export const SPECIAL_MOVES = {
-  // Kavis · Jungle Groove: the honest all-rounder kit.
-  kavis_seed_shot: move({
-    id: 'kavis_seed_shot',
-    name: 'Seed Shot',
+  // Kavis · Jungle Groove: the honest all-rounder kit, sung from the karaoke stage.
+  kavis_sound_wave: move({
+    id: 'kavis_sound_wave',
+    name: 'Sound Wave',
     kind: 'special_punch',
     height: 'mid',
     frames: [11, 2, 18],
@@ -249,12 +249,12 @@ export const SPECIAL_MOVES = {
     hitstun: 18,
     blockstun: 12,
     knockback: 3,
-    effect: { type: 'projectile', style: 'seed', speed: 5, radius: 8, ttl: 150, yOffset: -62 },
+    effect: { type: 'projectile', style: 'note', speed: 5, radius: 8, ttl: 150, yOffset: -62 },
     vfxColor: '#4ade80',
   }),
-  kavis_cartwheel_kick: move({
-    id: 'kavis_cartwheel_kick',
-    name: 'Cartwheel Kick',
+  kavis_stage_dive: move({
+    id: 'kavis_stage_dive',
+    name: 'Stage Dive',
     kind: 'special_kick',
     height: 'mid',
     frames: [7, 16, 16],
@@ -267,11 +267,12 @@ export const SPECIAL_MOVES = {
     launch: -5,
     knockdown: true,
     effect: { type: 'dash', vx: 5.5 },
-    vfxColor: '#86efac',
+    visual: 'notes',
+    vfxColor: '#f472b6',
   }),
-  kavis_sprout_upper: move({
-    id: 'kavis_sprout_upper',
-    name: 'Sprout Uppercut',
+  kavis_high_note: move({
+    id: 'kavis_high_note',
+    name: 'High Note',
     kind: 'special_punch',
     height: 'mid',
     frames: [5, 14, 22],
@@ -284,11 +285,12 @@ export const SPECIAL_MOVES = {
     launch: -8,
     knockdown: true,
     effect: { type: 'rising', vx: 1.6, vy: -7.2, invulnFrames: 6 },
-    vfxColor: '#22c55e',
+    visual: 'notes',
+    vfxColor: '#22d3ee',
   }),
-  kavis_thorn_creep: move({
-    id: 'kavis_thorn_creep',
-    name: 'Thorn Creep',
+  kavis_mic_cable: move({
+    id: 'kavis_mic_cable',
+    name: 'Mic Cable',
     kind: 'special_kick',
     height: 'low',
     frames: [13, 2, 20],
@@ -300,7 +302,7 @@ export const SPECIAL_MOVES = {
     knockback: 3,
     effect: {
       type: 'projectile',
-      style: 'shockwave',
+      style: 'cable',
       speed: 2.6,
       radius: 11,
       ttl: 150,
