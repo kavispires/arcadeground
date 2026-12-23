@@ -40,9 +40,12 @@ public/<id>/          static assets for a game (served at <base><id>/...)
 
 1. Create `games/<id>/index.html` loading `./src/main.tsx`, and render `<HubLink />` from `shared/HubLink`.
 2. Start the game's CSS with `@import "tailwindcss" source("./");`.
-3. Add an entry to `src/games.ts` (the hub test fails if a folder is missing from the registry).
+3. Add an entry to `src/games.ts` with English and Portuguese taglines and tags (the hub test fails if a folder
+   is missing from the registry).
 4. If it has tests, add a project for it in `vite.config.ts`.
-5. Use a unique localStorage key. Games here share a browser origin with Replayground, so keys must be unique
+5. Read the player's language with `useLanguage()` from `shared/i18n` and keep UI text in English/Portuguese
+   dictionaries (see TD Fight's `src/i18n/`).
+6. Use a unique localStorage key. Games here share a browser origin with Replayground, so keys must be unique
    across both projects.
 
 Pages are discovered automatically from `games/*/index.html` at build time.

@@ -1,9 +1,12 @@
+import { useLanguage } from './i18n';
+
 /** Small fixed link back to the TD Fliperama hub, rendered by every game. */
 export function HubLink() {
+  const language = useLanguage();
   return (
     <a
       href={import.meta.env.BASE_URL}
-      title="Back to TD Fliperama"
+      title={language === 'pt' ? 'Voltar ao TD Fliperama' : 'Back to TD Fliperama'}
       style={{
         position: 'fixed',
         left: 12,

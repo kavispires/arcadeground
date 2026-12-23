@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initialSave, STORAGE_KEY, useSaveStore } from '../state/useSaveStore';
@@ -249,5 +250,38 @@ describe('Settings', () => {
       useSaveStore.setState(initialSave);
       localStorage.removeItem(STORAGE_KEY);
     }
+  });
+});
+
+describe('Portuguese', () => {
+  afterEach(() => localStorage.removeItem(LANGUAGE_STORAGE_KEY));
+
+  it('follows the language picked on the hub, fighter content included', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
+    render(
+      <TitleScreen
+        save={initialSave}
+        onArcade={vi.fn()}
+        onHowTo={vi.fn()}
+        onSettings={vi.fn()}
+        onReset={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Amigos · Socos · Uma tarde divertida')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Opções' })).toBeTruthy();
+    cleanup();
+
+    render(
+      <PauseMenu
+        fighterId="marcelo"
+        onResume={vi.fn()}
+        onRetry={vi.fn()}
+        onQuit={vi.fn()}
+        onSettings={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Golpes' }));
+    expect(screen.getByText('Golpes de Marcelo')).toBeTruthy();
+    expect(screen.getByText('Canhão de Dados')).toBeTruthy();
   });
 });

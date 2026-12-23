@@ -1,5 +1,7 @@
+import { useTranslation } from '@shared/i18n';
 import { Pause } from 'lucide-react';
 import type { PointerEvent, ReactNode } from 'react';
+import { type TdFightText, tdFightText } from '../i18n/text';
 import type { Control, GameController } from './gameController';
 
 interface PadButtonProps {
@@ -47,75 +49,80 @@ interface Props {
   overlay: boolean;
 }
 
-const DPAD: [Control[], string, string][] = [
-  [['up', 'left'], '↖', 'Up left'],
-  [['up'], '▲', 'Up'],
-  [['up', 'right'], '↗', 'Up right'],
-  [['left'], '◀', 'Left'],
-  [[], '', ''],
-  [['right'], '▶', 'Right'],
-  [['down', 'left'], '↙', 'Down left'],
-  [['down'], '▼', 'Down'],
-  [['down', 'right'], '↘', 'Down right'],
+type Direction = 'upLeft' | 'up' | 'upRight' | 'left' | 'right' | 'downLeft' | 'down' | 'downRight';
+
+const DPAD: ([Control[], string, Direction] | null)[] = [
+  [['up', 'left'], '↖', 'upLeft'],
+  [['up'], '▲', 'up'],
+  [['up', 'right'], '↗', 'upRight'],
+  [['left'], '◀', 'left'],
+  null,
+  [['right'], '▶', 'right'],
+  [['down', 'left'], '↙', 'downLeft'],
+  [['down'], '▼', 'down'],
+  [['down', 'right'], '↘', 'downRight'],
+];
+
+const FACE: [Control, string, keyof TdFightText['controls'], string][] = [
+  ['hp', 'X', 'highPunch', 'col-start-2 row-start-1 bg-sky-500/40'],
+  ['lp', 'Y', 'lowPunch', 'col-start-1 row-start-2 bg-emerald-500/40'],
+  ['hk', 'A', 'highKick', 'col-start-3 row-start-2 bg-rose-500/40'],
+  ['lk', 'B', 'lowKick', 'col-start-2 row-start-3 bg-amber-400/40'],
 ];
 
 /** SNES-style 8-way D-pad, Y/X/B/A diamond, L (Run) and R (Block) shoulders and pause. */
 export function TouchControls({ controller, onPress, onPause, overlay }: Props) {
+  const text = useTranslation(tdFightText);
+  const t = text.touch;
   const dpad = (
     <div className="grid grid-cols-3 gap-1">
-      {DPAD.map(([controls, glyph, label], i) =>
-        controls.length === 0 ? (
+      {DPAD.map((pad, i) =>
+        pad === null ? (
           <span key={i} className="size-12" />
         ) : (
           <PadButton
             key={i}
-            controls={controls}
+            controls={pad[0]}
             controller={controller}
-            label={label}
+            label={t[pad[2]]}
             onPress={onPress}
-            className={`size-12 rounded-xl bg-white/10 active:bg-white/30 ${controls.length > 1 ? 'text-xs opacity-70' : 'text-lg'}`}
+            className={`size-12 rounded-xl bg-white/10 active:bg-white/30 ${pad[0].length > 1 ? 'text-xs opacity-70' : 'text-lg'}`}
           >
-            {glyph}
+            {pad[1]}
           </PadButton>
         ),
       )}
     </div>
   );
-  const face: [Control, string, string, string][] = [
-    ['hp', 'X', 'High punch', 'col-start-2 row-start-1 bg-sky-500/40'],
-    ['lp', 'Y', 'Low punch', 'col-start-1 row-start-2 bg-emerald-500/40'],
-    ['hk', 'A', 'High kick', 'col-start-3 row-start-2 bg-rose-500/40'],
-    ['lk', 'B', 'Low kick', 'col-start-2 row-start-3 bg-amber-400/40'],
-  ];
   const buttons = (
     <div className="flex flex-col items-end gap-2">
       <div className="flex gap-2">
         <PadButton
           controls={['run']}
           controller={controller}
-          label="Run"
+          label={t.run}
           onPress={onPress}
           className="h-9 w-16 rounded-lg bg-white/10 text-xs font-black active:bg-white/30"
         >
-          L RUN
+          {t.runPad}
         </PadButton>
         <PadButton
           controls={['block']}
           controller={controller}
-          label="Block"
+          label={t.block}
           onPress={onPress}
           className="h-9 w-20 rounded-lg bg-cyan-500/30 text-xs font-black active:bg-cyan-500/60"
         >
-          R BLOCK
+          {t.blockPad}
         </PadButton>
       </div>
       <div className="grid grid-cols-3 grid-rows-3 gap-0.5">
-        {face.map(([control, letter, label, cls]) => (
+        {FACE.map(([control, letter, label, cls]) => (
           <PadButton
             key={control}
             controls={[control]}
             controller={controller}
-            label={label}
+            label={text.controls[label]}
             onPress={onPress}
             className={`size-[3.25rem] rounded-full text-lg font-black active:brightness-150 ${cls}`}
           >
@@ -131,7 +138,7 @@ export function TouchControls({ controller, onPress, onPause, overlay }: Props) 
   const pause = (
     <button
       type="button"
-      aria-label="Pause"
+      aria-label={t.pause}
       onClick={onPause}
       className="flex size-9 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white"
     >

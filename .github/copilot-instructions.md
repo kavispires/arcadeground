@@ -15,7 +15,7 @@ TD Fliperama is a hub of solo arcade remakes starring the owner's real friends, 
 - **Headless engine.** Keep rules in `src/engine/` as a pure, seeded, fixed-timestep simulation with no React, DOM, canvas, or audio imports. The UI feeds it input frames and drains its typed events.
 - **Events drive presentation.** Visual effects, sounds, music, HUD callouts, and cameos react to drained engine events and never change game state. Optional cosmetics (such as TD Fight's blood) toggle and clear live without affecting a match's outcome.
 - **Layers.** Put canvas drawing in `src/renderer/`, sound and music in `src/audio/`, persisted state in `src/state/` (Zustand), and React screens and input adapters in `src/ui/`. Use React state for transient UI.
-- **Single source of truth for content.** Characters, moves, stages, and display names live in the game's data modules (TD Fight: `fighters.ts`, `moves.ts`, `progression.ts`, `BOSS_NAME`). Rename or retune content there and let menus, help, and HUD derive from it.
+- **Single source of truth for content.** Characters, moves, stages, and display names live in the game's data modules (TD Fight: `fighters.ts`, `moves.ts`, `progression.ts`, `BOSS_NAME`). Rename or retune content there and let menus, help, and HUD derive from it; add the Portuguese name alongside (see Languages).
 - **Bots and simulations:** Preserve seeded reproducibility, and base bot decisions only on information visible to the player. Re-run a game's balance bot after changing its timing or economy.
 
 ## Friends, art, and audio
@@ -39,6 +39,16 @@ TD Fight's menus are the **house style** for every game: `MenuButton`, `Screen`,
 - **Screens:** a centered column on the dark ink background with its radial glows. Title screens show the game's logo in the display font with the `arcade-title` shadow, or the game's poster as a full-screen backdrop.
 - **Modals:** a native `<dialog>` opened with `showModal()`, styled as a rounded `bg-ink-soft` card over a dimmed backdrop. Give it a yellow display-font title and a primary **Done** button that is both the default and the back action.
 - **Type and accent:** Avenir Next for body text and Avenir Next Condensed for display text. Yellow (`--color-fight`) is the one accent, used for primary actions, titles, focus outlines and form controls.
+
+## Languages
+
+TD Fliperama speaks **English and Brazilian Portuguese**. The player picks a flag on the hub; `@shared/i18n` stores it in localStorage, so every game page reads the same choice through `useLanguage()` / `useTranslation()`. TD Fight is the reference: `games/td-fight/src/i18n/`.
+
+- **Every player-facing string goes through a dictionary**, including aria-labels and toasts. The English object is the source of truth and the Portuguese one is typed `Localized<typeof en>`, so a missing translation fails `yarn typecheck`. Interpolate with plain functions (`wins: (name: string) => ...`).
+- **Content keeps English in the data modules.** Portuguese names for moves, characters' powers, quips and stages sit in a separate table keyed by the content's ID type (TD Fight: `i18n/content.ts`), so new content without a translation fails typecheck. People, pets and bosses keep their proper names.
+- **Stays English:** arcade fight callouts (FIGHT!, ROUND 1, K.O., combo counters), lettering painted into the scenery, and debug-only screens.
+- Write natural Brazilian Portuguese, not word-for-word translation, and check that longer Portuguese labels still fit buttons and HUD splashes.
+- Pop Rush and Hotline Pizza are not translated yet; translate a game's UI when you next change it, and add its Portuguese hub card text in `src/games.ts` for every new game.
 
 ## Saves and debug tools
 

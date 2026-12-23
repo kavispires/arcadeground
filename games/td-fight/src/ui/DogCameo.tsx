@@ -1,4 +1,6 @@
+import { useTranslation } from '@shared/i18n';
 import clsx from 'clsx';
+import { tdFightText } from '../i18n/text';
 import { type Cameo, dogImageUrl } from './dogCameos';
 
 /** Foreground dog that pops in from a bottom corner, barks and leaves. Lives in the 480×270 HUD layer. */
@@ -11,12 +13,13 @@ export function DogCameoView({
   paused: boolean;
   onDone: () => void;
 }) {
+  const t = useTranslation(tdFightText).fight;
   const url = dogImageUrl(cameo.dog.id);
   const left = cameo.side === 'left';
   return (
     <div
       role="img"
-      aria-label={`${cameo.dog.name} barks`}
+      aria-label={t.dogBarks(Number(cameo.dog.id.split('-')[1]))}
       data-side={cameo.side}
       data-paused={paused}
       onAnimationEnd={(event) => {

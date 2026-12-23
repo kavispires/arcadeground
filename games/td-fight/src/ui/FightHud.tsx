@@ -1,8 +1,11 @@
+import { useLanguage, useTranslation } from '@shared/i18n';
 import clsx from 'clsx';
 import type { CSSProperties } from 'react';
 import { FIGHTER_IDS, FUSION_FIGHTER } from '../engine/fighters';
 import { getMove } from '../engine/moves';
 import type { HudFighter, HudSnapshot, Slot } from '../engine/types';
+import { moveName } from '../i18n/content';
+import { tdFightText } from '../i18n/text';
 import { Portrait } from './Portrait';
 
 function Bar({ fighter, side, boss }: { fighter: HudFighter; side: 'left' | 'right'; boss?: boolean }) {
@@ -58,6 +61,7 @@ function Pips({ won, total }: { won: number; total: number }) {
 }
 
 function FusionReveal({ paused }: { paused: boolean }) {
+  const t = useTranslation(tdFightText).fight;
   return (
     <div
       role="status"
@@ -91,7 +95,7 @@ function FusionReveal({ paused }: { paused: boolean }) {
         </div>
       </div>
       <p className="relative text-[10px] font-black tracking-[0.32em] text-fuchsia-200 uppercase">
-        Eight fighters. One challenger.
+        {t.fusionTagline}
       </p>
       <p className="fusion-arrival arcade-title font-display relative text-[28px] leading-tight font-black text-yellow-200">
         {FUSION_FIGHTER.name}
@@ -174,10 +178,12 @@ export function SpecialCallouts({
   paused: boolean;
   onDone: (key: number) => void;
 }) {
+  const language = useLanguage();
   return (
     <div className="pointer-events-none absolute inset-0 select-none" data-paused={paused}>
       {callouts.map(({ key, slot, moveId }) => {
         const move = getMove(moveId);
+        const name = moveName(moveId, language);
         const left = slot === 0;
         return (
           <div
@@ -206,7 +212,7 @@ export function SpecialCallouts({
               />
             </svg>
             <span className="font-display relative block px-[10px] py-[5px] text-[14px] leading-none font-black whitespace-nowrap text-white italic [-webkit-text-stroke:3px_#1a1022] [paint-order:stroke_fill]">
-              {move.name.endsWith('!') ? move.name : `${move.name}!`}
+              {name.endsWith('!') ? name : `${name}!`}
             </span>
           </div>
         );

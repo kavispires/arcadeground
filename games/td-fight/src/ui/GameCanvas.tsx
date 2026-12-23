@@ -1,8 +1,10 @@
+import { useTranslation } from '@shared/i18n';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { SoundEngine } from '../audio/soundEngine';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
 import { toHudSnapshot } from '../engine/simulation';
 import type { GameEvent, HudSnapshot } from '../engine/types';
+import { tdFightText } from '../i18n/text';
 import { renderMatch } from '../renderer/canvasRenderer';
 import { Vfx } from '../renderer/vfx';
 import type { GameController } from './gameController';
@@ -39,6 +41,7 @@ export function GameCanvas({
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scale, setScale] = useState(1);
+  const arenaLabel = useTranslation(tdFightText).fight.arena;
   const live = useRef({ onHud, onEvents, onPauseKey, showHitboxes, exaggeratedBlood, mirror });
   live.current = { onHud, onEvents, onPauseKey, showHitboxes, exaggeratedBlood, mirror };
 
@@ -137,7 +140,7 @@ export function GameCanvas({
           ref={canvasRef}
           className="block rounded-lg shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
           role="img"
-          aria-label="TD Fight arena"
+          aria-label={arenaLabel}
         />
         <div
           className="pointer-events-none absolute top-0 left-0 origin-top-left"

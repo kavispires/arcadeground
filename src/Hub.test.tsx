@@ -1,11 +1,35 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { games } from './games';
 import { Hub } from './Hub';
 
+afterEach(() => localStorage.clear());
+
 describe('Hub', () => {
+  it('switches every card to Portuguese with the flag and remembers it', () => {
+    const { unmount } = render(<Hub />);
+    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Português (Brasil)' }));
+
+    const tdFight = screen.getByRole('link', { name: /^TD Fight\b/ });
+    expect(within(tdFight).getByText('Um jogador')).toBeVisible();
+    expect(within(tdFight).getByText('Jogar')).toBeVisible();
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('pt');
+    expect(document.documentElement.lang).toBe('pt-BR');
+
+    unmount();
+    render(<Hub />);
+    expect(screen.getByRole('button', { name: 'Português (Brasil)' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText('Inspirado em Super Pang')).toBeVisible();
+  });
+
   it('distinguishes the remakes from their inspirations', () => {
     render(<Hub />);
 

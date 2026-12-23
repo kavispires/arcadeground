@@ -1,9 +1,11 @@
+import type { Localized } from '@shared/i18n';
+
 export interface GameEntry {
   id: string;
   title: string;
   inspiredBy: string;
-  tagline: string;
-  tags: string[];
+  tagline: Localized<string>;
+  tags: Localized<string[]>;
   accent: string;
   /** Square key art under `public/`, relative to the site base. */
   poster?: string;
@@ -15,9 +17,14 @@ export const games: GameEntry[] = [
     id: 'td-fight',
     title: 'TD Fight',
     inspiredBy: 'Street Fighter II & Mortal Kombat 3',
-    tagline:
-      'A single-player fighting ladder: recruit your friends one KO at a time, then kick a giant floating head into next week.',
-    tags: ['Fighting', 'Single player', 'Arcade ladder'],
+    tagline: {
+      en: 'A single-player fighting ladder: recruit your friends one KO at a time, then kick a giant floating head into next week.',
+      pt: 'Uma escalada de luta para um jogador: recrute seus amigos um nocaute por vez e depois chute uma cabeça gigante flutuante pra bem longe.',
+    },
+    tags: {
+      en: ['Fighting', 'Single player', 'Arcade ladder'],
+      pt: ['Luta', 'Um jogador', 'Modo arcade'],
+    },
     accent: '#facc15',
     poster: 'td-fight/poster.jpg',
   },
@@ -25,17 +32,28 @@ export const games: GameEntry[] = [
     id: 'pop-rush',
     title: 'Pop Rush',
     inspiredBy: 'Super Pang',
-    tagline: 'Harpoon bouncing balloons into ever-smaller pieces across ten stages or an endless panic.',
-    tags: ['Arcade', 'Action', 'Endless mode'],
+    tagline: {
+      en: 'Harpoon bouncing balloons into ever-smaller pieces across ten stages or an endless panic.',
+      pt: 'Arpoe balões quicantes em pedaços cada vez menores ao longo de dez fases ou num pânico sem fim.',
+    },
+    tags: {
+      en: ['Arcade', 'Action', 'Endless mode'],
+      pt: ['Arcade', 'Ação', 'Modo infinito'],
+    },
     accent: '#ff4d8d',
   },
   {
     id: 'hotline-pizza',
     title: 'Hotline Pizza',
     inspiredBy: 'Pizza Frenzy',
-    tagline:
-      'Answer the phones, stack matching orders and race them to the right kitchen across twelve towns.',
-    tags: ['Arcade', 'Time management', 'Three modes'],
+    tagline: {
+      en: 'Answer the phones, stack matching orders and race them to the right kitchen across twelve towns.',
+      pt: 'Atenda os telefones, junte pedidos iguais e corra com eles para a cozinha certa em doze cidades.',
+    },
+    tags: {
+      en: ['Arcade', 'Time management', 'Three modes'],
+      pt: ['Arcade', 'Gerenciamento de tempo', 'Três modos'],
+    },
     accent: '#e8553d',
   },
 ];

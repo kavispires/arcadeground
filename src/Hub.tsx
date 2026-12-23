@@ -1,7 +1,11 @@
+import { type Language, useLanguage } from '@shared/i18n';
+import { LanguagePicker } from '@shared/LanguagePicker';
 import { ArrowRight, Gamepad2 } from 'lucide-react';
 import { type GameEntry, games, gameUrl, REPLAYGROUND_URL } from './games';
+import { hubText } from './i18n';
 
-function GameCard({ game }: { game: GameEntry }) {
+function GameCard({ game, language }: { game: GameEntry; language: Language }) {
+  const t = hubText[language];
   return (
     <a
       href={gameUrl(game.id)}
@@ -21,52 +25,54 @@ function GameCard({ game }: { game: GameEntry }) {
       )}
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">{game.title}</h2>
-        <p className="mt-1 text-xs tracking-widest text-white/50 uppercase">Inspired by {game.inspiredBy}</p>
+        <p className="mt-1 text-xs tracking-widest text-white/50 uppercase">
+          {t.inspiredBy(game.inspiredBy)}
+        </p>
       </div>
-      <p className="flex-1 text-white/80">{game.tagline}</p>
-      <ul className="flex flex-wrap gap-2" aria-label="Tags">
-        {game.tags.map((tag) => (
+      <p className="flex-1 text-white/80">{game.tagline[language]}</p>
+      <ul className="flex flex-wrap gap-2" aria-label={t.tags}>
+        {game.tags[language].map((tag) => (
           <li key={tag} className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70">
             {tag}
           </li>
         ))}
       </ul>
       <span className="flex items-center gap-2 font-medium text-(--accent)">
-        Play <ArrowRight aria-hidden="true" className="size-4 transition group-hover:translate-x-1" />
+        {t.play} <ArrowRight aria-hidden="true" className="size-4 transition group-hover:translate-x-1" />
       </span>
     </a>
   );
 }
 
 export function Hub() {
+  const language = useLanguage();
+  const t = hubText[language];
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-6 py-12 font-sans">
       <header className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <Gamepad2 aria-hidden="true" className="size-10 text-cyan-300" />
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">TD Fliperama</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Gamepad2 aria-hidden="true" className="size-10 text-cyan-300" />
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">TD Fliperama</h1>
+          </div>
+          <LanguagePicker />
         </div>
-        <p className="max-w-2xl text-lg text-white/70">
-          Solo remakes of arcade and action games, rebuilt with Copilot just for fun. Pick a game and chase a
-          high score.
-        </p>
+        <p className="max-w-2xl text-lg text-white/70">{t.intro}</p>
       </header>
-      <section aria-label="Games" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <section aria-label={t.games} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {games.map((game) => (
-          <GameCard key={game.id} game={game} />
+          <GameCard key={game.id} game={game} language={language} />
         ))}
       </section>
       <footer className="mt-auto flex flex-col gap-2 text-sm text-white/40">
         <p>
-          Looking for card and tabletop games?{' '}
+          {t.tabletopPrompt}{' '}
           <a href={REPLAYGROUND_URL} className="text-white/70 underline hover:text-white">
-            Visit Replayground
+            {t.tabletopLink}
           </a>
           .
         </p>
-        <p>
-          Fan-made recreations for personal play. All original games belong to their designers and publishers.
-        </p>
+        <p>{t.disclaimer}</p>
       </footer>
     </main>
   );

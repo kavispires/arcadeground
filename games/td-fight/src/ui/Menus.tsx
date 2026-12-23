@@ -1,3 +1,4 @@
+import { useLanguage, useTranslation } from '@shared/i18n';
 import clsx from 'clsx';
 import { Gamepad2, HelpCircle, ScanEye, Settings, Swords, Trophy, Volume2, VolumeX } from 'lucide-react';
 import {
@@ -10,10 +11,10 @@ import {
 } from 'react';
 import { BOSS_NAME } from '../engine/boss';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
-import { getMove } from '../engine/moves';
 import type { LadderMatch } from '../engine/progression';
-import { stageName } from '../engine/progression';
 import type { Button, FighterId, Motion, MotionDir } from '../engine/types';
+import { fighterText, moveName, stageLabel } from '../i18n/content';
+import { type TdFightText, tdFightText } from '../i18n/text';
 import type { SaveData, VolumeChannel } from '../state/useSaveStore';
 import { Portrait } from './Portrait';
 
@@ -87,12 +88,13 @@ export function Logo({ small }: { small?: boolean }) {
 
 /** First launch: "Who are you?" picks the player and their only starting fighter. */
 export function NameSelect({ onPick }: { onPick: (id: FighterId) => void }) {
+  const t = useTranslation(tdFightText).nameSelect;
   return (
     <Screen>
       <Logo />
       <div className="text-center">
-        <h2 className="font-display text-3xl font-black text-white">Who are you?</h2>
-        <p className="mt-1 text-white/70">You start with yourself. Beat your friends to recruit them.</p>
+        <h2 className="font-display text-3xl font-black text-white">{t.heading}</h2>
+        <p className="mt-1 text-white/70">{t.intro}</p>
       </div>
       <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
         {[...FIGHTER_IDS]
@@ -118,22 +120,23 @@ type VolumeLevels = Pick<SaveData, VolumeChannel>;
 type SetVolume = (channel: VolumeChannel, value: number) => void;
 
 function VolumeControls({ levels, onVolume }: { levels: VolumeLevels; onVolume: SetVolume }) {
+  const t = useTranslation(tdFightText).settings;
   const channels = [
-    ['musicVolume', 'Music'],
-    ['effectsVolume', 'Effects'],
+    ['musicVolume', t.music],
+    ['effectsVolume', t.effects],
   ] as const;
   return (
     <div className="grid w-full max-w-sm gap-2 text-sm text-white/80">
       {channels.map(([channel, label]) => (
         <label key={channel} className="flex items-center gap-2">
-          <span className="w-12 text-left">{label}</span>
+          <span className="w-14 text-left">{label}</span>
           <input
             type="range"
             min={0}
             max={100}
             step={5}
             value={levels[channel]}
-            aria-label={`${label} volume`}
+            aria-label={t.volume(label)}
             aria-valuetext={`${levels[channel]}%`}
             onChange={(event) => onVolume(channel, event.currentTarget.valueAsNumber)}
             className="min-w-0 flex-1 accent-yellow-400"
@@ -160,6 +163,7 @@ export function SettingsModal({
   onExaggeratedBlood: (on: boolean) => void;
   onClose: () => void;
 }) {
+  const t = useTranslation(tdFightText).settings;
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -180,11 +184,11 @@ export function SettingsModal({
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-2xl border border-white/10 bg-ink-soft p-5 text-white shadow-2xl backdrop:bg-black/70"
     >
       <h2 id="settings-title" className="font-display text-3xl font-black text-yellow-300">
-        Settings
+        {t.title}
       </h2>
       <section className="mt-4 grid gap-2" aria-labelledby="settings-audio">
         <h3 id="settings-audio" className="font-display text-lg font-bold">
-          Audio
+          {t.audio}
         </h3>
         <button
           type="button"
@@ -197,13 +201,13 @@ export function SettingsModal({
           ) : (
             <Volume2 className="size-4" aria-hidden="true" />
           )}
-          Mute sound (M)
+          {t.mute}
         </button>
         <VolumeControls levels={preferences} onVolume={onVolume} />
       </section>
       <section className="mt-4 grid gap-2 border-t border-white/15 pt-4" aria-labelledby="settings-visuals">
         <h3 id="settings-visuals" className="font-display text-lg font-bold">
-          Visuals
+          {t.visuals}
         </h3>
         <label className="flex cursor-pointer items-center gap-2 text-sm">
           <input
@@ -213,15 +217,15 @@ export function SettingsModal({
             aria-describedby="settings-blood-description"
             className="accent-yellow-400"
           />
-          Exaggerated blood
+          {t.blood}
         </label>
         <p id="settings-blood-description" className="text-sm text-white/70">
-          Adds graphic arcade-style sprays and floor splatters on landed hits.
+          {t.bloodDescription}
         </p>
       </section>
       <div className="mt-5 text-right">
         <MenuButton primary autoFocus back onClick={onClose}>
-          Done
+          {t.done}
         </MenuButton>
       </div>
     </dialog>
@@ -229,10 +233,11 @@ export function SettingsModal({
 }
 
 function SettingsButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  const t = useTranslation(tdFightText).settings;
   return (
     <MenuButton onClick={onClick} className={className}>
       <span className="inline-flex items-center gap-1.5">
-        <Settings className="size-4" aria-hidden="true" /> Settings
+        <Settings className="size-4" aria-hidden="true" /> {t.title}
       </span>
     </MenuButton>
   );
@@ -274,6 +279,7 @@ function TitleBackdrop() {
 
 export function TitleScreen(props: TitleProps) {
   const { save } = props;
+  const t = useTranslation(tdFightText).title;
   const [confirmReset, setConfirmReset] = useState(false);
   const player = save.playerId ? FIGHTERS[save.playerId] : null;
   const lockedModesHint = !props.onQuickMatch || !props.onPractice ? 'locked-modes-hint' : undefined;
@@ -282,19 +288,19 @@ export function TitleScreen(props: TitleProps) {
       <TitleBackdrop />
       <h1 className="sr-only">TD Fight</h1>
       <p className="text-sm font-semibold tracking-[0.3em] text-white/85 uppercase [text-shadow:0_2px_6px_#000]">
-        Friends · Fists · A fun afternoon
+        {t.tagline}
       </p>
       {player && (
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-ink/70 px-4 py-2 backdrop-blur-sm">
           <Portrait id={player.id} size={56} />
           <div className="text-left">
-            <div className="text-xs text-white/60 uppercase">Player</div>
+            <div className="text-xs text-white/60 uppercase">{t.player}</div>
             <div className="font-display text-xl font-black text-white">{player.name}</div>
           </div>
           <div className="ml-4 text-left text-sm text-white/70">
-            <div>Roster {save.unlockAllPartyMode ? '8 (all unlocked)' : save.unlockedIds.length} / 8</div>
+            <div>{t.roster(save.unlockedIds.length, save.unlockAllPartyMode)}</div>
             <div>
-              {save.bossDefeated ? `${BOSS_NAME} beaten ×${save.arcadeClears}` : `${BOSS_NAME} undefeated`}
+              {save.bossDefeated ? t.bossBeaten(BOSS_NAME, save.arcadeClears) : t.bossUndefeated(BOSS_NAME)}
             </div>
           </div>
         </div>
@@ -302,7 +308,7 @@ export function TitleScreen(props: TitleProps) {
       <div className="flex w-full max-w-sm flex-col gap-3">
         <MenuButton primary autoFocus onClick={props.onArcade}>
           <span className="inline-flex items-center gap-2">
-            <Trophy className="size-5" aria-hidden="true" /> Arcade
+            <Trophy className="size-5" aria-hidden="true" /> {t.arcade}
           </span>
         </MenuButton>
         <MenuButton
@@ -311,7 +317,7 @@ export function TitleScreen(props: TitleProps) {
           describedBy={!props.onQuickMatch ? lockedModesHint : undefined}
         >
           <span className="inline-flex items-center gap-2">
-            <Swords className="size-5" aria-hidden="true" /> Quick Match vs CPU
+            <Swords className="size-5" aria-hidden="true" /> {t.quickMatch}
           </span>
         </MenuButton>
         <MenuButton
@@ -320,25 +326,25 @@ export function TitleScreen(props: TitleProps) {
           describedBy={!props.onPractice ? lockedModesHint : undefined}
         >
           <span className="inline-flex items-center gap-2">
-            <Gamepad2 className="size-5" aria-hidden="true" /> Practice
+            <Gamepad2 className="size-5" aria-hidden="true" /> {t.practice}
           </span>
         </MenuButton>
         {lockedModesHint && (
           <p id={lockedModesHint} className="text-center text-sm text-white/70">
-            Recruit one more fighter in Arcade to unlock Quick Match and Practice.
+            {t.lockedModes}
           </p>
         )}
         <div className={clsx('grid gap-3', props.onInspector ? 'grid-cols-3' : 'grid-cols-2')}>
           <MenuButton onClick={props.onHowTo} className="px-2! text-sm!">
             <span className="inline-flex items-center gap-1.5">
-              <HelpCircle className="size-4" aria-hidden="true" /> How to play
+              <HelpCircle className="size-4" aria-hidden="true" /> {t.howToPlay}
             </span>
           </MenuButton>
           <SettingsButton onClick={props.onSettings} className="px-2! text-sm!" />
           {props.onInspector && (
             <MenuButton onClick={props.onInspector} className="px-2! text-sm!">
               <span className="inline-flex items-center gap-1.5">
-                <ScanEye className="size-4" aria-hidden="true" /> Sprites
+                <ScanEye className="size-4" aria-hidden="true" /> {t.sprites}
               </span>
             </MenuButton>
           )}
@@ -353,26 +359,26 @@ export function TitleScreen(props: TitleProps) {
               onChange={(event) => props.onPartyMode?.(event.target.checked)}
               className="accent-yellow-400"
             />
-            Unlock all fighters
+            {t.unlockAll}
           </label>
         )}
         {confirmReset ? (
           <span className="inline-flex items-center gap-2">
-            Erase progress?
+            {t.eraseProgress}
             <button
               type="button"
               className="font-bold text-rose-300 hover:text-rose-200"
               onClick={props.onReset}
             >
-              Yes, reset
+              {t.confirmReset}
             </button>
             <button type="button" className="hover:text-white" onClick={() => setConfirmReset(false)}>
-              Cancel
+              {t.cancel}
             </button>
           </span>
         ) : (
           <button type="button" onClick={() => setConfirmReset(true)} className="hover:text-white">
-            Change player / reset save
+            {t.changePlayer}
           </button>
         )}
       </div>
@@ -399,6 +405,8 @@ export function LadderIntro({
   onFight: () => void;
   onQuit: () => void;
 }) {
+  const language = useLanguage();
+  const t = tdFightText[language].ladder;
   const match = ladder[index];
   const boss = match.opponent === 'boss';
   const canSwitch = index > 0 && available.length > 1;
@@ -425,7 +433,7 @@ export function LadderIntro({
   return (
     <Screen className="justify-center">
       <div className="text-sm tracking-[0.3em] text-white/60 uppercase">
-        {boss ? 'Final match' : `Match ${index + 1} of ${ladder.length}`}
+        {boss ? t.finalMatch : t.matchOf(index + 1, ladder.length)}
       </div>
       <div className="flex w-full max-w-3xl items-center justify-between gap-4">
         <div className="flex animate-[rise_0.4s_ease-out] flex-col items-center">
@@ -452,20 +460,20 @@ export function LadderIntro({
             {match.opponent === 'boss'
               ? BOSS_NAME
               : match.opponent === 'fusion'
-                ? 'Unknown rival'
+                ? t.unknownRival
                 : FIGHTERS[match.opponent].name}
           </span>
         </div>
       </div>
       {canSwitch && (
         <div className="flex flex-col items-center gap-2">
-          <div className="text-xs tracking-[0.25em] text-white/60 uppercase">Switch fighter (← →)</div>
+          <div className="text-xs tracking-[0.25em] text-white/60 uppercase">{t.switchFighter}</div>
           <div className="flex flex-wrap justify-center gap-1.5">
             {available.map((id) => (
               <button
                 key={id}
                 type="button"
-                aria-label={`Play as ${FIGHTERS[id].name}`}
+                aria-label={t.playAs(FIGHTERS[id].name)}
                 aria-pressed={id === player}
                 onClick={() => onChangePlayer(id)}
                 className={clsx(
@@ -483,8 +491,8 @@ export function LadderIntro({
         </div>
       )}
       <div className="text-white/70">
-        {stageName(match.stageId)}
-        {boss && ' · Punches barely tickle. KICK IT!'}
+        {stageLabel(match.stageId, language)}
+        {boss && ` · ${t.bossHint}`}
       </div>
       <div className="flex gap-2">
         {ladder.map((m, i) => (
@@ -499,10 +507,10 @@ export function LadderIntro({
       </div>
       <div className="flex gap-3">
         <MenuButton primary autoFocus onClick={onFight}>
-          Fight!
+          {t.fight}
         </MenuButton>
         <MenuButton back onClick={onQuit}>
-          Quit run
+          {t.quitRun}
         </MenuButton>
       </div>
     </Screen>
@@ -516,15 +524,17 @@ const ATTACK_LABELS: Record<Button, [key: string, xbox: string]> = {
   hk: ['K', 'B'],
 };
 
-const CONTROL_ROWS: [string, readonly string[], readonly string[], string?][] = [
-  ['Low punch', [ATTACK_LABELS.lp[0]], [ATTACK_LABELS.lp[1]]],
-  ['High punch', [ATTACK_LABELS.hp[0]], [ATTACK_LABELS.hp[1]]],
-  ['Low kick', [ATTACK_LABELS.lk[0]], [ATTACK_LABELS.lk[1]]],
-  ['High kick', [ATTACK_LABELS.hk[0]], [ATTACK_LABELS.hk[1]]],
-  ['Block (hold)', ['O', 'Space'], ['RB'], '/'],
-  ['Run (hold + forward)', ['L', 'Shift'], ['LB'], '/'],
-  ['Pause', ['Enter', 'Esc'], ['Menu'], '/'],
-  ['Mute', ['M'], []],
+type ControlLabel = keyof TdFightText['controls'];
+
+const CONTROL_ROWS: [ControlLabel, readonly string[], readonly string[], string?][] = [
+  ['lowPunch', [ATTACK_LABELS.lp[0]], [ATTACK_LABELS.lp[1]]],
+  ['highPunch', [ATTACK_LABELS.hp[0]], [ATTACK_LABELS.hp[1]]],
+  ['lowKick', [ATTACK_LABELS.lk[0]], [ATTACK_LABELS.lk[1]]],
+  ['highKick', [ATTACK_LABELS.hk[0]], [ATTACK_LABELS.hk[1]]],
+  ['block', ['O', 'Space'], ['RB'], '/'],
+  ['run', ['L', 'Shift'], ['LB'], '/'],
+  ['pause', ['Enter', 'Esc'], ['Menu'], '/'],
+  ['mute', ['M'], []],
 ];
 
 function Keycap({ children }: { children: string }) {
@@ -564,18 +574,19 @@ function specialCommand(motion: Motion, button: Button): string {
 
 /** Shared keyboard and Xbox bindings for Help and Pause. */
 export function ControlsCard() {
+  const t = useTranslation(tdFightText).controls;
   return (
     <table className="w-full text-left text-xs">
       <thead>
         <tr className="text-white/50">
-          <th className="pb-1 font-normal">Action</th>
-          <th className="pb-1 font-normal">Keyboard</th>
-          <th className="pb-1 font-normal">Xbox</th>
+          <th className="pb-1 font-normal">{t.action}</th>
+          <th className="pb-1 font-normal">{t.keyboard}</th>
+          <th className="pb-1 font-normal">{t.xbox}</th>
         </tr>
       </thead>
       <tbody>
         <tr className="border-t border-white/10">
-          <td className="py-1 pr-2 text-white/70">Move · jump · crouch</td>
+          <td className="py-1 pr-2 text-white/70">{t.moveJumpCrouch}</td>
           <td className="py-1 pr-2">
             <div className="flex flex-wrap items-center gap-1">
               <Keys keys={['W', 'A', 'S', 'D']} />
@@ -583,11 +594,11 @@ export function ControlsCard() {
               <Keys keys={['↑', '←', '↓', '→']} />
             </div>
           </td>
-          <td className="py-1">D-pad / Left stick</td>
+          <td className="py-1">{t.stick}</td>
         </tr>
         {CONTROL_ROWS.map(([action, keys, pad, separator]) => (
           <tr key={action} className="border-t border-white/10">
-            <td className="py-1 pr-2 text-white/70">{action}</td>
+            <td className="py-1 pr-2 text-white/70">{t[action]}</td>
             <td className="py-1 pr-2">
               <Keys keys={keys} separator={separator} />
             </td>
@@ -603,42 +614,42 @@ export function ControlsCard() {
 
 /** Fighter-specific specials and combos, for the pause menu. */
 export function MovesCard({ fighterId }: { fighterId: FighterId }) {
+  const language = useLanguage();
+  const t = tdFightText[language].moves;
   const def = FIGHTERS[fighterId];
   return (
     <div className="w-full text-left text-xs">
       <div className="flex flex-col gap-1.5">
-        <div className="font-display text-sm font-black text-yellow-300">{def.name}'s moves</div>
+        <div className="font-display text-sm font-black text-yellow-300">{t.heading(def.name)}</div>
         {def.specials.map((special) => (
           <div key={special.moveId} className="flex justify-between gap-2 border-t border-white/10 pt-1">
-            <span className="text-white/80">{getMove(special.moveId).name}</span>
+            <span className="text-white/80">{moveName(special.moveId, language)}</span>
             <span className="font-mono whitespace-nowrap">
               {specialCommand(special.motion, special.button)}
             </span>
           </div>
         ))}
         <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
-          <span className="text-white/80">Signature combo</span>
+          <span className="text-white/80">{t.signatureCombo}</span>
           <span className="font-mono">
             {def.signatureCombo.inputs.map((b) => b.toUpperCase()).join(', ')}
           </span>
         </div>
         <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
-          <span className="text-white/80">Triple Strike</span>
+          <span className="text-white/80">{t.tripleStrike}</span>
           <span className="font-mono">HP, HP, HK</span>
         </div>
         <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
-          <span className="text-white/80">Uppercut · Sweep</span>
+          <span className="text-white/80">{t.uppercutSweep}</span>
           <span className="font-mono">↓+HP · ↓+HK</span>
         </div>
         <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
-          <span className="text-white/80">Throw (close)</span>
+          <span className="text-white/80">{t.throw}</span>
           <span className="font-mono">→ + LP</span>
         </div>
-        <p className="text-white/50">
-          Tap the arrows in order, then press the attack button. → is toward your opponent; ← is away.
-        </p>
+        <p className="text-white/50">{t.hint}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/70">
-          <span>Keyboard / Xbox:</span>
+          <span>{t.keyboardXbox}</span>
           {Object.entries(ATTACK_LABELS).map(([button, [key, xbox]]) => (
             <span key={button} className="inline-flex items-center gap-1">
               {button.toUpperCase()} <Keycap>{key}</Keycap> <XboxButton>{xbox}</XboxButton>
@@ -685,6 +696,7 @@ export function PauseMenu({
   onQuit: () => void;
   onSettings: () => void;
 }) {
+  const t = useTranslation(tdFightText).pause;
   const [activeTab, setActiveTab] = useState<'controls' | 'moves'>('controls');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const onTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -704,20 +716,20 @@ export function PauseMenu({
   return (
     <Overlay wide>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <h2 className="font-display mr-2 text-3xl font-black text-yellow-300">Paused</h2>
+        <h2 className="font-display mr-2 text-3xl font-black text-yellow-300">{t.title}</h2>
         <MenuButton primary autoFocus back onClick={onResume} className="px-4! py-1.5! text-base!">
-          Resume
+          {t.resume}
         </MenuButton>
         <MenuButton onClick={onRetry} className="px-4! py-1.5! text-base!">
-          Restart
+          {t.restart}
         </MenuButton>
         <MenuButton onClick={onQuit} className="px-4! py-1.5! text-base!">
-          Quit
+          {t.quit}
         </MenuButton>
       </div>
       <div
         role="tablist"
-        aria-label="Pause menu"
+        aria-label={t.menu}
         className="flex w-full gap-2 border-b border-white/15"
         onKeyDown={onTabKeyDown}
       >
@@ -742,7 +754,7 @@ export function PauseMenu({
                 : 'text-white/60 hover:text-white',
             )}
           >
-            {tab === 'controls' ? 'Controls' : 'Moves'}
+            {tab === 'controls' ? t.controlsTab : t.movesTab}
           </button>
         ))}
       </div>
@@ -795,47 +807,52 @@ export function MatchEnd({
 }
 
 export function UnlockModal({ id, onContinue }: { id: FighterId; onContinue: () => void }) {
+  const language = useLanguage();
+  const t = tdFightText[language].unlock;
   const def = FIGHTERS[id];
+  const text = fighterText(id, language);
   return (
     <Overlay>
-      <div className="text-sm font-black tracking-[0.3em] text-pink-300 uppercase">New fighter joined!</div>
+      <div className="text-sm font-black tracking-[0.3em] text-pink-300 uppercase">{t.joined}</div>
       <div className="animate-[pop_0.4s_ease-out]">
         <Portrait id={id} size={140} frame={13} />
       </div>
       <h2 className="font-display text-4xl font-black text-yellow-300">{def.name}</h2>
       <p className="text-white/70">
-        {def.archetype} · {def.powerName}
+        {text.archetype} · {text.powerName}
       </p>
       <MenuButton primary autoFocus onClick={onContinue}>
-        Continue
+        {t.continue}
       </MenuButton>
     </Overlay>
   );
 }
 
 export function ArcadeVictory({ player, onDone }: { player: FighterId; onDone: () => void }) {
+  const language = useLanguage();
+  const t = tdFightText[language].victory;
   const def = FIGHTERS[player];
   return (
     <Screen className="justify-center">
       <Logo small />
       <h2 className="font-display animate-[pop_0.5s_ease-out] text-center text-5xl font-black text-white">
-        {BOSS_NAME.toUpperCase()} IS DOWN!
+        {t.bossDown(BOSS_NAME)}
       </h2>
       <Portrait id={player} size={180} frame={10} />
       <p className="max-w-md text-center text-lg text-white/80">
-        {def.name} kicked {BOSS_NAME} into next week. “{def.victoryQuip}”
+        {t.kicked(def.name, BOSS_NAME)} “{fighterText(player, language).victoryQuip}”
       </p>
-      <p className="text-white/60">
-        Every friend you beat stays on your roster. {BOSS_NAME} is now in Quick Match.
-      </p>
+      <p className="text-white/60">{t.rosterNote(BOSS_NAME)}</p>
       <MenuButton primary autoFocus back onClick={onDone}>
-        Back to title
+        {t.backToTitle}
       </MenuButton>
     </Screen>
   );
 }
 
 export function HowToPlay({ onClose }: { onClose: () => void }) {
+  const language = useLanguage();
+  const t = tdFightText[language].howTo;
   return (
     <div
       data-pad-modal
@@ -846,36 +863,18 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
     >
       <div className="max-h-full w-full max-w-xl overflow-auto rounded-2xl border border-white/10 bg-ink-soft p-6 text-white">
         <h2 id="how-to-play-title" className="font-display mb-3 text-3xl font-black text-yellow-300">
-          How to play
+          {t.title}
         </h2>
         <p className="mb-3 text-sm text-white/70">
-          Menus: D-pad or left stick to move, <XboxButton>A</XboxButton> to select, <XboxButton>B</XboxButton>{' '}
-          to go back.
+          {t.menusMove} <XboxButton>A</XboxButton> {t.menusSelect} <XboxButton>B</XboxButton> {t.menusBack}
         </p>
         <ControlsCard />
         <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-white/80">
-          <li>
-            Each fighter has their own specials. Tap the two or three arrows in order, then press the attack
-            button. → is toward your opponent; ← is away. See the list below or the <b>Moves</b> tab when
-            paused.
-          </li>
-          <li>
-            Standing block stops highs, mids and jump attacks; crouch-block stops lows. Blocked specials chip
-            15%.
-          </li>
-          <li>
-            <b>Down + HP</b> is the uppercut, <b>Down + HK</b> or <b>Back + LK</b> sweeps, <b>Forward + LP</b>{' '}
-            up close throws.
-          </li>
-          <li>
-            Dial-a-combos: press the next button as a hit lands. Everyone has <b>HP, HP, HK</b> plus a 4-hit
-            signature. Each link costs Run meter.
-          </li>
-          <li>
-            {BOSS_NAME} only fears <b>kicks</b>. Jump kicks deal extra; punches just clink.
-          </li>
+          {t.rules(BOSS_NAME).map((rule, index) => (
+            <li key={index}>{rule}</li>
+          ))}
         </ul>
-        <h3 className="font-display mt-4 mb-2 text-xl font-black">Specials</h3>
+        <h3 className="font-display mt-4 mb-2 text-xl font-black">{t.specials}</h3>
         <div className="grid gap-1 text-sm sm:grid-cols-2">
           {FIGHTER_IDS.map((id) => {
             const def = FIGHTERS[id];
@@ -885,13 +884,13 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
                 <div className="text-white/70">
                   {def.specials.map(({ moveId, motion, button }) => (
                     <div key={moveId}>
-                      {getMove(moveId).name}:{' '}
+                      {moveName(moveId, language)}:{' '}
                       <span className="whitespace-nowrap">{specialCommand(motion, button)}</span>
                     </div>
                   ))}
                 </div>
                 <div className="text-white/50">
-                  Combo: {def.signatureCombo.inputs.map((b) => b.toUpperCase()).join(', ')}
+                  {t.combo} {def.signatureCombo.inputs.map((b) => b.toUpperCase()).join(', ')}
                 </div>
               </div>
             );
@@ -899,7 +898,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
         </div>
         <div className="mt-5 text-right">
           <MenuButton primary autoFocus back onClick={onClose}>
-            Got it
+            {t.gotIt}
           </MenuButton>
         </div>
       </div>

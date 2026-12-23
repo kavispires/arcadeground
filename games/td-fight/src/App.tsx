@@ -1,14 +1,16 @@
 import { isDebugMode } from '@shared/debug';
 import { HubLink } from '@shared/HubLink';
+import { useLanguage } from '@shared/i18n';
 import { Pause, RotateCcw, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundEngine } from './audio/soundEngine';
 import { ladderDifficulty } from './engine/ai';
 import { BOSS_NAME } from './engine/boss';
 import { FIGHTERS, getFighter, isFighterId } from './engine/fighters';
-import { getMove } from './engine/moves';
 import { buildLadder, fighterUnlockOrder, type LadderMatch } from './engine/progression';
 import type { FighterId, GameEvent, GameMode, HudSnapshot, OpponentId } from './engine/types';
+import { fighterText, moveName } from './i18n/content';
+import { tdFightText } from './i18n/text';
 import { availableFighters, useSaveStore } from './state/useSaveStore';
 import { CharacterSelect, DIFFICULTY_LEVEL, type SelectResult } from './ui/CharacterSelect';
 import { DogCameoView } from './ui/DogCameo';
@@ -71,16 +73,12 @@ type Screen =
 
 type Outcome = { kind: 'none' } | { kind: 'won' } | { kind: 'lost' } | { kind: 'unlock'; id: FighterId };
 
-const DUMMY_MODES: [DummyMode, string][] = [
-  ['stand', 'Stand'],
-  ['crouch', 'Crouch'],
-  ['block', 'Block'],
-  ['crouch_block', 'Crouch block'],
-  ['cpu', 'CPU'],
-];
+const DUMMY_MODES: DummyMode[] = ['stand', 'crouch', 'block', 'crouch_block', 'cpu'];
 
 export function App() {
   const save = useSaveStore();
+  const language = useLanguage();
+  const text = tdFightText[language];
   const debugTools = isDebugMode();
   const unlockAllPartyMode = debugTools && save.unlockAllPartyMode;
   const rosterOrder = save.playerId ? fighterUnlockOrder(save.playerId, save.unlockedIds) : [];
@@ -465,7 +463,7 @@ export function App() {
               {hud && <FightHud hud={hud} />}
               {hud && !hud.fusionReveal && session.p1Cpu && (
                 <div className="absolute inset-x-0 top-[30px] text-center text-[8px] font-black tracking-[0.25em] text-cyan-200 uppercase [text-shadow:0_1px_0_#000]">
-                  CPU vs CPU demo
+                  {text.fight.cpuDemo}
                 </div>
               )}
               {hud && !hud.fusionReveal && (
@@ -498,24 +496,32 @@ export function App() {
               won
               title={
                 arcade && session.p2 === 'boss'
-                  ? `${BOSS_NAME.toUpperCase()} FALLS!`
-                  : `${FIGHTERS[session.p1].name} wins!`
+                  ? text.matchEnd.bossFalls(BOSS_NAME)
+                  : text.matchEnd.wins(FIGHTERS[session.p1].name)
               }
-              quip={FIGHTERS[session.p1].victoryQuip}
-              primaryLabel={arcade ? (session.p2 === 'boss' ? 'Victory!' : 'Next match') : 'Rematch'}
+              quip={fighterText(session.p1, language).victoryQuip}
+              primaryLabel={
+                arcade
+                  ? session.p2 === 'boss'
+                    ? text.matchEnd.victory
+                    : text.matchEnd.nextMatch
+                  : text.matchEnd.rematch
+              }
               onPrimary={arcade ? nextLadder : retry}
-              secondaryLabel={arcade ? 'Quit run' : 'Menu'}
+              secondaryLabel={arcade ? text.matchEnd.quitRun : text.matchEnd.menu}
               onSecondary={toTitle}
             />
           )}
           {ended && outcome.kind === 'lost' && (
             <MatchEnd
               won={false}
-              title={`${opponentName} wins`}
-              quip={opponent?.victoryQuip ?? 'The head floats on, smug.'}
-              primaryLabel={session.p1Cpu ? 'Rematch' : 'Retry match'}
+              title={text.matchEnd.opponentWins(opponentName)}
+              quip={
+                session.p2 === 'boss' ? text.matchEnd.bossQuip : fighterText(session.p2, language).victoryQuip
+              }
+              primaryLabel={session.p1Cpu ? text.matchEnd.rematch : text.matchEnd.retryMatch}
               onPrimary={retry}
-              secondaryLabel={arcade ? 'Return to select' : 'Menu'}
+              secondaryLabel={arcade ? text.matchEnd.returnToSelect : text.matchEnd.menu}
               onSecondary={arcade ? () => setScreen({ kind: 'select', mode: 'arcade' }) : toTitle}
             />
           )}
@@ -528,7 +534,7 @@ export function App() {
             onClick={togglePause}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70 hover:bg-white/10 hover:text-white"
           >
-            <Pause className="size-3.5" aria-hidden="true" /> Pause · controls (Esc / Enter)
+            <Pause className="size-3.5" aria-hidden="true" /> {text.fight.pauseControls}
           </button>
         )}
 
@@ -541,32 +547,32 @@ export function App() {
                 onChange={(event) => setShowHitboxes(event.target.checked)}
                 className="accent-yellow-400"
               />
-              Hitboxes
+              {text.fight.hitboxes}
             </label>
             {debugTools && (
               <>
                 <span className="text-white/40">|</span>
-                <span>Specials:</span>
+                <span>{text.fight.specials}</span>
                 {FIGHTERS[session.p1].specials.map(({ moveId }, index) => (
                   <span key={moveId} className="inline-flex items-center gap-1">
                     <kbd className="rounded border border-white/30 bg-white/10 px-1 font-mono">
                       {index + 1}
                     </kbd>
-                    {getMove(moveId).name}
+                    {moveName(moveId, language)}
                   </span>
                 ))}
               </>
             )}
             <span className="text-white/40">|</span>
-            <span>Dummy:</span>
-            {DUMMY_MODES.map(([mode, label]) => (
+            <span>{text.fight.dummy}</span>
+            {DUMMY_MODES.map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setDummy(mode)}
                 className={`rounded-md border px-2 py-0.5 ${dummy === mode ? 'border-yellow-300 bg-yellow-300/20 text-yellow-100' : 'border-white/15'}`}
               >
-                {label}
+                {text.fight.dummyModes[mode]}
               </button>
             ))}
             <button
@@ -574,22 +580,22 @@ export function App() {
               onClick={retry}
               className="ml-auto inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-0.5"
             >
-              <RotateCcw className="size-3" aria-hidden="true" /> Reset
+              <RotateCcw className="size-3" aria-hidden="true" /> {text.fight.reset}
             </button>
             <button
               type="button"
               onClick={togglePause}
               className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-0.5"
             >
-              <Pause className="size-3" aria-hidden="true" /> Pause (Esc)
+              <Pause className="size-3" aria-hidden="true" /> {text.fight.pause}
             </button>
             <button type="button" onClick={toTitle} className="rounded-md border border-white/15 px-2 py-0.5">
-              Exit
+              {text.fight.exit}
             </button>
             <div
               className="flex w-full gap-1 overflow-hidden font-mono"
               role="log"
-              aria-label="Input history"
+              aria-label={text.fight.inputHistory}
             >
               {history.map((entry) => (
                 <span key={entry.id} className="shrink-0 rounded bg-black/40 px-1.5 py-0.5">
@@ -605,8 +611,7 @@ export function App() {
 
         {coarsePointer && portrait && (
           <div className="flex items-center gap-2 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs text-amber-100">
-            <Smartphone className="size-4 rotate-90" aria-hidden="true" /> Rotate to landscape for the best
-            fight.
+            <Smartphone className="size-4 rotate-90" aria-hidden="true" /> {text.fight.rotate}
           </div>
         )}
         {coarsePointer && !session.p1Cpu && (
