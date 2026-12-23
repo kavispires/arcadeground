@@ -1,4 +1,4 @@
-import { FIGHTER_IDS } from './fighters';
+import { FIGHTER_IDS, FIGHTERS } from './fighters';
 import { randomInt } from './prng';
 import type { FighterId, StageId } from './types';
 
@@ -7,15 +7,44 @@ export interface StageInfo {
   name: string;
 }
 
-export const STAGES: StageInfo[] = [
+export const GENERIC_STAGES: StageInfo[] = [
   { id: 'backyard', name: 'Backyard BBQ' },
   { id: 'rooftop', name: 'Rooftop Arcade' },
   { id: 'boardwalk', name: 'Sunset Boardwalk' },
   { id: 'downtown', name: 'Downtown Street' },
-  { id: 'cosmic', name: 'Cosmic Mindscape' },
 ];
 
 export const BOSS_STAGE: StageId = 'cosmic';
+
+const HOME_NAMES: Record<FighterId, string> = {
+  kavis: 'Neon Karaoke Bar',
+  flaviane: 'Midnight Mug Café',
+  marcelo: 'Critical Hit Game Room',
+  mariana: 'Riptide Beach',
+  didigo: 'High Voltage Lab',
+  drica: 'Pumpkin Hollow',
+  astephanie: 'Everything $1 Store',
+  maris: 'Sunrise Pilates Loft',
+};
+
+export const HOME_STAGES: StageInfo[] = FIGHTER_IDS.map((id) => ({
+  id,
+  name: `${HOME_NAMES[id]} · ${FIGHTERS[id].name}`,
+}));
+
+export const EXTRA_STAGES: StageInfo[] = [
+  { id: 'canopy', name: 'Canopy Groove' },
+  { id: 'harbor', name: 'Tidal Harbor' },
+  { id: 'ruins', name: 'Blackthorn Ruins' },
+  { id: 'sanctum', name: 'Amethyst Sanctum' },
+];
+
+export const STAGES: StageInfo[] = [
+  ...GENERIC_STAGES,
+  ...HOME_STAGES,
+  ...EXTRA_STAGES,
+  { id: BOSS_STAGE, name: 'Cosmic Mindscape' },
+];
 
 export type LadderOpponent = FighterId | 'boss';
 
@@ -32,9 +61,9 @@ export function buildLadder(playerId: FighterId, seed: number): LadderMatch[] {
     const j = randomInt(holder, i + 1);
     [others[i], others[j]] = [others[j], others[i]];
   }
-  const matches: LadderMatch[] = others.map((opponent, index) => ({
+  const matches: LadderMatch[] = others.map((opponent) => ({
     opponent,
-    stageId: STAGES[index % 4].id,
+    stageId: opponent,
   }));
   matches.push({ opponent: 'boss', stageId: BOSS_STAGE });
   return matches;

@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
-import { STAGES } from '../engine/progression';
+import { EXTRA_STAGES, GENERIC_STAGES, HOME_STAGES, STAGES, type StageInfo } from '../engine/progression';
 import type { FighterId, GameMode, StageId } from '../engine/types';
 import { MenuButton } from './Menus';
 import { Portrait } from './Portrait';
@@ -30,6 +30,13 @@ const TITLES: Record<GameMode, string> = {
   versus_ai: 'Quick Match vs CPU',
   practice: 'Practice',
 };
+
+const STAGE_GROUPS: [string, StageInfo[]][] = [
+  ['Arenas', GENERIC_STAGES],
+  ['Home stages', HOME_STAGES],
+  ['Extra stages', EXTRA_STAGES],
+  ['Boss', STAGES.filter((stage) => stage.id === 'cosmic')],
+];
 
 /** Fighter grid (locked silhouettes) plus opponent, stage and difficulty for Quick Match / Practice. */
 export function CharacterSelect({ mode, available, bossAvailable, initialFighter, onStart, onBack }: Props) {
@@ -106,10 +113,14 @@ export function CharacterSelect({ mode, available, bossAvailable, initialFighter
               onChange={(event) => setStageId(event.target.value as StageId)}
               className="rounded-lg border border-white/20 bg-ink px-2 py-1.5 text-white"
             >
-              {STAGES.map((stage) => (
-                <option key={stage.id} value={stage.id}>
-                  {stage.name}
-                </option>
+              {STAGE_GROUPS.map(([label, stages]) => (
+                <optgroup key={label} label={label}>
+                  {stages.map((stage) => (
+                    <option key={stage.id} value={stage.id}>
+                      {stage.name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>

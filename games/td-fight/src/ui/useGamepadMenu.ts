@@ -27,9 +27,12 @@ function nearestControl(controls: HTMLElement[], current: HTMLElement, direction
   return nearest;
 }
 
-export function useGamepadMenu(enabled: boolean) {
+/** `onNavigate` fires when the pad moves the highlight or changes a select/slider value. */
+export function useGamepadMenu(enabled: boolean, onNavigate?: () => void) {
   const active = useRef(enabled);
   active.current = enabled;
+  const navigated = useRef(onNavigate);
+  navigated.current = onNavigate;
 
   useEffect(() => {
     let raf: number;
@@ -98,6 +101,7 @@ export function useGamepadMenu(enabled: boolean) {
             if (index >= 0 && index < editing.options.length && !editing.options[index].disabled) {
               editing.selectedIndex = index;
               editing.dispatchEvent(new Event('input', { bubbles: true }));
+              navigated.current?.();
             }
           } else {
             if (step < 0) editing.stepDown();
@@ -119,7 +123,10 @@ export function useGamepadMenu(enabled: boolean) {
         controls.find((control) => control.hasAttribute('data-pad-back'))?.click();
       } else if (direction) {
         const target = nearestControl(controls, current, direction);
-        if (target) focus(target);
+        if (target) {
+          focus(target);
+          navigated.current?.();
+        }
       }
     };
 

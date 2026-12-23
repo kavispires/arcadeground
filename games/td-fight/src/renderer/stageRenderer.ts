@@ -63,8 +63,592 @@ function windows(rects: Rect[], seed: number, color: string, density: number): R
   return out;
 }
 
+function homeStage(
+  sky: StageArt['sky'],
+  floor: StageArt['floor'],
+  silhouette: string,
+  accent: string,
+  draw: (ctx: Ctx, x: number, frame: number) => void,
+): StageArt {
+  return {
+    sky,
+    floor,
+    stripe: accent,
+    layers: [skyline(71, 0.15, 187, 20, 72, [sky[0], sky[1]]), [], [], []],
+    extras: (ctx, cam, frame) => {
+      ctx.fillStyle = silhouette;
+      ctx.fillRect(0, 204, VIEW_WIDTH, 16);
+      for (let x = -36; x < spanFor(0.65); x += 103) {
+        ctx.save();
+        ctx.fillStyle = silhouette;
+        ctx.strokeStyle = accent;
+        draw(ctx, x - cam * 0.65, frame + x);
+        ctx.restore();
+      }
+    },
+  };
+}
+
+function oval(ctx: Ctx, x: number, y: number, rx: number, ry: number) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function seeded(seed: number) {
+  return { rngState: seed };
+}
+
+function cone(ctx: Ctx, x: number, angle: number, length: number, spread: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x + Math.sin(angle - spread) * length, Math.cos(angle - spread) * length);
+  ctx.lineTo(x + Math.sin(angle + spread) * length, Math.cos(angle + spread) * length);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** Shelf contents (games, dollar-store stock) generated once per stage. */
+function stock(seed: number, count: number, colors: string[]) {
+  const holder = seeded(seed);
+  return Array.from({ length: count }, () => ({
+    w: randomRange(holder, 5, 11),
+    h: randomRange(holder, 8, 17),
+    color: colors[Math.floor(random(holder) * colors.length)],
+  }));
+}
+
+function shelfRow(
+  ctx: Ctx,
+  items: ReturnType<typeof stock>,
+  x: number,
+  y: number,
+  width: number,
+  from: number,
+) {
+  let cx = x;
+  for (let i = from; cx < x + width - 4; i++) {
+    const item = items[i % items.length];
+    const w = Math.min(item.w, x + width - cx);
+    ctx.fillStyle = item.color;
+    ctx.fillRect(cx, y - item.h, w - 1, item.h);
+    cx += w;
+  }
+}
+
+function karaoke(): StageArt {
+  return {
+    sky: ['#4a1772', '#24103d', '#0b0616'],
+    floor: ['#2a1840', '#221334'],
+    stripe: '#f0abfc',
+    layers: [[], [], [], []],
+    extras: (ctx, cam, frame) => {
+      const swing = Math.sin(frame / 45) * 0.45;
+      ctx.globalAlpha = 0.16;
+      cone(ctx, 90 - cam * 0.2, swing, 260, 0.16, '#f472b6');
+      cone(ctx, 390 - cam * 0.2, -swing, 260, 0.16, '#22d3ee');
+      cone(ctx, 240 - cam * 0.2, swing * 0.6, 260, 0.12, '#facc15');
+      ctx.globalAlpha = 1;
+      // Disco ball.
+      const bx = 240 - cam * 0.1;
+      ctx.strokeStyle = '#71717a';
+      ctx.beginPath();
+      ctx.moveTo(bx, 0);
+      ctx.lineTo(bx, 16);
+      ctx.stroke();
+      ctx.fillStyle = '#a1a1aa';
+      oval(ctx, bx, 28, 12, 12);
+      for (let i = 0; i < 10; i++) {
+        const lit = (i + Math.floor(frame / 6)) % 5 === 0;
+        ctx.fillStyle = lit ? '#ffffff' : i % 2 ? '#d4d4d8' : '#71717a';
+        ctx.fillRect(bx - 10 + (i % 5) * 4, 21 + Math.floor(i / 5) * 6, 3, 4);
+      }
+      // Lyrics screen.
+      const sx = 240 - cam * 0.35;
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(sx - 80, 66, 160, 84);
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(sx - 74, 72, 148, 72);
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx - 80, 66, 160, 84);
+      ctx.font = 'bold 12px "Avenir Next", sans-serif';
+      ctx.textAlign = 'center';
+      const lines = ['♪ HIT ME ONE MORE TIME ♪', 'SING IT LOUD, BABY!'];
+      const progress = (frame % 150) / 150;
+      lines.forEach((line, row) => {
+        const y = 100 + row * 22;
+        ctx.fillStyle = '#e0e7ff';
+        ctx.fillText(line, sx, y);
+        if (row === Math.floor(frame / 150) % 2) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(sx - 70, y - 12, 140 * progress, 16);
+          ctx.clip();
+          ctx.fillStyle = '#facc15';
+          ctx.fillText(line, sx, y);
+          ctx.restore();
+        }
+      });
+      // Neon sign, speakers, mic stands and the little stage.
+      const off = cam * 0.65;
+      const flicker = Math.floor(frame / 7) % 13 !== 0;
+      ctx.font = 'bold 20px "Avenir Next Condensed", sans-serif';
+      ctx.fillStyle = flicker ? '#f472b6' : '#6b2148';
+      ctx.shadowColor = '#f472b6';
+      ctx.shadowBlur = flicker ? 10 : 0;
+      ctx.fillText('KARAOKE', 560 - off, 58);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#3b0764';
+      ctx.fillRect(0, 196, VIEW_WIDTH, 24);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(0, 196, VIEW_WIDTH, 2);
+      for (let x = -40; x < spanFor(0.65); x += 210) {
+        const px = x - off;
+        ctx.fillStyle = '#0f0f12';
+        ctx.fillRect(px, 140, 34, 56);
+        ctx.fillStyle = '#3f3f46';
+        const thump = 9 + (frame % 20 < 3 ? 2 : 0);
+        oval(ctx, px + 17, 176, thump, thump);
+        oval(ctx, px + 17, 153, 6, 6);
+        const mx = px + 110;
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fillRect(mx, 148, 2, 48);
+        ctx.fillRect(mx - 8, 194, 18, 2);
+        ctx.fillStyle = '#27272a';
+        oval(ctx, mx + 1, 146, 4, 5);
+      }
+    },
+  };
+}
+
+function gameRoom(): StageArt {
+  const games = stock(61, 41, ['#b91c1c', '#1d4ed8', '#15803d', '#a16207', '#7e22ce', '#0f766e', '#ea580c']);
+  return {
+    sky: ['#8a5a33', '#6b4226', '#2f1c10'],
+    floor: ['#5b3a22', '#4d311c'],
+    stripe: '#2b1a0e',
+    layers: [[], [], [], []],
+    extras: (ctx, cam, frame) => {
+      // Wallpaper stripes.
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+      for (let x = -((cam * 0.15) % 24); x < VIEW_WIDTH; x += 24) ctx.fillRect(x, 0, 10, 204);
+      // Fantasy map poster with a dotted quest route.
+      const mx = 250 - cam * 0.35;
+      ctx.fillStyle = '#3f2a17';
+      ctx.fillRect(mx - 62, 40, 124, 82);
+      ctx.fillStyle = '#e8d5a9';
+      ctx.fillRect(mx - 57, 45, 114, 72);
+      ctx.fillStyle = '#7aa56b';
+      oval(ctx, mx - 22, 78, 26, 18);
+      oval(ctx, mx + 30, 90, 18, 14);
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(mx - 40, 100);
+      ctx.quadraticCurveTo(mx, 52, mx + 34, 86);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#b91c1c';
+      ctx.textAlign = 'center';
+      ctx.fillText('✕', mx + 34, 90);
+      // Hanging lamp glow.
+      const lx = 120 - cam * 0.35;
+      const glow = ctx.createRadialGradient(lx, 40, 4, lx, 60, 120);
+      glow.addColorStop(0, `rgba(253, 224, 138, ${0.45 + Math.sin(frame / 9) * 0.04})`);
+      glow.addColorStop(1, 'rgba(253, 224, 138, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, VIEW_WIDTH, 204);
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(lx - 1, 0, 2, 30);
+      ctx.beginPath();
+      ctx.moveTo(lx - 14, 42);
+      ctx.lineTo(lx, 28);
+      ctx.lineTo(lx + 14, 42);
+      ctx.fill();
+      // Bookshelves of board games and a gaming table with a rolling d20.
+      const off = cam * 0.65;
+      for (let x = -30, n = 0; x < spanFor(0.65); x += 190, n++) {
+        const sx = x - off;
+        ctx.fillStyle = '#3b2412';
+        ctx.fillRect(sx, 96, 92, 112);
+        ctx.fillStyle = '#24160b';
+        ctx.fillRect(sx + 5, 101, 82, 102);
+        for (let row = 0; row < 3; row++) {
+          shelfRow(ctx, games, sx + 6, 132 + row * 34, 80, n * 7 + row * 5);
+          ctx.fillStyle = '#3b2412';
+          ctx.fillRect(sx + 5, 132 + row * 34, 82, 4);
+        }
+        const tx = sx + 140;
+        ctx.fillStyle = '#4a2c16';
+        ctx.fillRect(tx - 30, 186, 4, 22);
+        ctx.fillRect(tx + 26, 186, 4, 22);
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(tx - 36, 180, 72, 8);
+        ctx.fillStyle = '#facc15';
+        oval(ctx, tx - 16, 177, 3, 3);
+        ctx.fillStyle = '#ef4444';
+        oval(ctx, tx + 2, 177, 3, 3);
+        const roll = frame / 12 + n;
+        const bounce = Math.abs(Math.sin(frame / 18 + n)) * 10;
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = roll + (k * Math.PI) / 3;
+          const px = tx + 18 + Math.cos(a) * 6;
+          const py = 170 - bounce + Math.sin(a) * 6;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 6px sans-serif';
+        ctx.fillText('20', tx + 18, 172 - bounce);
+      }
+    },
+  };
+}
+
+function beach(): StageArt {
+  return {
+    sky: ['#e0f2fe', '#7dd3fc', '#0284c7'],
+    floor: ['#f2d29b', '#e8c487'],
+    stripe: '#d4a55f',
+    layers: [[], [], [], []],
+    extras: (ctx, cam, frame) => {
+      const sun = ctx.createRadialGradient(390 - cam * 0.05, 44, 6, 390 - cam * 0.05, 44, 60);
+      sun.addColorStop(0, '#fffbeb');
+      sun.addColorStop(0.3, '#fde047');
+      sun.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(320 - cam * 0.05, 0, 140, 110);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      for (let i = 0; i < 4; i++) {
+        const x = ((i * 170 + frame * 0.15 - cam * 0.1) % 640) - 80;
+        oval(ctx, x, 40 + i * 13, 26, 8);
+        oval(ctx, x + 18, 35 + i * 13, 18, 9);
+      }
+      // Island, sea, waves and the shoreline foam.
+      ctx.fillStyle = '#0f766e';
+      oval(ctx, 120 - cam * 0.15, 168, 70, 14);
+      ctx.fillStyle = '#0e7490';
+      ctx.fillRect(0, 166, VIEW_WIDTH, 40);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1.2;
+      for (let row = 0; row < 4; row++) {
+        ctx.beginPath();
+        for (let x = 0; x <= VIEW_WIDTH; x += 8) {
+          const y = 172 + row * 9 + Math.sin((x + cam * (0.3 + row * 0.1)) / 16 + frame / 14 + row) * 1.6;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const surge = Math.sin(frame / 40) * 3;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 203 + surge, VIEW_WIDTH, 3);
+      ctx.fillStyle = '#f2d29b';
+      ctx.fillRect(0, 206 + surge, VIEW_WIDTH, 20);
+      // Seagulls.
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        const gx = ((frame * (0.6 + i * 0.2) + i * 160) % 560) - 40;
+        const gy = 70 + i * 18 + Math.sin(frame / 15 + i) * 4;
+        const flap = Math.sin(frame / 5 + i) * 3;
+        ctx.beginPath();
+        ctx.moveTo(gx - 6, gy - flap);
+        ctx.lineTo(gx, gy);
+        ctx.lineTo(gx + 6, gy - flap);
+        ctx.stroke();
+      }
+      // Palms, Mariana's black-and-red umbrella and a sandcastle.
+      const off = cam * 0.65;
+      for (let x = 20, n = 0; x < spanFor(0.65); x += 230, n++) {
+        const px = x - off;
+        const sway = Math.sin(frame / 50 + n) * 3;
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(px, 214);
+        ctx.quadraticCurveTo(px + 14, 160, px + 6 + sway, 108);
+        ctx.stroke();
+        ctx.fillStyle = '#15803d';
+        for (let k = 0; k < 6; k++) {
+          const a = -Math.PI / 2 + (k - 2.5) * 0.55;
+          ctx.beginPath();
+          ctx.ellipse(px + 6 + sway + Math.cos(a) * 18, 108 + Math.sin(a) * 6 + 6, 22, 5, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const ux = px + 120;
+        ctx.fillStyle = '#e5e7eb';
+        ctx.fillRect(ux, 166, 2, 46);
+        for (let k = 0; k < 6; k++) {
+          ctx.fillStyle = k % 2 ? '#111827' : '#dc2626';
+          ctx.beginPath();
+          ctx.moveTo(ux + 1, 166);
+          ctx.arc(ux + 1, 172, 30, Math.PI + (k * Math.PI) / 6, Math.PI + ((k + 1) * Math.PI) / 6);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(ux - 26, 210, 34, 5);
+        ctx.fillStyle = '#d6a45c';
+        ctx.fillRect(px + 180, 200, 22, 12);
+        ctx.fillRect(px + 185, 191, 12, 9);
+        ctx.fillRect(px + 182, 197, 3, 3);
+        ctx.fillRect(px + 199, 197, 3, 3);
+      }
+    },
+  };
+}
+
+function dollarStore(): StageArt {
+  const goods = stock(81, 53, [
+    '#ef4444',
+    '#f59e0b',
+    '#22c55e',
+    '#3b82f6',
+    '#a855f7',
+    '#ec4899',
+    '#14b8a6',
+    '#facc15',
+  ]);
+  return {
+    sky: ['#f4f4f5', '#d4d4d8', '#71717a'],
+    floor: ['#e4e4e7', '#d4d4d8'],
+    stripe: '#a1a1aa',
+    layers: [[], [], [], []],
+    extras: (ctx, cam, frame) => {
+      // Fluorescent ceiling lights; one never quite works.
+      const off15 = cam * 0.15;
+      for (let x = -((off15 % 120) + 120); x < VIEW_WIDTH + 120; x += 120) {
+        const broken = (Math.floor((x + off15) / 120) & 3) === 2;
+        const on = !broken || frame % 53 > 8;
+        ctx.fillStyle = on ? '#f8fafc' : '#9ca3af';
+        if (on) {
+          ctx.shadowColor = '#e0f2fe';
+          ctx.shadowBlur = 8;
+        }
+        ctx.fillRect(x, 8, 70, 5);
+        ctx.shadowBlur = 0;
+      }
+      // Purple "EVERYTHING $1" banner with balloons.
+      const bx = 240 - cam * 0.35;
+      ctx.fillStyle = '#7e22ce';
+      ctx.fillRect(bx - 110, 30, 220, 34);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 22px "Avenir Next Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('EVERYTHING $1', bx, 55);
+      for (const [dx, color] of [
+        [-128, '#a855f7'],
+        [128, '#ec4899'],
+      ] as const) {
+        const by = 46 + Math.sin(frame / 20 + dx) * 4;
+        ctx.strokeStyle = '#52525b';
+        ctx.beginPath();
+        ctx.moveTo(bx + dx, by + 10);
+        ctx.lineTo(bx + dx, by + 40);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        oval(ctx, bx + dx, by, 9, 11);
+      }
+      // Gondola shelves full of stuff, each shelf with $1 tags.
+      const off = cam * 0.65;
+      for (let x = -20, n = 0; x < spanFor(0.65); x += 140, n++) {
+        const sx = x - off;
+        ctx.fillStyle = '#9ca3af';
+        ctx.fillRect(sx, 92, 108, 116);
+        ctx.fillStyle = '#e5e7eb';
+        ctx.fillRect(sx + 4, 96, 100, 110);
+        for (let row = 0; row < 4; row++) {
+          const y = 122 + row * 27;
+          shelfRow(ctx, goods, sx + 6, y, 96, n * 11 + row * 7);
+          ctx.fillStyle = '#6b7280';
+          ctx.fillRect(sx + 4, y, 100, 3);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(sx + 40, y + 3, 14, 6);
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 6px sans-serif';
+          ctx.fillText('$1', sx + 47, y + 8);
+        }
+      }
+      // A runaway shopping cart rolling along the front.
+      const cx = ((((frame * 0.5 - cam * 0.65) % 700) + 700) % 700) - 110;
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx, 192, 30, 14);
+      ctx.beginPath();
+      ctx.moveTo(cx, 192);
+      ctx.lineTo(cx - 6, 186);
+      ctx.moveTo(cx + 5, 199);
+      ctx.lineTo(cx + 25, 199);
+      ctx.stroke();
+      ctx.fillStyle = '#27272a';
+      oval(ctx, cx + 5, 210, 2.5, 2.5);
+      oval(ctx, cx + 25, 210, 2.5, 2.5);
+    },
+  };
+}
+
 function buildStage(id: StageId): StageArt {
   switch (id) {
+    case 'kavis':
+      return karaoke();
+    case 'marcelo':
+      return gameRoom();
+    case 'mariana':
+      return beach();
+    case 'astephanie':
+      return dollarStore();
+    case 'canopy':
+      return homeStage(
+        ['#8ac547', '#327d45', '#092f38'],
+        ['#305638', '#234431'],
+        '#143d2b',
+        '#a3e635',
+        (ctx, x, frame) => {
+          ctx.fillRect(x - 6, 82, 13, 135);
+          oval(ctx, x, 94, 51, 26);
+          oval(ctx, x + 24, 114, 39, 19);
+          ctx.fillStyle = '#d9f99d';
+          oval(ctx, x + 26 + Math.sin(frame / 31) * 9, 155 + Math.sin(frame / 20) * 11, 2, 2);
+        },
+      );
+    case 'flaviane':
+      return homeStage(
+        ['#f8bc6d', '#a85058', '#411e42'],
+        ['#644031', '#523028'],
+        '#43263f',
+        '#fde047',
+        (ctx, x, frame) => {
+          ctx.fillRect(x - 42, 150, 84, 55);
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x - 16, 157, 26, 19);
+          ctx.strokeRect(x + 10, 161, 8, 8);
+          ctx.fillStyle = '#fef3c7';
+          const rise = ((frame + 360) % 70) / 70;
+          ctx.globalAlpha = 1 - rise;
+          oval(ctx, x - 5, 151 - rise * 31, 4 + rise * 4, 3);
+        },
+      );
+    case 'harbor':
+      return homeStage(
+        ['#63e6d6', '#177c96', '#12436b'],
+        ['#335f65', '#284b59'],
+        '#194f60',
+        '#5eead4',
+        (ctx, x, frame) => {
+          ctx.fillStyle = '#145c79';
+          ctx.fillRect(x - 52, 169, 104, 35);
+          ctx.fillStyle = '#23455b';
+          ctx.fillRect(x - 8, 118, 16, 98);
+          ctx.fillRect(x - 8, 118, 42, 6);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + 32, 123);
+          ctx.lineTo(x + 32, 155 + Math.sin(frame / 55) * 8);
+          ctx.moveTo(x - 41, 186);
+          ctx.lineTo(x - 20, 186);
+          ctx.stroke();
+        },
+      );
+    case 'ruins':
+      return homeStage(
+        ['#853752', '#3b263c', '#141420'],
+        ['#3d3039', '#271f2d'],
+        '#201925',
+        '#fb7185',
+        (ctx, x, frame) => {
+          ctx.fillRect(x - 29, 126, 14, 92);
+          ctx.fillRect(x + 17, 126, 14, 92);
+          ctx.lineWidth = 14;
+          ctx.strokeStyle = '#201925';
+          ctx.beginPath();
+          ctx.arc(x + 1, 128, 23, Math.PI, 0);
+          ctx.stroke();
+          ctx.fillStyle = '#fb7185';
+          oval(ctx, x + 1, 161, 3, 5 + Math.sin(frame / 6) * 2);
+        },
+      );
+    case 'didigo':
+      return homeStage(
+        ['#295fd1', '#233785', '#10172d'],
+        ['#333d65', '#242e50'],
+        '#161f4e',
+        '#93c5fd',
+        (ctx, x, frame) => {
+          ctx.fillRect(x - 23, 128, 46, 85);
+          ctx.strokeRect(x - 18, 135, 36, 61);
+          ctx.beginPath();
+          ctx.moveTo(x - 6, 134);
+          ctx.lineTo(x + Math.sin(frame / 3) * 14, 153);
+          ctx.lineTo(x - 7, 168);
+          ctx.lineTo(x + 9, 192);
+          ctx.stroke();
+        },
+      );
+    case 'drica':
+      return homeStage(
+        ['#f39750', '#884267', '#251c48'],
+        ['#60403e', '#462e3d'],
+        '#302238',
+        '#fdba74',
+        (ctx, x, frame) => {
+          ctx.fillRect(x - 3, 118, 6, 96);
+          ctx.fillRect(x - 31, 118, 34, 3);
+          ctx.fillStyle = '#f97316';
+          oval(ctx, x - 28, 141 + Math.sin(frame / 25) * 2, 12, 9);
+          ctx.fillStyle = '#ffedd5';
+          ctx.fillRect(x - 34, 138, 4, 3);
+          ctx.fillRect(x - 25, 138, 4, 3);
+          ctx.fillStyle = '#302238';
+          oval(ctx, x + 25, 193, 21, 14);
+          ctx.strokeRect(x + 9, 179, 32, 4);
+        },
+      );
+    case 'sanctum':
+      return homeStage(
+        ['#9770d8', '#593997', '#231646'],
+        ['#483762', '#36274f'],
+        '#35215d',
+        '#e9d5ff',
+        (ctx, x, frame) => {
+          const y = 124 + Math.sin(frame / 26) * 9;
+          ctx.fillRect(x - 18, 179, 36, 38);
+          ctx.fillStyle = '#a855f7';
+          ctx.beginPath();
+          ctx.moveTo(x, y - 25);
+          ctx.lineTo(x + 15, y);
+          ctx.lineTo(x, y + 25);
+          ctx.lineTo(x - 15, y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        },
+      );
+    case 'maris':
+      return homeStage(
+        ['#ffd1ad', '#d97576', '#703c69'],
+        ['#af6253', '#955147'],
+        '#8c4a60',
+        '#ffe4e6',
+        (ctx, x) => {
+          ctx.fillRect(x - 43, 102, 86, 74);
+          ctx.strokeRect(x - 39, 106, 78, 64);
+          ctx.fillStyle = '#ffddba';
+          oval(ctx, x + 15, 139, 12, 12);
+          ctx.fillStyle = '#93334e';
+          ctx.fillRect(x - 35, 191, 70, 5);
+          ctx.fillRect(x - 31, 196, 4, 14);
+          ctx.fillRect(x + 27, 196, 4, 14);
+          ctx.strokeRect(x - 32, 181, 21, 10);
+        },
+      );
     case 'backyard': {
       const hills = skyline(11, 0.15, 170, 20, 50, ['#7c5a8c', '#8a6292']);
       const trees = skyline(12, 0.35, 190, 30, 70, ['#3f5a3a', '#4b6a40', '#36502f']);

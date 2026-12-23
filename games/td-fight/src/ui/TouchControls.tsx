@@ -26,6 +26,7 @@ function PadButton({ controls, controller, label, className, onPress, children }
     <button
       type="button"
       aria-label={label}
+      data-sfx="off"
       onPointerDown={down}
       onPointerUp={up}
       onPointerCancel={up}

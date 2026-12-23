@@ -16,7 +16,10 @@ export type Dir = MotionDir | 'U';
 export type FighterId =
   'kavis' | 'flaviane' | 'marcelo' | 'mariana' | 'didigo' | 'drica' | 'astephanie' | 'maris';
 
-export type StageId = 'backyard' | 'rooftop' | 'boardwalk' | 'downtown' | 'cosmic';
+export type GenericStageId = 'backyard' | 'rooftop' | 'boardwalk' | 'downtown';
+/** Bonus arenas: the first drafts of Kavis's, Marcelo's, Mariana's and AStephanie's homes. */
+export type ExtraStageId = 'canopy' | 'harbor' | 'ruins' | 'sanctum';
+export type StageId = FighterId | GenericStageId | ExtraStageId | 'cosmic';
 
 export type FighterAction =
   | 'idle'

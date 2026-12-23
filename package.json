@@ -20,7 +20,8 @@
     "check": "biome check .",
     "balance:hotline-pizza": "tsx games/hotline-pizza/hp-balance.mts",
     "deploy": "GITHUB_PAGES=true yarn build && gh-pages -d dist --nojekyll",
-    "templates:td-fight": "tsx games/td-fight/scripts/generate-templates.ts"
+    "templates:td-fight": "tsx games/td-fight/scripts/generate-templates.ts",
+    "midi:td-fight": "tsx games/td-fight/scripts/export-midi.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

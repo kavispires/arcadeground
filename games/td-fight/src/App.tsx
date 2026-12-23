@@ -87,10 +87,53 @@ export function App() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const sessionCount = useRef(0);
 
-  useGamepadMenu(screen.kind !== 'fight' || paused || outcome.kind !== 'none');
-
   const sound = useMemo(() => new SoundEngine(), []);
-  sound.muted = save.muted;
+  useGamepadMenu(screen.kind !== 'fight' || paused || outcome.kind !== 'none', () => sound.ui('move'));
+  const stageTrack = screen.kind === 'fight' && hud?.phase !== 'match_end' ? session?.stageId : undefined;
+
+  useEffect(() => {
+    const unlock = (event: Event) => {
+      if (event.isTrusted) sound.unlock();
+    };
+    // Every menu control clicks; primary buttons confirm and back buttons go back.
+    const onClick = (event: MouseEvent) => {
+      const button = (event.target as HTMLElement | null)?.closest('button');
+      if (!button || button.disabled || button.dataset.sfx === 'off') return;
+      sound.unlock();
+      sound.ui(
+        button.hasAttribute('data-pad-back')
+          ? 'back'
+          : button.hasAttribute('data-pad-default')
+            ? 'confirm'
+            : 'select',
+      );
+    };
+    const onChange = (event: Event) => {
+      if ((event.target as HTMLElement | null)?.matches('select, input')) sound.ui('select');
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    window.addEventListener('click', onClick);
+    window.addEventListener('change', onChange);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('click', onClick);
+      window.removeEventListener('change', onChange);
+      sound.stopMusic();
+    };
+  }, [sound]);
+
+  useEffect(() => {
+    sound.muted = save.muted;
+    const update = () => {
+      const volume = save.muted || document.hidden ? 0 : stageTrack ? (paused ? 0.24 : 0.72) : 0.48;
+      sound.setMusic(stageTrack ?? 'menu', volume);
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, [sound, save.muted, stageTrack, paused]);
 
   const controller = useMemo(
     () =>
@@ -130,6 +173,7 @@ export function App() {
   const startSession = useCallback(
     (next: Omit<Session, 'id' | 'seed'>) => {
       sound.unlock();
+      sound.ui('fight');
       sessionCount.current += 1;
       setHud(null);
       setPaused(false);
@@ -207,11 +251,13 @@ export function App() {
     if (controller.paused) {
       controller.resume();
       setPaused(false);
+      sound.ui('resume');
     } else {
       controller.pause();
       setPaused(true);
+      sound.ui('pause');
     }
-  }, [controller]);
+  }, [controller, sound]);
 
   const toTitle = () => {
     setSession(null);
@@ -283,7 +329,10 @@ export function App() {
           ladder={run.ladder}
           index={run.index}
           available={availableFighters(save)}
-          onChangePlayer={(id) => setRun({ ...run, player: id })}
+          onChangePlayer={(id) => {
+            sound.ui('move');
+            setRun({ ...run, player: id });
+          }}
           onFight={() => startLadderMatch(run)}
           onQuit={toTitle}
         />

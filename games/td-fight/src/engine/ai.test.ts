@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aiInput, createAi, ladderDifficulty } from './ai';
 import { FIGHTER_IDS } from './fighters';
-import { buildLadder } from './progression';
+import { BOSS_STAGE, buildLadder, EXTRA_STAGES, GENERIC_STAGES, STAGES } from './progression';
 import { createMatch, stepMatch } from './simulation';
 import { fightingMatch, p2Of, press } from './testUtils';
 
@@ -53,9 +53,25 @@ describe('arcade ladder', () => {
     expect(ladder).toHaveLength(8);
     expect(ladder[7]).toEqual({ opponent: 'boss', stageId: 'cosmic' });
     const friends = ladder.slice(0, 7).map((m) => m.opponent);
+    for (const match of ladder.slice(0, 7)) expect(match.stageId).toBe(match.opponent);
     expect(new Set(friends).size).toBe(7);
     expect(friends).not.toContain('kavis');
     expect(buildLadder('kavis', 42)).toEqual(ladder);
     expect(buildLadder('kavis', 43).map((m) => m.opponent)).not.toEqual(friends);
+  });
+
+  it('offers each fighter home, four generic and four extra arenas, and the separate boss arena', () => {
+    expect(GENERIC_STAGES).toHaveLength(4);
+    expect(EXTRA_STAGES).toHaveLength(4);
+    const ids = STAGES.map((stage) => stage.id);
+    expect(ids).toHaveLength(17);
+    expect(new Set(ids)).toEqual(
+      new Set([
+        ...GENERIC_STAGES.map((stage) => stage.id),
+        ...FIGHTER_IDS,
+        ...EXTRA_STAGES.map((stage) => stage.id),
+        BOSS_STAGE,
+      ]),
+    );
   });
 });

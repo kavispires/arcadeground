@@ -1,7 +1,11 @@
 import { getMove } from '../engine/moves';
 import type { GameEvent } from '../engine/types';
+import { MusicPlayer } from './musicPlayer';
+import type { TrackId } from './soundtrack';
 
 type Wave = OscillatorType;
+export type UiSound = 'move' | 'select' | 'confirm' | 'back' | 'pause' | 'resume' | 'fight';
+const STINGERS = new Set<UiSound>(['fight', 'pause', 'resume']);
 
 const THROTTLE_MS = 50;
 
@@ -11,7 +15,21 @@ export class SoundEngine {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private lastPlayed = new Map<string, number>();
+  private music = new MusicPlayer();
+  private track: TrackId = 'menu';
+  private musicVolume = 0;
+  private uiQuietUntil = 0;
   muted = false;
+
+  setMusic(track: TrackId, volume: number): void {
+    this.track = track;
+    this.musicVolume = volume;
+    if (this.ctx && this.master) this.music.play(this.ctx, this.master, track, volume);
+  }
+
+  stopMusic(): void {
+    this.music.stop();
+  }
 
   /** Browsers only allow audio after a user gesture; call this from one. */
   unlock(): void {
@@ -31,6 +49,8 @@ export class SoundEngine {
     this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    this.setMusic(this.track, this.musicVolume);
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
   private tone(
@@ -238,10 +258,50 @@ export class SoundEngine {
     }
   }
 
-  /** Small UI blip for menus. */
-  blip(high = false): void {
+  /**
+   * Menu sounds. Stingers (fight, pause, resume) briefly silence the generic click sound that the same
+   * button press also triggers.
+   */
+  ui(kind: UiSound): void {
     if (!this.ctx || this.muted) return;
-    this.tone(high ? 880 : 660, high ? 880 : 660, 0.06, 'square', 0.08);
+    const now = performance.now();
+    if (STINGERS.has(kind)) this.uiQuietUntil = now + 200;
+    else if (now < this.uiQuietUntil || !this.ready(`ui-${kind}`)) return;
+    switch (kind) {
+      case 'move':
+        this.tone(1250, 1250, 0.035, 'triangle', 0.06);
+        break;
+      case 'select':
+        this.tone(660, 990, 0.06, 'square', 0.08);
+        break;
+      case 'confirm':
+        [784, 1175].forEach((f, i) => {
+          this.tone(f, f, 0.08, 'square', 0.1, i * 0.06);
+        });
+        break;
+      case 'back':
+        this.tone(520, 300, 0.1, 'triangle', 0.12);
+        break;
+      case 'pause':
+        [988, 740, 494].forEach((f, i) => {
+          this.tone(f, f, 0.07, 'square', 0.1, i * 0.05);
+        });
+        this.hiss(0.2, 0.1, 2400, 500, 0, 'lowpass');
+        break;
+      case 'resume':
+        [494, 740, 988].forEach((f, i) => {
+          this.tone(f, f, 0.07, 'square', 0.1, i * 0.05);
+        });
+        break;
+      case 'fight':
+        this.tone(110, 40, 0.35, 'sine', 0.4);
+        this.hiss(0.35, 0.28, 3500, 400);
+        [196, 294, 392].forEach((f, i) => {
+          this.tone(f, f * 1.01, 0.18 + i * 0.08, 'sawtooth', 0.12, i * 0.07);
+        });
+        this.tone(784, 1568, 0.22, 'square', 0.1, 0.21);
+        break;
+    }
   }
 
   unlockJingle(): void {
