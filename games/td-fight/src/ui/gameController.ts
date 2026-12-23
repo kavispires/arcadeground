@@ -1,8 +1,9 @@
 import { type AiState, aiInput, createAi } from '../engine/ai';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { EMPTY_INPUT } from '../engine/inputBuffer';
+import { getMove } from '../engine/moves';
 import { createMatch, drainEvents, setPaused, stepMatch } from '../engine/simulation';
-import type { GameEvent, InputFrame, MatchSetup, MatchState } from '../engine/types';
+import type { Button, GameEvent, InputFrame, MatchSetup, MatchState, Motion } from '../engine/types';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from './gamepad';
 
 export type Control = keyof InputFrame;
@@ -88,6 +89,7 @@ export class GameController {
   private accumulator = 0;
   private lastHistoryKey = '';
   private historyId = 0;
+  private script: InputFrame[] = [];
 
   constructor(options: SessionOptions) {
     this.state = createMatch(options.setup);
@@ -171,7 +173,34 @@ export class GameController {
     this.pad = next;
   }
 
+  /** Plays a special's motion and button as player 1, exactly as if the inputs were tapped. */
+  performSpecial(moveId: string, motion: Motion, button: Button): void {
+    const effect = getMove(moveId).effect;
+    if (this.state.mode === 'practice' && effect?.type === 'heal') {
+      // Healing needs missing HP and Run meter; set both up so the preview always plays.
+      const p1 = this.state.p1;
+      p1.hp = Math.min(p1.hp, p1.maxHp - effect.amount);
+      p1.lastHitFrame = this.state.frame;
+      p1.runMeter = Math.max(p1.runMeter, effect.meterCost);
+    }
+    const forward = this.state.p1.facing === 1 ? 'right' : 'left';
+    const back = forward === 'right' ? 'left' : 'right';
+    const frames: InputFrame[] = [];
+    const hold = (input: Partial<InputFrame>, count: number) => {
+      for (let i = 0; i < count; i++) frames.push({ ...EMPTY_INPUT, ...input });
+    };
+    for (const dir of motion) {
+      hold({ [dir === 'F' ? forward : dir === 'B' ? back : 'down']: true }, 3);
+      hold({}, 2);
+    }
+    hold({ [button]: true }, 3);
+    hold({}, 1);
+    this.script = frames;
+  }
+
   private playerInput(): InputFrame {
+    const scripted = this.script.shift();
+    if (scripted) return scripted;
     const input = { ...EMPTY_INPUT };
     for (const control of CONTROLS) {
       input[control] =

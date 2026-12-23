@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXED_DT } from '../engine/constants';
+import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
 import { GameController } from './gameController';
 
 const setup = {
@@ -28,5 +29,23 @@ describe('CPU vs CPU demo', () => {
     human.keyDown('KeyA', false);
     play(human, 1);
     expect(human.history.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Practice special buttons', () => {
+  it.each(FIGHTER_IDS)("perform every one of %s's specials", (id) => {
+    for (const { moveId, motion, button } of FIGHTERS[id].specials) {
+      const controller = new GameController({
+        setup: { ...setup, mode: 'practice', p1: id, p2: id === 'marcelo' ? 'mariana' : 'marcelo' },
+        difficulty: 0.5,
+        dummy: 'stand',
+      });
+      while (controller.state.phase !== 'fighting') controller.advance(FIXED_DT);
+      controller.drainEvents();
+      controller.performSpecial(moveId, motion, button);
+      play(controller, 0.5);
+      const specials = controller.drainEvents().filter((e) => e.type === 'special' && e.slot === 0);
+      expect(specials.map((e) => e.type === 'special' && e.moveId)).toContain(moveId);
+    }
   });
 });

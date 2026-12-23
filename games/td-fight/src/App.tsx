@@ -5,6 +5,7 @@ import { SoundEngine } from './audio/soundEngine';
 import { ladderDifficulty } from './engine/ai';
 import { BOSS_NAME } from './engine/boss';
 import { FIGHTERS, getFighter, isFighterId } from './engine/fighters';
+import { getMove } from './engine/moves';
 import { buildLadder, fighterUnlockOrder, type LadderMatch } from './engine/progression';
 import type { FighterId, GameEvent, GameMode, HudSnapshot, OpponentId } from './engine/types';
 import { availableFighters, useSaveStore } from './state/useSaveStore';
@@ -80,10 +81,10 @@ const DUMMY_MODES: [DummyMode, string][] = [
 export function App() {
   const save = useSaveStore();
   const { hostname, search } = window.location;
-  const adminTools =
+  const debugTools =
     ['localhost', '127.0.0.1', '[::1]'].includes(hostname) ||
-    new URLSearchParams(search).get('admin') === 'true';
-  const unlockAllPartyMode = adminTools && save.unlockAllPartyMode;
+    new URLSearchParams(search).get('debug') === 'true';
+  const unlockAllPartyMode = debugTools && save.unlockAllPartyMode;
   const rosterOrder = save.playerId ? fighterUnlockOrder(save.playerId, save.unlockedIds) : [];
   const unlocked = availableFighters({ unlockedIds: save.unlockedIds, unlockAllPartyMode });
   const available = rosterOrder.filter((id) => unlocked.includes(id));
@@ -223,6 +224,23 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sound]);
+
+  // Debug-only Practice shortcut: number keys perform the fighter's specials without the inputs.
+  const specialHotkeys = debugTools && screen.kind === 'fight' && session?.mode === 'practice';
+  useEffect(() => {
+    if (!specialHotkeys || !session || !controller) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || controller.paused) return;
+      if ((event.target as HTMLElement | null)?.closest('input, textarea, select, dialog[open]')) return;
+      const match = /^(?:Digit|Numpad)([1-4])$/.exec(event.code);
+      const special = match && FIGHTERS[session.p1].specials[Number(match[1]) - 1];
+      if (!special) return;
+      event.preventDefault();
+      controller.performSpecial(special.moveId, special.motion, special.button);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [specialHotkeys, controller, session]);
 
   const startSession = useCallback(
     (next: Omit<Session, 'id' | 'seed'>) => {
@@ -368,7 +386,7 @@ export function App() {
     );
   }
 
-  if (screen.kind === 'inspector' && adminTools) {
+  if (screen.kind === 'inspector' && debugTools) {
     return (
       <>
         <SpriteInspector onClose={() => setScreen({ kind: 'title' })} />
@@ -527,6 +545,20 @@ export function App() {
               />
               Hitboxes
             </label>
+            {debugTools && (
+              <>
+                <span className="text-white/40">|</span>
+                <span>Specials:</span>
+                {FIGHTERS[session.p1].specials.map(({ moveId }, index) => (
+                  <span key={moveId} className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-white/30 bg-white/10 px-1 font-mono">
+                      {index + 1}
+                    </kbd>
+                    {getMove(moveId).name}
+                  </span>
+                ))}
+              </>
+            )}
             <span className="text-white/40">|</span>
             <span>Dummy:</span>
             {DUMMY_MODES.map(([mode, label]) => (
@@ -598,10 +630,10 @@ export function App() {
         onArcade={() => setScreen({ kind: 'select', mode: 'arcade' })}
         onQuickMatch={sideModesUnlocked ? () => setScreen({ kind: 'select', mode: 'versus_ai' }) : undefined}
         onPractice={sideModesUnlocked ? () => setScreen({ kind: 'select', mode: 'practice' }) : undefined}
-        onInspector={adminTools ? () => setScreen({ kind: 'inspector' }) : undefined}
+        onInspector={debugTools ? () => setScreen({ kind: 'inspector' }) : undefined}
         onHowTo={() => setShowHowTo(true)}
         onSettings={() => setShowSettings(true)}
-        onPartyMode={adminTools ? save.setPartyMode : undefined}
+        onPartyMode={debugTools ? save.setPartyMode : undefined}
         onReset={() => {
           save.resetSave();
           toTitle();
