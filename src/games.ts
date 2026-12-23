@@ -29,18 +29,19 @@ export const games: GameEntry[] = [
     poster: 'td-fight/poster.jpg',
   },
   {
-    id: 'pop-rush',
-    title: 'Pop Rush',
+    id: 'bia-pop',
+    title: 'Bia Pop!',
     inspiredBy: 'Super Pang',
     tagline: {
-      en: 'Harpoon bouncing balloons into ever-smaller pieces across ten stages or an endless panic.',
-      pt: 'Arpoe balões quicantes em pedaços cada vez menores ao longo de dez fases ou num pânico sem fim.',
+      en: 'Help Bia harpoon bouncing balloons into ever-smaller pieces across ten stages or an endless panic.',
+      pt: 'Ajude a Bia a arpoar balões quicantes em pedaços cada vez menores ao longo de dez fases ou num pânico sem fim.',
     },
     tags: {
       en: ['Arcade', 'Action', 'Endless mode'],
       pt: ['Arcade', 'Ação', 'Modo infinito'],
     },
-    accent: '#ff4d8d',
+    accent: '#38bdf8',
+    poster: 'bia-pop/poster.jpg',
   },
   {
     id: 'hotline-pizza',

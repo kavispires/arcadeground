@@ -1,11 +1,11 @@
 @import "tailwindcss" source("./");
+@import "../../../shared/ui/theme.css";
 
 @theme {
-  --font-sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
-  --font-display: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif;
-  --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
-  --color-ink: #0d0a1a;
-  --color-ink-soft: #1c1633;
+  --color-accent: var(--color-yellow-400);
+  --color-accent-bright: var(--color-yellow-300);
+  --color-accent-edge: var(--color-yellow-200);
+  --color-accent-deep: #a16207;
   --color-fight: #facc15;
   --color-blood: #ef4444;
   --color-volt: #22d3ee;
@@ -32,15 +32,6 @@ body {
     0 3px 0 #b91c1c,
     0 6px 0 #450a0a,
     0 0 24px #f59e0b88;
-}
-
-[data-pad-focus] {
-  outline: 2px solid var(--color-fight);
-  outline-offset: 3px;
-}
-
-[data-pad-editing] {
-  outline-style: dashed;
 }
 
 @keyframes blink {
@@ -95,48 +86,6 @@ body {
 
 [data-paused="true"] :is(.fusion-echo, .fusion-arrival) {
   animation-play-state: paused;
-}
-
-/* Special move splash on the attacker's side, under the combo counter. */
-.special-callout {
-  --tilt: -4deg;
-  animation: special-callout 1.2s ease-out both;
-}
-
-.special-callout[data-side="right"] {
-  --tilt: 4deg;
-}
-
-.special-callout[data-side="left"] {
-  transform-origin: left center;
-}
-
-.special-callout[data-side="right"] {
-  transform-origin: right center;
-}
-
-[data-paused="true"] .special-callout {
-  animation-play-state: paused;
-}
-
-@keyframes special-callout {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--tilt)) scale(0.2);
-  }
-  10% {
-    opacity: 1;
-    transform: rotate(var(--tilt)) scale(1.25);
-  }
-  18%,
-  78% {
-    opacity: 1;
-    transform: rotate(var(--tilt)) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--tilt)) scale(0.85);
-  }
 }
 
 /* Combo dog cameo: pop in from the side, bark, duck out. */
@@ -228,9 +177,6 @@ body {
   }
   .dog-bark {
     animation: none;
-  }
-  .special-callout {
-    animation-name: dog-fade;
   }
   .fusion-echo {
     display: none;

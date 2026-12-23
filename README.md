@@ -6,7 +6,7 @@ its own page in a single Vite multi-page app. Card and tabletop remakes live in 
 
 | Game          | Folder                | Inspired by                         |
 | ------------- | --------------------- | ----------------------------------- |
-| Pop Rush      | `games/pop-rush`      | Super Pang                          |
+| Bia Pop!      | `games/bia-pop`       | Super Pang                          |
 | Hotline Pizza | `games/hotline-pizza` | Pizza Frenzy                        |
 | TD Fight      | `games/td-fight`      | Street Fighter II & Mortal Kombat 3 |
 
@@ -25,13 +25,15 @@ yarn check                   # Biome lint + format check
 yarn deploy                  # build with the /tdfliperama/ base and publish to GitHub Pages
 yarn balance:hotline-pizza   # headless balance bot (REACTION=1.0 SEEDS=6 MODE=speed)
 yarn templates:td-fight      # regenerate TD Fight's humanoid_template_4x4.png sprite template
+yarn templates:bia-pop       # regenerate Bia's sprite-sheet template (and the poster placeholder if missing)
+yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also midi:bia-pop)
 ```
 
 ## Layout
 
 ```
 index.html, src/      hub page and game registry (src/games.ts)
-shared/               code shared by games (e.g. the back-to-hub link)
+shared/               code shared by games: hub link, i18n, menu kit (ui/), music engine, dogs
 games/<id>/           one folder per game: index.html, src/, docs
 public/<id>/          static assets for a game (served at <base><id>/...)
 ```
@@ -39,7 +41,8 @@ public/<id>/          static assets for a game (served at <base><id>/...)
 ## Adding a game
 
 1. Create `games/<id>/index.html` loading `./src/main.tsx`, and render `<HubLink />` from `shared/HubLink`.
-2. Start the game's CSS with `@import "tailwindcss" source("./");`.
+2. Start the game's CSS with `@import "tailwindcss" source("./");`, then `@import` `shared/ui/theme.css` and set the
+   game's `--color-accent*` tokens so the shared menu kit (`shared/ui/kit.tsx`) takes its colour.
 3. Add an entry to `src/games.ts` with English and Portuguese taglines and tags (the hub test fails if a folder
    is missing from the registry).
 4. If it has tests, add a project for it in `vite.config.ts`.

@@ -40,7 +40,7 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'pop-rush', include: ['games/pop-rush/src/**/*.test.{ts,tsx}'], environment: 'node' },
+        test: { name: 'bia-pop', include: ['games/bia-pop/src/**/*.test.{ts,tsx}'], environment: 'node' },
       },
       {
         extends: true,

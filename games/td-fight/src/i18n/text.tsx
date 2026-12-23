@@ -32,16 +32,9 @@ const en = {
     intro: 'You start with yourself. Beat your friends to recruit them.',
   },
   settings: {
-    title: 'Settings',
-    audio: 'Audio',
-    mute: 'Mute sound (M)',
-    music: 'Music',
-    effects: 'Effects',
-    volume: (channel: string) => `${channel} volume`,
     visuals: 'Visuals',
     blood: 'Exaggerated blood',
     bloodDescription: 'Adds graphic arcade-style sprays and floor splatters on landed hits.',
-    done: 'Done',
   },
   ladder: {
     finalMatch: 'Final match',
@@ -226,16 +219,9 @@ export const tdFightText: Localized<TdFightText> = {
       intro: 'Você começa jogando com você mesmo. Vença seus amigos para recrutá-los.',
     },
     settings: {
-      title: 'Opções',
-      audio: 'Áudio',
-      mute: 'Silenciar (M)',
-      music: 'Música',
-      effects: 'Efeitos',
-      volume: (channel) => `Volume: ${channel.toLowerCase()}`,
       visuals: 'Visual',
       blood: 'Sangue exagerado',
       bloodDescription: 'Adiciona jatos de sangue no estilo arcade e manchas no chão quando um golpe acerta.',
-      done: 'Pronto',
     },
     ladder: {
       finalMatch: 'Luta final',

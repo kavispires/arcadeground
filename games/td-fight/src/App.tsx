@@ -1,6 +1,7 @@
 import { isDebugMode } from '@shared/debug';
 import { HubLink } from '@shared/HubLink';
 import { useLanguage } from '@shared/i18n';
+import { useGamepadMenu } from '@shared/useGamepadMenu';
 import { Pause, RotateCcw, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundEngine } from './audio/soundEngine';
@@ -31,7 +32,6 @@ import {
 } from './ui/Menus';
 import { SpriteInspector } from './ui/SpriteInspector';
 import { TouchControls } from './ui/TouchControls';
-import { useGamepadMenu } from './ui/useGamepadMenu';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);

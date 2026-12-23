@@ -1,0 +1,76 @@
+/*
+ * House-style tokens shared by every game. Import after `@import "tailwindcss"` and set the game's
+ * accent in its own @theme block: --color-accent (primary fill), --color-accent-bright (hover, titles,
+ * focus), --color-accent-edge (primary border) and --color-accent-deep (primary drop shadow).
+ */
+@source "../";
+
+@theme {
+  --font-sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+  --color-ink: #0d0a1a;
+  --color-ink-soft: #1c1633;
+}
+
+[data-pad-focus] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+[data-pad-editing] {
+  outline-style: dashed;
+}
+
+/* CalloutBurst: pop in, hold, fade; tilted toward its side. */
+.callout-burst {
+  --tilt: -4deg;
+  transform-origin: left center;
+  animation: callout-burst 1.2s ease-out both;
+}
+
+.callout-burst[data-side="right"] {
+  --tilt: 4deg;
+  transform-origin: right center;
+}
+
+[data-paused="true"] .callout-burst {
+  animation-play-state: paused;
+}
+
+@keyframes callout-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(0.2);
+  }
+  10% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1.25);
+  }
+  18%,
+  78% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(0.85);
+  }
+}
+
+@keyframes callout-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .callout-burst {
+    animation-name: callout-fade;
+  }
+}

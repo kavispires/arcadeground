@@ -1,10 +1,10 @@
+import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
 import { type AiState, aiInput, createAi } from '../engine/ai';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { EMPTY_INPUT } from '../engine/inputBuffer';
 import { getMove } from '../engine/moves';
 import { createMatch, drainEvents, setPaused, stepMatch } from '../engine/simulation';
 import type { Button, GameEvent, InputFrame, MatchSetup, MatchState, Motion } from '../engine/types';
-import { connectedGamepad, PAD_START, padDirections, padPressed } from './gamepad';
 
 export type Control = keyof InputFrame;
 export type DummyMode = 'stand' | 'crouch' | 'block' | 'crouch_block' | 'cpu';

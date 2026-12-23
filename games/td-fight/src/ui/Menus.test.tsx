@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
+import { useGamepadMenu } from '@shared/useGamepadMenu';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initialSave, STORAGE_KEY, useSaveStore } from '../state/useSaveStore';
 import { HowToPlay, PauseMenu, SettingsModal, TitleScreen } from './Menus';
-import { useGamepadMenu } from './useGamepadMenu';
 
 let restoreGetGamepads: (() => void) | undefined;
 afterEach(cleanup);

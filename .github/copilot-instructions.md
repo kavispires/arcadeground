@@ -21,24 +21,26 @@ TD Fliperama is a hub of solo arcade remakes starring the owner's real friends, 
 ## Friends, art, and audio
 
 - **Friend content is the owner's.** Names, personalities, powers, and pets come from the user. Ask before inventing or changing anything about a real person, and keep humor affectionate.
-- **Drop-in art.** Load art from `games/<id>/assets/` with `import.meta.glob`, so adding a PNG needs no code change, and render a placeholder when an image is missing. Each asset folder carries a short README with the exact file name, size, transparency, and facing direction (see `games/td-fight/assets/dogs/README.md`).
-- **Original audio only.** Synthesize sound effects and music with Web Audio, keeping effects and music on separate gains that honor mute and both volume settings. Use original compositions that evoke a style rather than quoting existing songs.
+- **Drop-in art.** Load art from `games/<id>/assets/` with `import.meta.glob`, so adding a PNG needs no code change, and render a placeholder when an image is missing. Each asset folder carries a short README with the exact file name, size, transparency, and facing direction (see `shared/assets/dogs/README.md`).
+- **Original audio only.** Synthesize sound effects and music with Web Audio, keeping effects and music on separate gains that honor mute and both volume settings. Use original compositions that evoke a style rather than quoting existing songs. Songs are `Theme` tables rendered by `shared/music/` (score generator, `MusicPlayer`, MIDI encoder); each game keeps its own `THEMES` in `src/audio/soundtrack.ts` and a `yarn midi:<id>` export script.
+- **The group's dogs** live in `shared/dogs.tsx` with photos in `shared/assets/dogs/`; any game can bring one on screen with `DogPicture`.
 
 ## Controls, menus, and accessibility
 
 - **Every input, everywhere.** Gameplay and menus work with keyboard, a standard gamepad (Xbox layout), and touch, and fights stay playable on phones in landscape.
 - **Controller-friendly menus.** Mark modal scopes with `data-pad-modal`, the default action with `data-pad-default`, and the back action with `data-pad-back` so `useGamepadMenu` can navigate them. Show keyboard keys as keycaps and gamepad buttons as round badges.
 - **Pause is total.** Pausing freezes simulation, timers, and CSS animations (via `data-paused`); provide a `prefers-reduced-motion` alternative for large motion.
-- Use Tailwind and plain CSS. Keep Tailwind scanning scoped to each page; add an explicit `@source` for `shared/` if the page renders shared components with utility classes.
+- Use Tailwind and plain CSS. Keep Tailwind scanning scoped to each page; importing `shared/ui/theme.css` adds the `@source` for `shared/`.
 
 ## Menu and button style
 
-TD Fight's menus are the **house style** for every game: `MenuButton`, `Screen`, `Logo` and `SettingsModal` in `games/td-fight/src/ui/Menus.tsx`, plus the theme in `games/td-fight/src/index.css`. Build new menus from them and bring an older game's menus to the house style when you next change them. When a second game adopts them, move these components and the theme into `shared/` (see Shared code) and import them from both games.
+TD Fight's menus are the **house style** for every game: `MenuButton`, `Screen`, `Logo`, `Overlay`, `TitleBackdrop`, `SettingsButton` and `SettingsModal` in `shared/ui/kit.tsx`, plus the tokens in `shared/ui/theme.css`. Build new menus from them and bring an older game's menus to the house style when you next change them (Bia Pop! is the second example).
 
-- **Buttons:** chunky, uppercase, display-font buttons. Each screen has one yellow `primary` button with a pressed-down drop shadow; other actions use translucent white secondary buttons. Put `lucide-react` icons beside the label.
+- **Accent:** each game imports `shared/ui/theme.css` after Tailwind and sets its own `--color-accent`, `--color-accent-bright`, `--color-accent-edge` and `--color-accent-deep` (TD Fight yellow, Bia Pop! sky blue). Kit components use only these tokens, so style game-specific additions with `accent` utilities too.
+- **Buttons:** chunky, uppercase, display-font buttons. Each screen has one accent `primary` button with a pressed-down drop shadow; other actions use translucent white secondary buttons. Put `lucide-react` icons beside the label.
 - **Screens:** a centered column on the dark ink background with its radial glows. Title screens show the game's logo in the display font with the `arcade-title` shadow, or the game's poster as a full-screen backdrop.
-- **Modals:** a native `<dialog>` opened with `showModal()`, styled as a rounded `bg-ink-soft` card over a dimmed backdrop. Give it a yellow display-font title and a primary **Done** button that is both the default and the back action.
-- **Type and accent:** Avenir Next for body text and Avenir Next Condensed for display text. Yellow (`--color-fight`) is the one accent, used for primary actions, titles, focus outlines and form controls.
+- **Modals:** a native `<dialog>` opened with `showModal()`, styled as a rounded `bg-ink-soft` card over a dimmed backdrop. Give it an accent display-font title and a primary **Done** button that is both the default and the back action.
+- **Type and accent:** Avenir Next for body text and Avenir Next Condensed for display text. The game's accent is its one highlight colour, used for primary actions, titles, focus outlines and form controls.
 
 ## Languages
 
@@ -48,7 +50,7 @@ TD Fliperama speaks **English and Brazilian Portuguese**. The player picks a fla
 - **Content keeps English in the data modules.** Portuguese names for moves, characters' powers, quips and stages sit in a separate table keyed by the content's ID type (TD Fight: `i18n/content.ts`), so new content without a translation fails typecheck. People, pets and bosses keep their proper names.
 - **Stays English:** arcade fight callouts (FIGHT!, ROUND 1, K.O., combo counters), lettering painted into the scenery, and debug-only screens.
 - Write natural Brazilian Portuguese, not word-for-word translation, and check that longer Portuguese labels still fit buttons and HUD splashes.
-- Pop Rush and Hotline Pizza are not translated yet; translate a game's UI when you next change it, and add its Portuguese hub card text in `src/games.ts` for every new game.
+- Hotline Pizza is not translated yet; translate a game's UI when you next change it, and add its Portuguese hub card text in `src/games.ts` for every new game.
 
 ## Saves and debug tools
 

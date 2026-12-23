@@ -21,7 +21,9 @@
     "balance:hotline-pizza": "tsx games/hotline-pizza/hp-balance.mts",
     "deploy": "GITHUB_PAGES=true yarn build && gh-pages -d dist --nojekyll",
     "templates:td-fight": "tsx games/td-fight/scripts/generate-templates.ts",
-    "midi:td-fight": "tsx games/td-fight/scripts/export-midi.ts"
+    "midi:td-fight": "tsx games/td-fight/scripts/export-midi.ts",
+    "templates:bia-pop": "tsx games/bia-pop/scripts/generate-templates.ts",
+    "midi:bia-pop": "tsx games/bia-pop/scripts/export-midi.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

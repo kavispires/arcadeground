@@ -33,9 +33,9 @@ describe('Hub', () => {
   it('distinguishes the remakes from their inspirations', () => {
     render(<Hub />);
 
-    const popRush = screen.getByRole('link', { name: /^Pop Rush\b/ });
-    expect(within(popRush).getByText('Inspired by Super Pang')).toBeVisible();
-    expect(popRush).toHaveAttribute('href', '/games/pop-rush/');
+    const biaPop = screen.getByRole('link', { name: /^Bia Pop!/ });
+    expect(within(biaPop).getByText('Inspired by Super Pang')).toBeVisible();
+    expect(biaPop).toHaveAttribute('href', '/games/bia-pop/');
   });
 
   it('shows the TD Fight poster on a single-player card', () => {

@@ -1,0 +1,98 @@
+@import "tailwindcss" source("./");
+@import "../../../shared/ui/theme.css";
+
+@theme {
+  --color-accent: #38bdf8;
+  --color-accent-bright: #7dd3fc;
+  --color-accent-edge: #bae6fd;
+  --color-accent-deep: #0369a1;
+  --color-danger: #ef4444;
+  --color-mint: #5eead4;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 20% 0%, #0c4a6e88, transparent 55%),
+    radial-gradient(ellipse at 80% 100%, #1e3a8a66, transparent 60%), #0d0a1a;
+  color: #f4f0ff;
+  overscroll-behavior: none;
+}
+
+body {
+  min-width: 320px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* dog-3 pops up beside the arena after a stage clear to cheer Bia on. */
+.dog-praise {
+  animation: dog-praise-pop 2.6s ease-in-out both;
+}
+
+.dog-praise-bubble {
+  animation: dog-praise-bubble 2.6s both;
+}
+
+[data-paused="true"].dog-praise,
+[data-paused="true"] .dog-praise-bubble {
+  animation-play-state: paused;
+}
+
+@keyframes dog-praise-pop {
+  0% {
+    transform: translateY(110%);
+  }
+  12% {
+    transform: translateY(0) rotate(0deg);
+  }
+  20% {
+    transform: translateY(-6%) rotate(-4deg);
+  }
+  28%,
+  82% {
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes dog-praise-bubble {
+  0%,
+  14% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  22%,
+  78% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes dog-praise-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dog-praise {
+    animation-name: dog-praise-fade;
+  }
+  .dog-praise-bubble {
+    animation: none;
+  }
+}
