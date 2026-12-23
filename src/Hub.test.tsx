@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { games } from './games';
 import { Hub } from './Hub';
 
@@ -73,5 +73,39 @@ describe('Hub', () => {
     render(<Hub />);
     expect(screen.queryByText('Hotline Pizza')).toBeNull();
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
+  });
+});
+
+describe('install button', () => {
+  it('hands over the browser install prompt', async () => {
+    render(<Hub />);
+    expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
+
+    const prompt = vi.fn(async () => {});
+    const event = Object.assign(new Event('beforeinstallprompt'), {
+      prompt,
+      userChoice: Promise.resolve({ outcome: 'accepted' as const }),
+    });
+    act(() => {
+      window.dispatchEvent(event);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Install app' }));
+    });
+
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
+  });
+
+  it('shows Add to Home Screen steps on iPhone, in Portuguese too', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+    );
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
+    render(<Hub />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Instalar app' }));
+    const steps = screen.getByRole('dialog', { name: 'Instale no seu iPhone ou iPad' });
+    expect(within(steps).getByText('Escolha “Adicionar à Tela de Início”.')).toBeVisible();
   });
 });

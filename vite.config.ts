@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 const root = import.meta.dirname;
@@ -12,7 +13,42 @@ const gameIds = readdirSync(resolve(root, 'games'), { withFileTypes: true })
 export default defineConfig({
   // GitHub Pages serves the site from https://www.kavispires.com/td-fliperama/.
   base: process.env.GITHUB_PAGES ? '/td-fliperama/' : '/',
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // Installable app: the manifest covers the hub and every game page; the service worker caches the
+    // built site so installed games also open offline.
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      manifest: {
+        id: './',
+        name: 'TD Fliperama',
+        short_name: 'TD Fliperama',
+        description: 'Solo remakes of arcade and action games, built with Copilot just for fun.',
+        lang: 'en',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        display_override: ['fullscreen', 'standalone'],
+        orientation: 'any',
+        background_color: '#0b1020',
+        theme_color: '#0b1020',
+        categories: ['games', 'entertainment'],
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        navigateFallback: null,
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@shared': resolve(root, 'shared'),

@@ -7,6 +7,13 @@ const en = {
   inspiredBy: (title: string) => `Inspired by ${title}`,
   tags: 'Tags',
   play: 'Play',
+  install: {
+    button: 'Install app',
+    iosTitle: 'Install on your iPhone or iPad',
+    iosShare: 'In Safari, tap the Share button.',
+    iosAdd: 'Choose “Add to Home Screen”.',
+    close: 'Close',
+  },
   disclaimer:
     'Fan-made recreations for personal play. All original games belong to their designers and publishers.',
 };
@@ -20,6 +27,13 @@ export const hubText: Localized<typeof en> = {
     inspiredBy: (title) => `Inspirado em ${title}`,
     tags: 'Etiquetas',
     play: 'Jogar',
+    install: {
+      button: 'Instalar app',
+      iosTitle: 'Instale no seu iPhone ou iPad',
+      iosShare: 'No Safari, toque no botão Compartilhar.',
+      iosAdd: 'Escolha “Adicionar à Tela de Início”.',
+      close: 'Fechar',
+    },
     disclaimer:
       'Recriações feitas por fã para jogar em casa. Todos os jogos originais pertencem aos seus criadores e editoras.',
   },

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 32 32">
+  <!-- Full-bleed app icon; the joystick stays inside the central 80% so maskable crops keep it whole. -->
+  <rect width="32" height="32" fill="#0b1020"/>
+  <g transform="translate(16 16) scale(0.7) translate(-16 -16)">
+    <rect x="9" y="21" width="14" height="6" rx="2" fill="#22d3ee"/>
+    <rect x="14.5" y="9" width="3" height="13" rx="1.5" fill="#e2e8f0"/>
+    <circle cx="16" cy="9" r="5" fill="#ff4d8d"/>
+    <circle cx="14.4" cy="7.4" r="1.4" fill="#ffd1e1"/>
+    <circle cx="26" cy="9" r="2" fill="#fde047"/>
+    <circle cx="6" cy="13" r="1.6" fill="#e8553d"/>
+  </g>
+</svg>

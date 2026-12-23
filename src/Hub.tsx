@@ -2,6 +2,7 @@ import { type Language, useLanguage } from '@shared/i18n';
 import { LanguagePicker } from '@shared/LanguagePicker';
 import { ArrowRight, Gamepad2 } from 'lucide-react';
 import { type GameEntry, games, gameUrl } from './games';
+import { InstallButton } from './InstallButton';
 import { hubText } from './i18n';
 
 function GameCard({ game, language }: { game: GameEntry; language: Language }) {
@@ -55,7 +56,10 @@ export function Hub() {
             <Gamepad2 aria-hidden="true" className="size-10 text-cyan-300" />
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">TD Fliperama</h1>
           </div>
-          <LanguagePicker />
+          <div className="flex items-center gap-3">
+            <InstallButton />
+            <LanguagePicker />
+          </div>
         </div>
         <p className="max-w-2xl text-lg text-white/70">{t.intro}</p>
       </header>

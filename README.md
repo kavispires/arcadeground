@@ -52,3 +52,11 @@ public/<id>/          static assets for a game (served at <base><id>/...)
    across both projects.
 
 Pages are discovered automatically from `games/*/index.html` at build time.
+
+## Installable app
+
+The site is a PWA (`vite-plugin-pwa` in `vite.config.ts`): one manifest covers the hub and every game page, and a
+service worker precaches the build so installed games open offline. The hub's **Install app** button hands over
+Chrome/Edge's install prompt and shows Share → Add to Home Screen steps on iPhone and iPad. Icons live in
+`public/icons/` (`icon.svg` is the source; the PNGs are 192, 512 and the 180 px Apple touch icon). Every page's
+`index.html` carries the Apple web-app tags, so a new game copies them from an existing one.
