@@ -3,7 +3,7 @@ import { Keys, XboxButton } from '@shared/ui/controls';
 import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
 import { HelpCircle, Infinity as InfinityIcon, Play, RotateCcw, Trophy } from 'lucide-react';
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { STAGES } from '../engine/stages';
 import type { GameMode, HudSnapshot } from '../engine/types';
 import { PRIZE_HELP, PRIZE_ORDER, stageText } from '../i18n/content';
@@ -23,12 +23,14 @@ interface TitleProps {
   onStart: (mode: GameMode, stageIndex: number) => void;
   onHowTo: () => void;
   onSettings: () => void;
+  onReset: () => void;
 }
 
-export function TitleScreen({ save, onStart, onHowTo, onSettings }: TitleProps) {
+export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset }: TitleProps) {
   const t = useTranslation(biaPopText).title;
   const language = useLanguage();
   const number = useNumber();
+  const [confirmReset, setConfirmReset] = useState(false);
   return (
     <Screen className="relative isolate justify-end pb-14">
       <TitleBackdrop src={POSTER_URL} />
@@ -98,6 +100,30 @@ export function TitleScreen({ save, onStart, onHowTo, onSettings }: TitleProps) 
         </div>
       </dl>
       <p className="text-center text-xs text-white/60 [text-shadow:0_1px_4px_#000]">{t.keys}</p>
+      <div className="text-xs text-white/60 [text-shadow:0_1px_4px_#000]">
+        {confirmReset ? (
+          <span className="inline-flex items-center gap-2">
+            {t.eraseProgress}
+            <button
+              type="button"
+              className="font-bold text-rose-300 hover:text-rose-200"
+              onClick={() => {
+                onReset();
+                setConfirmReset(false);
+              }}
+            >
+              {t.confirmReset}
+            </button>
+            <button type="button" className="hover:text-white" onClick={() => setConfirmReset(false)}>
+              {t.cancel}
+            </button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setConfirmReset(true)} className="hover:text-white">
+            {t.resetProgress}
+          </button>
+        )}
+      </div>
     </Screen>
   );
 }

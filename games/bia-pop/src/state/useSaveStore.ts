@@ -24,6 +24,8 @@ interface SaveStore extends SaveData {
   completeTour: () => void;
   toggleMute: () => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
+  /** Erases scores and unlocked stages; keeps sound settings. */
+  resetSave: () => void;
 }
 
 export const initialSave: SaveData = {
@@ -60,6 +62,11 @@ export const useSaveStore = create<SaveStore>()(
       completeTour: () => set((state) => ({ toursCompleted: state.toursCompleted + 1 })),
       toggleMute: () => set((state) => ({ muted: !state.muted })),
       setVolume: (channel, value) => set({ [channel]: volumePercent(value) }),
+      resetSave: () => {
+        const { muted, musicVolume, effectsVolume } = get();
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        set({ ...initialSave, muted, musicVolume, effectsVolume });
+      },
     }),
     {
       name: STORAGE_KEY,

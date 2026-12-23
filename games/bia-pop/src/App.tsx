@@ -163,6 +163,7 @@ export function App() {
           onStart={start}
           onHowTo={() => setShowHowTo(true)}
           onSettings={() => setShowSettings(true)}
+          onReset={save.resetSave}
         />
         {showHowTo && <HowToPlay onClose={() => setShowHowTo(false)} />}
         {settings}

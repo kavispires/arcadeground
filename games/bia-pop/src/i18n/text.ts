@@ -17,6 +17,10 @@ const en = {
     best: 'Best',
     bestLevel: (level: number) => `Best level ${level}`,
     keys: '← → move · ↑ ↓ ladders · Space fire · P pause · M mute',
+    resetProgress: 'Reset progress',
+    eraseProgress: 'Erase scores and unlocked stages?',
+    confirmReset: 'Yes, reset',
+    cancel: 'Cancel',
   },
   phase: {
     stage: (code: string) => `Stage ${code}`,
@@ -107,6 +111,10 @@ export const biaPopText: Localized<BiaPopText> = {
       best: 'Recorde',
       bestLevel: (level) => `Melhor nível ${level}`,
       keys: '← → anda · ↑ ↓ escadas · Espaço atira · P pausa · M som',
+      resetProgress: 'Apagar progresso',
+      eraseProgress: 'Apagar recordes e fases liberadas?',
+      confirmReset: 'Sim, apagar',
+      cancel: 'Cancelar',
     },
     phase: {
       stage: (code) => `Fase ${code}`,
