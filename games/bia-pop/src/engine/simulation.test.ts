@@ -145,6 +145,17 @@ describe('firing', () => {
     expect(playBlocks(state)).toHaveLength(1);
   });
 
+  it('keeps Bia in the spraying pose while the machine gun trigger is held, even between shots', () => {
+    const state = arena();
+    state.player.weapon = 'machine_gun';
+    for (let i = 0; i < 20; i++) {
+      stepSimulation(state, input({ fireHeld: true, right: true }));
+      expect(state.player.spraying).toBe(true);
+    }
+    stepSimulation(state, input({ right: true }));
+    expect(state.player.spraying).toBe(false);
+  });
+
   it('anchors a grapple to the ceiling until it expires', () => {
     const state = arena();
     state.player.weapon = 'grapple';

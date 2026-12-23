@@ -592,7 +592,7 @@ export function drawPlayer(ctx: Ctx, player: Player, x: number, y: number, time:
   if (player.invulnTimer > 0 && Math.floor(time * 12) % 2 === 0) ctx.globalAlpha = 0.35;
   const f = player.facing;
   const climbing = player.state === 'climb';
-  const shooting = player.state === 'shoot' || player.shootLockTimer > 0;
+  const shooting = player.state === 'shoot' || player.shootLockTimer > 0 || player.spraying;
   const hit = player.state === 'hit';
   const running = player.state === 'run';
   const step = running ? Math.sin(time * 18) : 0;
@@ -680,20 +680,34 @@ export function drawPlayer(ctx: Ctx, player: Player, x: number, y: number, time:
     ctx.fillRect(3.4 * f - 0.6, -22.5, 1.2, 1.8);
   }
   ctx.restore();
+}
 
-  if (player.hasShield) {
-    ctx.save();
-    const pulse = 0.6 + Math.sin(time * 5) * 0.15;
-    const bubble = ctx.createRadialGradient(x, y - 14, 6, x, y - 14, 17);
-    bubble.addColorStop(0, 'rgba(125, 249, 255, 0)');
-    bubble.addColorStop(0.8, `rgba(125, 249, 255, ${0.18 * pulse})`);
-    bubble.addColorStop(1, `rgba(200, 255, 255, ${0.65 * pulse})`);
-    ctx.fillStyle = bubble;
-    ctx.beginPath();
-    ctx.arc(x, y - 14, 17, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
+/** The blue bubble around Bia while she has a shield; drawn over either the sprite sheet or the vector Bia. */
+export function drawShield(ctx: Ctx, player: Player, x: number, y: number, time: number): void {
+  if (!player.hasShield) return;
+  const cy = y - 16;
+  const r = 20;
+  const pulse = 0.75 + Math.sin(time * 5) * 0.25;
+  ctx.save();
+  const bubble = ctx.createRadialGradient(x, cy, r * 0.35, x, cy, r);
+  bubble.addColorStop(0, 'rgba(56, 189, 248, 0)');
+  bubble.addColorStop(0.75, `rgba(56, 189, 248, ${0.22 * pulse})`);
+  bubble.addColorStop(1, `rgba(125, 211, 252, ${0.5 * pulse})`);
+  ctx.fillStyle = bubble;
+  ctx.beginPath();
+  ctx.arc(x, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = `rgba(147, 220, 255, ${0.6 + 0.4 * pulse})`;
+  ctx.shadowColor = '#38bdf8';
+  ctx.shadowBlur = 6;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.beginPath();
+  ctx.arc(x, cy, r - 4, Math.PI * 1.1, Math.PI * 1.45);
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function drawPickup(ctx: Ctx, pickup: Pickup, time: number): void {

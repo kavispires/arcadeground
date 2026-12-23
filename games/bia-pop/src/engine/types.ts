@@ -36,6 +36,8 @@ export interface Player {
   facing: -1 | 1;
   state: 'idle' | 'run' | 'climb' | 'shoot' | 'fall' | 'hit';
   shootLockTimer: number;
+  /** Holding fire with the machine gun; she keeps walking but shows the shooting pose. */
+  spraying: boolean;
   fireCooldown: number;
   weapon: WeaponType;
   hasShield: boolean;

@@ -14,6 +14,7 @@ import {
   drawPickup,
   drawPlayer,
   drawProjectile,
+  drawShield,
   freezeBlinkOff,
   PICKUP_COLORS,
 } from './sprites';
@@ -226,6 +227,7 @@ export class CanvasRenderer {
     const playerY = lerp(player.prevY, player.y);
     if (!drawBiaSprite(ctx, player, state.phase, playerX, playerY, time))
       drawPlayer(ctx, player, playerX, playerY, time);
+    drawShield(ctx, player, playerX, playerY, time);
 
     const frozen = state.freezeTimer > 0;
     const blinkOff = freezeBlinkOff(state.freezeTimer, time);

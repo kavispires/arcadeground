@@ -620,6 +620,8 @@ function stepPlaying(state: GameState, input: InputState, dt: number): void {
   }
   stepPlayer(state, input, dt);
   fire(state, input);
+  state.player.spraying =
+    state.player.weapon === 'machine_gun' && state.player.ladder < 0 && (input.fireHeld || input.firePressed);
   stepProjectiles(state, dt);
 
   state.slowTimer = Math.max(0, state.slowTimer - dt);

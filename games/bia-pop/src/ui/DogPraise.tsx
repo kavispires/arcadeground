@@ -31,10 +31,10 @@ export function DogPraise({
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) onDone();
       }}
-      className="dog-praise pointer-events-none absolute right-2 bottom-0 z-20 aspect-square w-[24%] max-w-32"
+      className="dog-praise pointer-events-none absolute right-2 bottom-0 z-20 aspect-square w-[36%]"
     >
       <DogPicture dog={PRAISE_DOG} flip />
-      <span className="dog-praise-bubble font-display absolute right-[78%] top-[4%] w-max max-w-40 origin-bottom-right rounded-xl border-2 border-ink bg-white px-2 py-1 text-[clamp(0.7rem,2.2vw,1rem)] leading-tight font-black text-ink italic shadow-lg">
+      <span className="dog-praise-bubble font-display absolute right-[78%] top-[4%] w-max max-w-[min(16rem,60vw)] origin-bottom-right rounded-xl border-2 border-ink bg-white px-2.5 py-1 text-[clamp(0.75rem,2.2vw,1.35rem)] leading-tight font-black text-ink italic shadow-lg">
         {line}
       </span>
     </div>

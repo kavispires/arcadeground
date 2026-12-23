@@ -39,10 +39,14 @@ export function biaFrame(player: Player, phase: GamePhase, y: number, time: numb
     case 'fall':
       return frame('fall');
     case 'run':
-      return player.shootLockTimer > 0 ? frame('shoot') : frame('run 1') + (Math.floor(time * 10) % 4);
+      return player.shootLockTimer > 0 || player.spraying
+        ? frame('shoot')
+        : frame('run 1') + (Math.floor(time * 10) % 4);
     case 'shoot':
       return frame('shoot');
     default:
-      return player.shootLockTimer > 0 ? frame('shoot') : frame('idle 1') + (Math.floor(time * 2) % 2);
+      return player.shootLockTimer > 0 || player.spraying
+        ? frame('shoot')
+        : frame('idle 1') + (Math.floor(time * 2) % 2);
   }
 }

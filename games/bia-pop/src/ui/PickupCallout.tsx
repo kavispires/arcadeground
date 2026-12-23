@@ -66,7 +66,7 @@ export function PickupCallout({
         side={callout.side}
         color={callout.color}
         className={left ? 'top-[14%] left-[4%]' : 'top-[14%] right-[4%]'}
-        textClassName="text-[clamp(14px,2.4vw,24px)]"
+        textClassName="text-[clamp(18px,3vw,30px)]"
         onDone={onDone}
       />
     </div>

@@ -31,6 +31,7 @@ export function createPlayer(x: number, y: number, weapon: WeaponType): Player {
     facing: 1,
     state: 'idle',
     shootLockTimer: 0,
+    spraying: false,
     fireCooldown: 0,
     weapon,
     hasShield: false,
