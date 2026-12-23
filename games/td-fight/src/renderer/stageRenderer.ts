@@ -436,14 +436,14 @@ function dollarStore(): StageArt {
         ctx.fillRect(x, 8, 70, 5);
         ctx.shadowBlur = 0;
       }
-      // Purple "EVERYTHING $1" banner with balloons.
+      // Purple "$1.99" banner with balloons.
       const bx = 240 - cam * 0.35;
       ctx.fillStyle = '#7e22ce';
       ctx.fillRect(bx - 110, 30, 220, 34);
       ctx.fillStyle = '#facc15';
       ctx.font = 'bold 22px "Avenir Next Condensed", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('EVERYTHING $1', bx, 55);
+      ctx.fillText('$1.99', bx, 55);
       for (const [dx, color] of [
         [-128, '#a855f7'],
         [128, '#ec4899'],
@@ -457,7 +457,7 @@ function dollarStore(): StageArt {
         ctx.fillStyle = color;
         oval(ctx, bx + dx, by, 9, 11);
       }
-      // Gondola shelves full of stuff, each shelf with $1 tags.
+      // Gondola shelves full of stuff, each shelf with $1.99 tags.
       const off = cam * 0.65;
       for (let x = -20, n = 0; x < spanFor(0.65); x += 140, n++) {
         const sx = x - off;
@@ -471,10 +471,10 @@ function dollarStore(): StageArt {
           ctx.fillStyle = '#6b7280';
           ctx.fillRect(sx + 4, y, 100, 3);
           ctx.fillStyle = '#fde047';
-          ctx.fillRect(sx + 40, y + 3, 14, 6);
+          ctx.fillRect(sx + 37, y + 3, 20, 6);
           ctx.fillStyle = '#111827';
           ctx.font = 'bold 6px sans-serif';
-          ctx.fillText('$1', sx + 47, y + 8);
+          ctx.fillText('$1.99', sx + 47, y + 8);
         }
       }
       // A runaway shopping cart rolling along the front.

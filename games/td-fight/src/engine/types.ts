@@ -278,6 +278,8 @@ export interface BossState {
   actionTimer: number;
   hitstop: number;
   flashTimer: number;
+  /** Frames left showing the hurt face after a kick lands. */
+  hurtTimer: number;
   targetX: number;
   targetY: number;
   kickHintShownCount: number;
@@ -288,6 +290,10 @@ export interface BossState {
   contactDone: boolean;
   /** Frames left in which another hit keeps the attacker's combo going. */
   comboTimer: number;
+  /** A healing heart knocked loose by a kick, falling to (or lying on) the floor. */
+  heart: { x: number; y: number; vy: number; ttl: number } | null;
+  /** Frames until a kick can knock another heart loose. */
+  heartCooldown: number;
 }
 
 export interface Projectile {

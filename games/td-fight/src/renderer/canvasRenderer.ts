@@ -3,6 +3,7 @@ import { activeHitbox, hurtbox, isGrounded } from '../engine/combat';
 import { BOSS_DRAW_SIZE, FLOOR_Y, PUSH_HALF_WIDTH, VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
 import { FRAME, getMove } from '../engine/moves';
 import type { BossState, Box, FighterState, MatchState, MoveDefinition, Projectile } from '../engine/types';
+import { bossExpression } from './bossExpression';
 import { CELL, FOOT_X, FOOT_Y } from './mockMannequin';
 import type { SpriteBank } from './spriteLoader';
 import { drawShadow, drawStage } from './stageRenderer';
@@ -695,6 +696,32 @@ function drawProjectile(ctx: Ctx, p: Projectile, frame: number) {
   ctx.restore();
 }
 
+/** The healing heart Yvolanda drops when kicked; it bobs on the floor and blinks before it vanishes. */
+function drawBossHeart(ctx: Ctx, heart: NonNullable<BossState['heart']>, frame: number) {
+  if (heart.ttl < 90 && Math.floor(frame / 5) % 2 === 0) return;
+  const bob = heart.y >= FLOOR_Y ? Math.sin(frame / 8) * 2 : 0;
+  ctx.save();
+  ctx.translate(heart.x, heart.y - 12 + bob);
+  ctx.shadowColor = '#fb7185';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#ef4444';
+  ctx.strokeStyle = '#450a0a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 9);
+  ctx.bezierCurveTo(-13, 0, -9, -11, 0, -4);
+  ctx.bezierCurveTo(9, -11, 13, 0, 0, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath();
+  ctx.ellipse(-4.5, -3, 2.2, 1.4, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 /** Procedural cartoon head (or the custom `assets/boss/head.png`). */
 function drawBoss(ctx: Ctx, bank: SpriteBank, boss: BossState, frame: number) {
   const size = BOSS_DRAW_SIZE;
@@ -706,8 +733,9 @@ function drawBoss(ctx: Ctx, bank: SpriteBank, boss: BossState, frame: number) {
   if (ko) ctx.rotate(0.35);
   const telegraph = boss.action === 'telegraph' || boss.action === 'slam_rise';
   const flashYellow = telegraph && boss.pending === 'swoop' && Math.floor(frame / 4) % 2 === 0;
-  if (bank.bossHead) {
-    ctx.drawImage(bank.bossHead, -size / 2, -size / 2, size, size);
+  const face = bank.bossFaces?.[bossExpression(boss)] ?? bank.bossHead;
+  if (face) {
+    ctx.drawImage(face, -size / 2, -size / 2, size, size);
   } else {
     const skin = boss.phase === 3 ? '#f4a28c' : '#f3c9a0';
     // Head.
@@ -850,6 +878,7 @@ export function renderMatch(
       Number(b.action === 'attack' || b.action === 'special'),
   );
   if (state.boss) drawBoss(ctx, bank, state.boss, state.frame);
+  if (state.boss?.heart) drawBossHeart(ctx, state.boss.heart, state.frame);
   for (const f of order) drawFighter(ctx, bank, f, state, opts);
   for (const p of state.projectiles) drawProjectile(ctx, p, state.frame);
   vfx.draw(ctx);

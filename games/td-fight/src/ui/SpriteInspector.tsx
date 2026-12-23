@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { Download, Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import bossExpressionsTemplateUrl from '../../assets/boss/big_head_expressions_template.png?url';
 import bossTemplateUrl from '../../assets/boss/big_head_template.png?url';
 import { BOSS_NAME } from '../engine/boss';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
@@ -250,6 +251,13 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
         >
           <Download className="size-4" aria-hidden="true" /> {BOSS_NAME} template PNG
         </a>
+        <a
+          href={bossExpressionsTemplateUrl}
+          download="big_head_expressions_template.png"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-yellow-300/50 px-3 py-1 text-yellow-200 hover:bg-yellow-300/10"
+        >
+          <Download className="size-4" aria-hidden="true" /> {BOSS_NAME} expressions PNG
+        </a>
       </div>
       {warning && <p className="rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-200">{warning}</p>}
       <div className="flex flex-col gap-4 lg:flex-row">
@@ -312,9 +320,11 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
             reload. Facing right, feet on the red line, 128×128 cells.
           </p>
           <p className="text-sm text-white/60">
-            {BOSS_NAME} uses one centered, front-facing 512×512 PNG, not a sheet. The red guides mark the
-            hitbox and center. Remove the guides, keep the background transparent, and save as{' '}
-            <code>games/td-fight/assets/boss/head.png</code>.
+            {BOSS_NAME} is a front-facing head. For expressions, draw a 512×512 sheet of four 256×256 faces
+            (normal, evil, hurt, defeated, left to right then top to bottom) and save it as{' '}
+            <code>games/td-fight/assets/boss/expressions.png</code>. Without it, the single centered{' '}
+            <code>games/td-fight/assets/boss/head.png</code> is used for every moment. The red guides mark the
+            hitbox and center; remove them and keep the background transparent (or #FF00FF).
           </p>
         </div>
       </div>

@@ -115,7 +115,8 @@ const en = {
         signature. Each link costs Run meter.
       </>,
       <>
-        {boss} only fears <b>kicks</b>. Jump kicks deal extra; punches just clink.
+        {boss} only fears <b>kicks</b>. Jump kicks deal extra; punches do nothing but clink. Kicks knock
+        hearts loose: grab one to heal.
       </>,
     ],
     specials: 'Specials',
@@ -136,6 +137,7 @@ const en = {
     bossQuip: 'The head floats on, smug.',
   },
   fight: {
+    bossPhase: (phase: number) => `Phase ${phase} · kicks only!`,
     cpuDemo: 'CPU vs CPU demo',
     pauseControls: 'Pause · controls (Esc / Enter)',
     hitboxes: 'Hitboxes',
@@ -308,7 +310,8 @@ export const tdFightText: Localized<TdFightText> = {
           combo exclusivo de 4 golpes. Cada elo gasta barra de corrida.
         </>,
         <>
-          {boss} só tem medo de <b>chutes</b>. Chutes no pulo tiram mais; socos só fazem “clink”.
+          {boss} só tem medo de <b>chutes</b>. Chutes no pulo tiram mais; socos não tiram vida, só fazem
+          “clink”. Chutes derrubam corações: pegue um para se curar.
         </>,
       ],
       specials: 'Especiais',
@@ -329,6 +332,7 @@ export const tdFightText: Localized<TdFightText> = {
       bossQuip: 'A cabeça segue flutuando, toda convencida.',
     },
     fight: {
+      bossPhase: (phase: number) => `Fase ${phase} · somente bicudos!`,
       cpuDemo: 'Demo CPU vs CPU',
       pauseControls: 'Pausa · controles (Esc / Enter)',
       hitboxes: 'Hitboxes',

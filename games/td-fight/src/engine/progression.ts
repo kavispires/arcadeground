@@ -24,7 +24,7 @@ const HOME_NAMES: Record<FighterId, string> = {
   mariana: 'Riptide Beach',
   didigo: 'High Voltage Lab',
   drica: 'Pumpkin Hollow',
-  astephanie: 'Everything $1 Store',
+  astephanie: '$1.99 Store',
   maris: 'Sunrise Pilates Loft',
 };
 

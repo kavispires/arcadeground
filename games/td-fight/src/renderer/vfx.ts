@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n';
 import { FLOOR_Y } from '../engine/constants';
 import type { GameEvent } from '../engine/types';
 
@@ -98,7 +99,13 @@ export class Vfx {
           this.texts.push({ x: e.x, y: e.y - 10, life: 30, text: 'clink', color: '#cbd5e1' });
           break;
         case 'kick_hint':
-          this.texts.push({ x: e.x, y: e.y, life: 70, text: 'KICK IT!', color: '#facc15' });
+          this.texts.push({
+            x: e.x,
+            y: e.y,
+            life: 70,
+            text: getLanguage() === 'pt' ? 'CHUTA!' : 'KICK IT!',
+            color: '#facc15',
+          });
           break;
         case 'parry':
           this.sparks.push({ x: e.x, y: e.y, life: 18, max: 18, size: 30, color: '#fde047', kind: 'ring' });

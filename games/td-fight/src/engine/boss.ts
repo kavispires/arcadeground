@@ -2,6 +2,11 @@ import { circleOverlapsBox, hurtbox, resolveFighterHit } from './combat';
 import {
   BOSS_DIZZY_FRAMES,
   BOSS_DIZZY_Y,
+  BOSS_HEART_COOLDOWN,
+  BOSS_HEART_HEAL,
+  BOSS_HEART_PICKUP_RANGE,
+  BOSS_HEART_TTL,
+  BOSS_HURT_FRAMES,
   BOSS_JUMP_KICK_RATE,
   BOSS_KICK_HINTS,
   BOSS_MAX_HP,
@@ -10,7 +15,6 @@ import {
   BOSS_MIN_X,
   BOSS_MIN_Y,
   BOSS_PATROL_Y,
-  BOSS_PUNCH_RATE,
   BOSS_RADIUS,
   BOSS_SWOOP_Y,
   FLOOR_Y,
@@ -105,9 +109,12 @@ export function createBoss(): BossState {
     actionTimer: 0,
     hitstop: 0,
     flashTimer: 0,
+    hurtTimer: 0,
     targetX: 560,
     targetY: BOSS_PATROL_Y,
     kickHintShownCount: 0,
+    heart: null,
+    heartCooldown: 0,
     patrolT: Math.PI / 4,
     cooldown: 150,
     pending: null,
@@ -133,7 +140,7 @@ export function clampBoss(boss: BossState): void {
   boss.y = Math.max(BOSS_MIN_Y, Math.min(BOSS_MAX_Y, boss.y));
 }
 
-/** Kicks deal full damage (jump kick ×1.35); punches only chip 20% and clink. Returns damage dealt. */
+/** Kicks deal full damage (jump kick ×1.35); punches deal none and just clink. Returns damage dealt. */
 export function hitBoss(
   state: MatchState,
   boss: BossState,
@@ -143,35 +150,35 @@ export function hitBoss(
   isProjectile: boolean,
 ): number {
   if (boss.action === 'ko' || boss.hp <= 0) return 0;
-  const punch = isPunchKind(def.kind) || def.kind === 'throw';
-  const mult = punch ? BOSS_PUNCH_RATE : def.id === 'jump_kick' ? BOSS_JUMP_KICK_RATE : 1;
-  const damage = Math.max(1, Math.round(baseDamage * mult));
-  boss.hp = Math.max(0, boss.hp - damage);
-  boss.flashTimer = punch ? 4 : 8;
-  const stop = punch ? HITSTOP.light : HITSTOP[def.weight];
-  boss.hitstop = stop;
-  if (!isProjectile) attacker.hitstop = stop;
-  if (!punch && boss.action === 'patrol') boss.x += attacker.facing * def.knockback * 2;
   const x = (attacker.x + boss.x) / 2;
   const y = boss.y;
-  if (punch) {
+  if (isPunchKind(def.kind) || def.kind === 'throw') {
+    boss.hitstop = HITSTOP.light;
+    if (!isProjectile) attacker.hitstop = HITSTOP.light;
     state.events.push({ type: 'clink', x, y });
     if (boss.kickHintShownCount < BOSS_KICK_HINTS) {
       boss.kickHintShownCount += 1;
       state.events.push({ type: 'kick_hint', x: boss.x, y: boss.y - 60 });
     }
-  } else {
-    state.events.push({
-      type: 'hit',
-      x,
-      y,
-      weight: def.weight === 'light' ? 'heavy' : def.weight,
-      kind: def.kind,
-      damage,
-      attacker: attacker.slot,
-      color: def.vfxColor ?? '#fff7cc',
-    });
+    return 0;
   }
+  const damage = Math.max(1, Math.round(baseDamage * (def.id === 'jump_kick' ? BOSS_JUMP_KICK_RATE : 1)));
+  boss.hp = Math.max(0, boss.hp - damage);
+  boss.flashTimer = 8;
+  boss.hurtTimer = BOSS_HURT_FRAMES;
+  boss.hitstop = HITSTOP[def.weight];
+  if (!isProjectile) attacker.hitstop = HITSTOP[def.weight];
+  if (boss.action === 'patrol') boss.x += attacker.facing * def.knockback * 2;
+  state.events.push({
+    type: 'hit',
+    x,
+    y,
+    weight: def.weight === 'light' ? 'heavy' : def.weight,
+    kind: def.kind,
+    damage,
+    attacker: attacker.slot,
+    color: def.vfxColor ?? '#fff7cc',
+  });
   attacker.comboCount = boss.comboTimer > 0 ? attacker.comboCount + 1 : 1;
   boss.comboTimer = 40;
   if (attacker.comboCount >= 2)
@@ -185,8 +192,31 @@ export function hitBoss(
   if (boss.hp <= 0) {
     boss.action = 'ko';
     boss.vy = 0;
+  } else if (!boss.heart && boss.heartCooldown <= 0) {
+    boss.heart = { x: boss.x, y: boss.y, vy: -3, ttl: BOSS_HEART_TTL };
+    boss.heartCooldown = BOSS_HEART_COOLDOWN;
   }
   return damage;
+}
+
+/** Drops the heart to the floor, lets it expire, and heals `target` when they walk into it. */
+function updateHeart(state: MatchState, boss: BossState, target: FighterState): void {
+  if (boss.heartCooldown > 0) boss.heartCooldown -= 1;
+  const heart = boss.heart;
+  if (!heart) return;
+  heart.vy = Math.min(heart.vy + 0.25, 6);
+  heart.y = Math.min(FLOOR_Y, heart.y + heart.vy);
+  heart.ttl -= 1;
+  if (heart.ttl <= 0) {
+    boss.heart = null;
+    return;
+  }
+  const touching = Math.abs(target.x - heart.x) < BOSS_HEART_PICKUP_RANGE && heart.y > target.y - 80;
+  if (state.phase !== 'fighting' || target.hp <= 0 || !touching) return;
+  const amount = Math.min(BOSS_HEART_HEAL, target.maxHp - target.hp);
+  target.hp += amount;
+  boss.heart = null;
+  state.events.push({ type: 'heal', x: target.x, y: target.y - 80, amount });
 }
 
 function chooseAttack(state: MatchState, boss: BossState): BossAttack {
@@ -267,8 +297,10 @@ function contact(state: MatchState, boss: BossState, target: FighterState, def: 
 
 /** One fixed tick of the boss. */
 export function updateBoss(state: MatchState, boss: BossState, target: FighterState): void {
+  updateHeart(state, boss, target);
   if (boss.comboTimer > 0) boss.comboTimer -= 1;
   if (boss.flashTimer > 0) boss.flashTimer -= 1;
+  if (boss.hurtTimer > 0) boss.hurtTimer -= 1;
   if (boss.hitstop > 0) {
     boss.hitstop -= 1;
     return;

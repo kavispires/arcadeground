@@ -107,6 +107,7 @@ function FusionReveal({ paused }: { paused: boolean }) {
 
 /** Health bars, run meters, round pips, timer, combo and banners in the 360×270 logical space. */
 export function FightHud({ hud }: { hud: HudSnapshot }) {
+  const t = useTranslation(tdFightText).fight;
   if (hud.fusionReveal) return <FusionReveal paused={hud.paused} />;
   const boss = hud.p2.isBoss;
   return (
@@ -123,7 +124,7 @@ export function FightHud({ hud }: { hud: HudSnapshot }) {
           <Bar fighter={hud.p2} side="right" boss={boss} />
           {boss ? (
             <span className="text-[8px] font-bold tracking-widest text-pink-300 uppercase">
-              Phase {hud.p2.bossPhase} · kicks only!
+              {t.bossPhase(hud.p2.bossPhase ?? 1)}
             </span>
           ) : (
             <Pips won={hud.p2.rounds} total={hud.roundsToWin} />

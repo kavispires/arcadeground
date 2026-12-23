@@ -1,5 +1,6 @@
 import { getFighter } from '../engine/fighters';
 import type { CombatantId, FighterAppearance } from '../engine/types';
+import { BOSS_EXPRESSIONS, type BossExpression } from './bossExpression';
 import { chromaKey, hasMagentaBackground } from './chroma';
 import { type Ctx2D, drawMannequinSheet } from './mockMannequin';
 
@@ -11,6 +12,11 @@ const SHEET_URLS = import.meta.glob('../../assets/fighters/*/sheet.png', {
   import: 'default',
 }) as Record<string, string>;
 const BOSS_URLS = import.meta.glob('../../assets/boss/head.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+const BOSS_FACES_URLS = import.meta.glob('../../assets/boss/expressions.png', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -90,12 +96,47 @@ export function bossHeadUrl(): string | undefined {
   return Object.values(BOSS_URLS)[0];
 }
 
+export function bossFacesUrl(): string | undefined {
+  return Object.values(BOSS_FACES_URLS)[0];
+}
+
+/** Cuts the 2×2 expressions sheet into one keyed canvas per face. */
+export function splitBossFaces(img: HTMLImageElement): Record<BossExpression, HTMLCanvasElement> {
+  const cell = Math.floor(img.naturalWidth / 2);
+  const faces = {} as Record<BossExpression, HTMLCanvasElement>;
+  BOSS_EXPRESSIONS.forEach((expression, i) => {
+    const c = canvas(cell);
+    c.getContext('2d')?.drawImage(
+      img,
+      (i % 2) * cell,
+      Math.floor(i / 2) * cell,
+      cell,
+      cell,
+      0,
+      0,
+      cell,
+      cell,
+    );
+    faces[expression] = keyedCanvas(c, cell, cell);
+  });
+  return faces;
+}
+
 export class SpriteBank {
   private sheets = new Map<CombatantId, FighterSheets>();
   private loading = new Set<CombatantId>();
   bossHead: HTMLCanvasElement | null = null;
+  /** Per-expression faces from `assets/boss/expressions.png`; preferred over `bossHead` when present. */
+  bossFaces: Record<BossExpression, HTMLCanvasElement> | null = null;
 
   constructor() {
+    const facesUrl = bossFacesUrl();
+    if (facesUrl)
+      loadImage(facesUrl)
+        .then((img) => {
+          this.bossFaces = splitBossFaces(img);
+        })
+        .catch(() => undefined);
     const url = bossHeadUrl();
     if (url)
       loadImage(url)

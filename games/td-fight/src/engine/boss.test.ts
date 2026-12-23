@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { clampBoss, hitBoss, phaseForHp } from './boss';
-import { BOSS_MAX_X, BOSS_MAX_Y, BOSS_MIN_X, BOSS_MIN_Y, FLOOR_Y } from './constants';
+import { BOSS_HEART_TTL, BOSS_MAX_X, BOSS_MAX_Y, BOSS_MIN_X, BOSS_MIN_Y, FLOOR_Y } from './constants';
 import { getMove } from './moves';
 import { bossOf, eventsOf, fightingMatch, run } from './testUtils';
 
 describe('Yvolanda', () => {
-  it('takes full damage from kicks, 1.35x from jump kicks and 20% from punches', () => {
+  it('takes full damage from kicks, 1.35x from jump kicks and none from punches', () => {
     const state = fightingMatch('kavis', 'boss');
     const boss = bossOf(state);
     expect(hitBoss(state, boss, state.p1, getMove('hk'), 10, false)).toBe(10);
     expect(hitBoss(state, boss, state.p1, getMove('jump_kick'), 10, false)).toBe(14);
-    expect(hitBoss(state, boss, state.p1, getMove('hp'), 8, false)).toBe(2);
+    const hpBefore = boss.hp;
+    expect(hitBoss(state, boss, state.p1, getMove('hp'), 8, false)).toBe(0);
+    expect(boss.hp).toBe(hpBefore);
     expect(state.events.some((e) => e.type === 'clink')).toBe(true);
     expect(state.events.filter((e) => e.type === 'kick_hint')).toHaveLength(1);
   });
@@ -19,6 +21,42 @@ describe('Yvolanda', () => {
     const state = fightingMatch('kavis', 'boss');
     for (let i = 0; i < 6; i++) hitBoss(state, bossOf(state), state.p1, getMove('lp'), 5, false);
     expect(state.events.filter((e) => e.type === 'kick_hint')).toHaveLength(3);
+  });
+
+  it('drops a heart on a kick but not on a punch, one at a time', () => {
+    const state = fightingMatch('kavis', 'boss');
+    const boss = bossOf(state);
+    hitBoss(state, boss, state.p1, getMove('hp'), 8, false);
+    expect(boss.heart).toBeNull();
+    hitBoss(state, boss, state.p1, getMove('hk'), 10, false);
+    const first = boss.heart;
+    expect(first).not.toBeNull();
+    hitBoss(state, boss, state.p1, getMove('hk'), 10, false);
+    expect(boss.heart).toBe(first);
+  });
+
+  it('heals the player who walks into the heart, never past max HP', () => {
+    const state = fightingMatch('kavis', 'boss');
+    const boss = bossOf(state);
+    state.p1.x = 200;
+    state.p1.hp = state.p1.maxHp - 5;
+    boss.heart = { x: 500, y: FLOOR_Y, vy: 0, ttl: BOSS_HEART_TTL };
+    run(state, 1);
+    expect(boss.heart).not.toBeNull();
+    expect(state.p1.hp).toBe(state.p1.maxHp - 5);
+    boss.heart = { x: state.p1.x, y: FLOOR_Y, vy: 0, ttl: BOSS_HEART_TTL };
+    run(state, 1);
+    expect(boss.heart).toBeNull();
+    expect(state.p1.hp).toBe(state.p1.maxHp);
+  });
+
+  it('lets an unclaimed heart vanish', () => {
+    const state = fightingMatch('kavis', 'boss');
+    const boss = bossOf(state);
+    state.p1.x = 200;
+    boss.heart = { x: 600, y: FLOOR_Y, vy: 0, ttl: 3 };
+    run(state, 3);
+    expect(boss.heart).toBeNull();
   });
 
   it('changes phase at 65% and 32%', () => {
