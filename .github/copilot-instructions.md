@@ -7,7 +7,7 @@ TD Fliperama is a hub of solo arcade remakes starring the owner's real friends, 
 - Keep TD Fliperama a single Vite multi-page app. Each game owns its HTML entry, UI, rules, state, and assets under `games/<id>/`; the hub lives in `src/`. Games never import from each other.
 - **Shared code:** When a second page needs the same behavior, move the reusable part into `shared/` and import it via `@shared/`. Shared modules stay independent of the hub and games.
 - **Game entry changes:** Follow [Adding a game](../README.md#adding-a-game) when adding or renaming a game. Keep its folder, hub entry, and Vitest project in sync. Distinguish the remake's title from its source game's attribution in `src/games.ts`.
-- **Links and assets:** Use `import.meta.env.BASE_URL` for runtime links and public asset URLs so they work on GitHub Pages under `/tdfliperama/`. Use `gameUrl` from `src/games.ts` for hub links to games.
+- **Links and assets:** Use `import.meta.env.BASE_URL` for runtime links and public asset URLs so they work on GitHub Pages under `/td-fliperama/`. Use `gameUrl` from `src/games.ts` for hub links to games.
 - **Dependencies:** Add rendering, physics, or audio libraries to the root `package.json` when a game needs them, and keep them out of games that don't use them.
 
 ## Game architecture

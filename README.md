@@ -22,7 +22,7 @@ yarn dev                     # hub at http://localhost:5173/, games at /games/<i
 yarn build                   # typecheck + build every page into dist/
 yarn test                    # all vitest projects (one per game + hub)
 yarn check                   # Biome lint + format check
-yarn deploy                  # build with the /tdfliperama/ base and publish to GitHub Pages
+yarn deploy                  # build with the /td-fliperama/ base and publish to GitHub Pages
 yarn balance:hotline-pizza   # headless balance bot (REACTION=1.0 SEEDS=6 MODE=speed)
 yarn templates:td-fight      # regenerate TD Fight's humanoid_template_4x4.png sprite template
 yarn templates:bia-pop       # regenerate Bia's sprite-sheet template (and the poster placeholder if missing)
