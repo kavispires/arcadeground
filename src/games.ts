@@ -9,9 +9,11 @@ export interface GameEntry {
   accent: string;
   /** Square key art under `public/`, relative to the site base. */
   poster?: string;
+  /** Kept off the hub's selection page; the game still builds and plays at its own URL. */
+  hidden?: boolean;
 }
 
-/** Every folder in `games/` should have an entry here so it shows up on the hub. */
+/** Every folder in `games/` needs an entry here; it shows up on the hub unless `hidden`. */
 export const games: GameEntry[] = [
   {
     id: 'td-fight',
@@ -56,12 +58,10 @@ export const games: GameEntry[] = [
       pt: ['Arcade', 'Gerenciamento de tempo', 'Três modos'],
     },
     accent: '#e8553d',
+    hidden: true,
   },
 ];
 
 export function gameUrl(id: string, base: string = import.meta.env.BASE_URL): string {
   return `${base}games/${id}/`;
 }
-
-/** The sibling collection of tabletop remakes. */
-export const REPLAYGROUND_URL = 'https://www.kavispires.com/replayground/';

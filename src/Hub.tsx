@@ -1,7 +1,7 @@
 import { type Language, useLanguage } from '@shared/i18n';
 import { LanguagePicker } from '@shared/LanguagePicker';
 import { ArrowRight, Gamepad2 } from 'lucide-react';
-import { type GameEntry, games, gameUrl, REPLAYGROUND_URL } from './games';
+import { type GameEntry, games, gameUrl } from './games';
 import { hubText } from './i18n';
 
 function GameCard({ game, language }: { game: GameEntry; language: Language }) {
@@ -60,18 +60,13 @@ export function Hub() {
         <p className="max-w-2xl text-lg text-white/70">{t.intro}</p>
       </header>
       <section aria-label={t.games} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {games.map((game) => (
-          <GameCard key={game.id} game={game} language={language} />
-        ))}
+        {games
+          .filter((game) => !game.hidden)
+          .map((game) => (
+            <GameCard key={game.id} game={game} language={language} />
+          ))}
       </section>
       <footer className="mt-auto flex flex-col gap-2 text-sm text-white/40">
-        <p>
-          {t.tabletopPrompt}{' '}
-          <a href={REPLAYGROUND_URL} className="text-white/70 underline hover:text-white">
-            {t.tabletopLink}
-          </a>
-          .
-        </p>
         <p>{t.disclaimer}</p>
       </footer>
     </main>

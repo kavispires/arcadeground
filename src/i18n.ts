@@ -7,8 +7,6 @@ const en = {
   inspiredBy: (title: string) => `Inspired by ${title}`,
   tags: 'Tags',
   play: 'Play',
-  tabletopPrompt: 'Looking for card and tabletop games?',
-  tabletopLink: 'Visit Replayground',
   disclaimer:
     'Fan-made recreations for personal play. All original games belong to their designers and publishers.',
 };
@@ -22,8 +20,6 @@ export const hubText: Localized<typeof en> = {
     inspiredBy: (title) => `Inspirado em ${title}`,
     tags: 'Etiquetas',
     play: 'Jogar',
-    tabletopPrompt: 'Procurando jogos de cartas e de tabuleiro?',
-    tabletopLink: 'Visite o Replayground',
     disclaimer:
       'Recriações feitas por fã para jogar em casa. Todos os jogos originais pertencem aos seus criadores e editoras.',
   },

@@ -54,7 +54,7 @@ describe('Hub', () => {
     expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('TD Fight');
   });
 
-  it('lists every game folder with a link to its page', () => {
+  it('registers every game folder and links each visible one', () => {
     const folders = readdirSync(resolve(import.meta.dirname, '../games'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
@@ -63,10 +63,15 @@ describe('Hub', () => {
 
     render(<Hub />);
     for (const game of games) {
-      expect(screen.getByRole('link', { name: new RegExp(game.title) })).toHaveAttribute(
-        'href',
-        `/games/${game.id}/`,
-      );
+      const link = screen.queryByRole('link', { name: new RegExp(game.title) });
+      if (game.hidden) expect(link).toBeNull();
+      else expect(link).toHaveAttribute('href', `/games/${game.id}/`);
     }
+  });
+
+  it('keeps Hotline Pizza off the selection page', () => {
+    render(<Hub />);
+    expect(screen.queryByText('Hotline Pizza')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
   });
 });
