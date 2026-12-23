@@ -76,6 +76,13 @@ const DUMMY_MODES: [DummyMode, string][] = [
 
 export function App() {
   const save = useSaveStore();
+  const { hostname, search } = window.location;
+  const adminTools =
+    ['localhost', '127.0.0.1', '[::1]'].includes(hostname) ||
+    new URLSearchParams(search).get('admin') === 'true';
+  const unlockAllPartyMode = adminTools && save.unlockAllPartyMode;
+  const available = availableFighters({ unlockedIds: save.unlockedIds, unlockAllPartyMode });
+  const sideModesUnlocked = available.length > 1;
   const [screen, setScreen] = useState<Screen>({ kind: 'title' });
   const [run, setRun] = useState<ArcadeRun | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -128,15 +135,16 @@ export function App() {
 
   useEffect(() => {
     sound.muted = save.muted;
+    sound.setEffectsVolume(save.muted ? 0 : save.effectsVolume / 100);
     const update = () => {
       const volume =
         save.muted || document.hidden ? 0 : stageTrack ? (paused || fusionReveal ? 0.24 : 0.72) : 0.48;
-      sound.setMusic(stageTrack ?? 'menu', volume);
+      sound.setMusic(stageTrack ?? 'menu', volume * (save.musicVolume / 100));
     };
     update();
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
-  }, [sound, save.muted, stageTrack, paused, fusionReveal]);
+  }, [sound, save.muted, save.effectsVolume, save.musicVolume, stageTrack, paused, fusionReveal]);
 
   const controller = useMemo(
     () =>
@@ -299,7 +307,7 @@ export function App() {
     );
   }
 
-  if (screen.kind === 'inspector') {
+  if (screen.kind === 'inspector' && adminTools) {
     return (
       <>
         <SpriteInspector onClose={() => setScreen({ kind: 'title' })} />
@@ -313,8 +321,8 @@ export function App() {
       <>
         <CharacterSelect
           mode={screen.mode}
-          available={availableFighters(save)}
-          specialOpponentsAvailable={save.bossDefeated || save.unlockAllPartyMode}
+          available={available}
+          specialOpponentsAvailable={save.bossDefeated || unlockAllPartyMode}
           initialFighter={save.playerId}
           onStart={(result) => onSelect(screen.mode, result)}
           onBack={() => setScreen({ kind: 'title' })}
@@ -331,7 +339,7 @@ export function App() {
           player={run.player}
           ladder={run.ladder}
           index={run.index}
-          available={availableFighters(save)}
+          available={available}
           onChangePlayer={(id) => {
             sound.ui('move');
             setRun({ ...run, player: id });
@@ -383,6 +391,8 @@ export function App() {
               onQuit={arcade ? () => setScreen({ kind: 'ladder' }) : toTitle}
               muted={save.muted}
               onToggleMute={save.toggleMute}
+              levels={save}
+              onVolume={save.setVolume}
             />
           )}
           {ended && outcome.kind === 'unlock' && (
@@ -504,17 +514,18 @@ export function App() {
   return (
     <>
       <TitleScreen
-        save={save}
+        save={{ ...save, unlockAllPartyMode }}
         onArcade={() => setScreen({ kind: 'select', mode: 'arcade' })}
-        onQuickMatch={() => setScreen({ kind: 'select', mode: 'versus_ai' })}
-        onPractice={() => setScreen({ kind: 'select', mode: 'practice' })}
-        onInspector={() => setScreen({ kind: 'inspector' })}
+        onQuickMatch={sideModesUnlocked ? () => setScreen({ kind: 'select', mode: 'versus_ai' }) : undefined}
+        onPractice={sideModesUnlocked ? () => setScreen({ kind: 'select', mode: 'practice' }) : undefined}
+        onInspector={adminTools ? () => setScreen({ kind: 'inspector' }) : undefined}
         onHowTo={() => setShowHowTo(true)}
         onToggleMute={() => {
           sound.unlock();
           save.toggleMute();
         }}
-        onPartyMode={save.setPartyMode}
+        onVolume={save.setVolume}
+        onPartyMode={adminTools ? save.setPartyMode : undefined}
         onReset={() => {
           save.resetSave();
           toTitle();

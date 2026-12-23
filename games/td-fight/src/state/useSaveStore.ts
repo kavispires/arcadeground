@@ -12,6 +12,14 @@ export interface SaveData {
   arcadeClears: number;
   unlockAllPartyMode: boolean;
   muted: boolean;
+  musicVolume: number;
+  effectsVolume: number;
+}
+
+export type VolumeChannel = 'musicVolume' | 'effectsVolume';
+
+function volumePercent(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 100;
 }
 
 interface SaveStore extends SaveData {
@@ -21,6 +29,7 @@ interface SaveStore extends SaveData {
   defeatBoss: () => void;
   setPartyMode: (on: boolean) => void;
   toggleMute: () => void;
+  setVolume: (channel: VolumeChannel, value: number) => void;
   resetSave: () => void;
 }
 
@@ -31,6 +40,8 @@ export const initialSave: SaveData = {
   arcadeClears: 0,
   unlockAllPartyMode: false,
   muted: false,
+  musicVolume: 100,
+  effectsVolume: 100,
 };
 
 /** Fighters selectable right now (everyone in Unlock All mode). */
@@ -52,19 +63,34 @@ export const useSaveStore = create<SaveStore>()(
       defeatBoss: () => set((state) => ({ bossDefeated: true, arcadeClears: state.arcadeClears + 1 })),
       setPartyMode: (on) => set({ unlockAllPartyMode: on }),
       toggleMute: () => set((state) => ({ muted: !state.muted })),
-      resetSave: () => set({ ...initialSave, muted: get().muted }),
+      setVolume: (channel, value) => set({ [channel]: volumePercent(value) }),
+      resetSave: () => {
+        const { muted, musicVolume, effectsVolume } = get();
+        set({ ...initialSave, muted, musicVolume, effectsVolume });
+      },
     }),
     {
       name: STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ playerId, unlockedIds, bossDefeated, arcadeClears, unlockAllPartyMode, muted }) => ({
+      partialize: ({
         playerId,
         unlockedIds,
         bossDefeated,
         arcadeClears,
         unlockAllPartyMode,
         muted,
+        musicVolume,
+        effectsVolume,
+      }) => ({
+        playerId,
+        unlockedIds,
+        bossDefeated,
+        arcadeClears,
+        unlockAllPartyMode,
+        muted,
+        musicVolume,
+        effectsVolume,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<SaveData>;
@@ -73,6 +99,8 @@ export const useSaveStore = create<SaveStore>()(
           ...saved,
           playerId: isFighterId(saved.playerId) ? saved.playerId : null,
           unlockedIds: Array.isArray(saved.unlockedIds) ? saved.unlockedIds.filter(isFighterId) : [],
+          musicVolume: volumePercent(saved.musicVolume),
+          effectsVolume: volumePercent(saved.effectsVolume),
         };
       },
     },

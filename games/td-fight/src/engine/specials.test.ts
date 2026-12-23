@@ -36,19 +36,20 @@ function command(fighter: FighterId, moveId: string, facing: Facing = 1) {
 }
 
 describe('fighter roster', () => {
-  it('gives each special a distinct arrow sequence and each fighter a reachable signature combo', () => {
+  it('gives every fighter three two-tap specials, one three-tap special, and a reachable signature combo', () => {
     expect(FIGHTER_IDS).toHaveLength(8);
     const allMoves = new Set<string>();
-    const allMotions = new Set<string>();
     for (const id of FIGHTER_IDS) {
       const def = FIGHTERS[id];
+      expect(def.specials.map(({ motion }) => motion.length).sort()).toEqual([2, 2, 2, 3]);
+      expect(def.specials.map(({ button }) => button).sort()).toEqual(['hk', 'hp', 'lk', 'lp']);
+      expect(new Set(def.specials.map(({ motion }) => motion.join(''))).size).toBe(4);
       for (const special of def.specials) {
         const move = getMove(special.moveId);
         expect(isSpecialKind(move.kind)).toBe(true);
         // Kick-button specials are kicks, so they hurt the final boss at full strength.
         expect(move.kind).toBe(special.button.endsWith('k') ? 'special_kick' : 'special_punch');
         allMoves.add(special.moveId);
-        allMotions.add(special.motion.join(''));
       }
       const chained = def.signatureCombo.inputs.reduce(
         (sum, b, i) =>
@@ -58,7 +59,6 @@ describe('fighter roster', () => {
       expect(chained).toBeLessThanOrEqual(def.signatureCombo.totalDamage);
     }
     expect(allMoves.size).toBe(32);
-    expect(allMotions.size).toBe(32);
     expect(UNIVERSAL_COMBO.totalDamage).toBe(22);
   });
 

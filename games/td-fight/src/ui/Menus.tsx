@@ -7,7 +7,7 @@ import { getMove } from '../engine/moves';
 import type { LadderMatch } from '../engine/progression';
 import { stageName } from '../engine/progression';
 import type { Button, FighterId, Motion, MotionDir } from '../engine/types';
-import type { SaveData } from '../state/useSaveStore';
+import type { SaveData, VolumeChannel } from '../state/useSaveStore';
 import { Portrait } from './Portrait';
 
 export function MenuButton({
@@ -17,27 +17,33 @@ export function MenuButton({
   className,
   autoFocus,
   back,
+  disabled,
+  describedBy,
 }: {
   children: ReactNode;
-  onClick: () => void;
+  onClick?: () => void;
   primary?: boolean;
   className?: string;
   autoFocus?: boolean;
   back?: boolean;
+  disabled?: boolean;
+  describedBy?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
+      aria-describedby={describedBy}
       // biome-ignore lint/a11y/noAutofocus: keyboard players start on the main action
       autoFocus={autoFocus}
       data-pad-default={primary ? '' : undefined}
       data-pad-back={back ? '' : undefined}
       className={clsx(
-        'font-display rounded-xl border px-5 py-2.5 text-lg font-black tracking-wide uppercase transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300',
+        'font-display rounded-xl border px-5 py-2.5 text-lg font-black tracking-wide uppercase transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 disabled:cursor-not-allowed disabled:opacity-50',
         primary
           ? 'border-yellow-200 bg-yellow-400 text-ink shadow-[0_4px_0_#a16207] hover:bg-yellow-300 active:translate-y-0.5 active:shadow-[0_2px_0_#a16207]'
-          : 'border-white/20 bg-white/10 text-white hover:bg-white/20',
+          : 'border-white/20 bg-white/10 text-white enabled:hover:bg-white/20',
         className,
       )}
     >
@@ -101,15 +107,49 @@ export function NameSelect({ onPick }: { onPick: (id: FighterId) => void }) {
   );
 }
 
+type VolumeLevels = Pick<SaveData, VolumeChannel>;
+type SetVolume = (channel: VolumeChannel, value: number) => void;
+
+function VolumeControls({ levels, onVolume }: { levels: VolumeLevels; onVolume: SetVolume }) {
+  const channels = [
+    ['musicVolume', 'Music'],
+    ['effectsVolume', 'Effects'],
+  ] as const;
+  return (
+    <div className="grid w-full max-w-sm gap-2 text-sm text-white/80">
+      {channels.map(([channel, label]) => (
+        <label key={channel} className="flex items-center gap-2">
+          <span className="w-12 text-left">{label}</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={levels[channel]}
+            aria-label={`${label} volume`}
+            aria-valuetext={`${levels[channel]}%`}
+            onChange={(event) => onVolume(channel, event.currentTarget.valueAsNumber)}
+            className="min-w-0 flex-1 accent-yellow-400"
+          />
+          <span className="w-10 text-right tabular-nums" aria-hidden="true">
+            {levels[channel]}%
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 interface TitleProps {
   save: SaveData;
   onArcade: () => void;
-  onQuickMatch: () => void;
-  onPractice: () => void;
-  onInspector: () => void;
+  onQuickMatch?: () => void;
+  onPractice?: () => void;
+  onInspector?: () => void;
   onHowTo: () => void;
   onToggleMute: () => void;
-  onPartyMode: (on: boolean) => void;
+  onVolume: SetVolume;
+  onPartyMode?: (on: boolean) => void;
   onReset: () => void;
 }
 
@@ -117,6 +157,7 @@ export function TitleScreen(props: TitleProps) {
   const { save } = props;
   const [confirmReset, setConfirmReset] = useState(false);
   const player = save.playerId ? FIGHTERS[save.playerId] : null;
+  const lockedModesHint = !props.onQuickMatch || !props.onPractice ? 'locked-modes-hint' : undefined;
   return (
     <Screen className="justify-center">
       <Logo />
@@ -144,29 +185,45 @@ export function TitleScreen(props: TitleProps) {
             <Trophy className="size-5" aria-hidden="true" /> Arcade
           </span>
         </MenuButton>
-        <MenuButton onClick={props.onQuickMatch}>
+        <MenuButton
+          onClick={props.onQuickMatch}
+          disabled={!props.onQuickMatch}
+          describedBy={!props.onQuickMatch ? lockedModesHint : undefined}
+        >
           <span className="inline-flex items-center gap-2">
             <Swords className="size-5" aria-hidden="true" /> Quick Match vs CPU
           </span>
         </MenuButton>
-        <MenuButton onClick={props.onPractice}>
+        <MenuButton
+          onClick={props.onPractice}
+          disabled={!props.onPractice}
+          describedBy={!props.onPractice ? lockedModesHint : undefined}
+        >
           <span className="inline-flex items-center gap-2">
             <Gamepad2 className="size-5" aria-hidden="true" /> Practice
           </span>
         </MenuButton>
-        <div className="grid grid-cols-2 gap-3">
+        {lockedModesHint && (
+          <p id={lockedModesHint} className="text-center text-sm text-white/70">
+            Recruit one more fighter in Arcade to unlock Quick Match and Practice.
+          </p>
+        )}
+        <div className={clsx('grid gap-3', props.onInspector && 'grid-cols-2')}>
           <MenuButton onClick={props.onHowTo} className="text-sm">
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> How to play
             </span>
           </MenuButton>
-          <MenuButton onClick={props.onInspector} className="text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <ScanEye className="size-4" aria-hidden="true" /> Sprites
-            </span>
-          </MenuButton>
+          {props.onInspector && (
+            <MenuButton onClick={props.onInspector} className="text-sm">
+              <span className="inline-flex items-center gap-1.5">
+                <ScanEye className="size-4" aria-hidden="true" /> Sprites
+              </span>
+            </MenuButton>
+          )}
         </div>
       </div>
+      <VolumeControls levels={save} onVolume={props.onVolume} />
       <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-sm text-white/70">
         <button
           type="button"
@@ -180,15 +237,17 @@ export function TitleScreen(props: TitleProps) {
           )}
           {save.muted ? 'Sound off' : 'Sound on'} (M)
         </button>
-        <label className="inline-flex cursor-pointer items-center gap-2">
-          <input
-            type="checkbox"
-            checked={save.unlockAllPartyMode}
-            onChange={(event) => props.onPartyMode(event.target.checked)}
-            className="accent-yellow-400"
-          />
-          Unlock all fighters
-        </label>
+        {props.onPartyMode && (
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={save.unlockAllPartyMode}
+              onChange={(event) => props.onPartyMode?.(event.target.checked)}
+              className="accent-yellow-400"
+            />
+            Unlock all fighters
+          </label>
+        )}
         {confirmReset ? (
           <span className="inline-flex items-center gap-2">
             Erase progress?
@@ -349,24 +408,45 @@ const ATTACK_LABELS: Record<Button, [key: string, xbox: string]> = {
   hk: ['K', 'B'],
 };
 
-/** Action, keyboard keys, Xbox buttons. */
-export const CONTROL_ROWS: [string, string, string][] = [
-  ['Move · jump · crouch', 'WASD / Arrows', 'D-pad / Left stick'],
-  [
-    'Low · High punch',
-    `${ATTACK_LABELS.lp[0]} · ${ATTACK_LABELS.hp[0]}`,
-    `${ATTACK_LABELS.lp[1]} · ${ATTACK_LABELS.hp[1]}`,
-  ],
-  [
-    'Low · High kick',
-    `${ATTACK_LABELS.lk[0]} · ${ATTACK_LABELS.hk[0]}`,
-    `${ATTACK_LABELS.lk[1]} · ${ATTACK_LABELS.hk[1]}`,
-  ],
-  ['Block (hold)', 'O / Space', 'RB'],
-  ['Run (hold + forward)', 'L / Shift', 'LB'],
-  ['Pause', 'Enter / Esc', 'Menu'],
-  ['Mute', 'M', ''],
+const CONTROL_ROWS: [string, readonly string[], readonly string[], string?][] = [
+  ['Low punch', [ATTACK_LABELS.lp[0]], [ATTACK_LABELS.lp[1]]],
+  ['High punch', [ATTACK_LABELS.hp[0]], [ATTACK_LABELS.hp[1]]],
+  ['Low kick', [ATTACK_LABELS.lk[0]], [ATTACK_LABELS.lk[1]]],
+  ['High kick', [ATTACK_LABELS.hk[0]], [ATTACK_LABELS.hk[1]]],
+  ['Block (hold)', ['O', 'Space'], ['RB'], '/'],
+  ['Run (hold + forward)', ['L', 'Shift'], ['LB'], '/'],
+  ['Pause', ['Enter', 'Esc'], ['Menu'], '/'],
+  ['Mute', ['M'], []],
 ];
+
+function Keycap({ children }: { children: string }) {
+  return (
+    <kbd className="inline-flex min-h-5 min-w-5 items-center justify-center rounded border border-b-2 border-white/30 bg-white/10 px-1 font-mono text-[11px] leading-none text-white">
+      {children}
+    </kbd>
+  );
+}
+
+function XboxButton({ children }: { children: string }) {
+  return (
+    <span className="inline-flex size-7 items-center justify-center rounded-full border border-cyan-300/50 bg-cyan-300/10 text-[10px] leading-none font-bold text-cyan-100">
+      {children}
+    </span>
+  );
+}
+
+function Keys({ keys, separator }: { keys: readonly string[]; separator?: string }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {keys.map((key, index) => (
+        <span key={key} className="inline-flex items-center gap-1">
+          {index > 0 && separator && <span className="text-white/50">{separator}</span>}
+          <Keycap>{key}</Keycap>
+        </span>
+      ))}
+    </span>
+  );
+}
 
 const DIRECTION_ARROWS: Record<MotionDir, string> = { B: '←', F: '→', D: '↓' };
 
@@ -374,23 +454,38 @@ function specialCommand(motion: Motion, button: Button): string {
   return `${motion.map((dir) => DIRECTION_ARROWS[dir]).join(' ')} + ${button.toUpperCase()}`;
 }
 
-/** Keyboard and gamepad controls, for the pause menu. */
+/** Shared keyboard and Xbox bindings for Help and Pause. */
 export function ControlsCard() {
   return (
     <table className="w-full text-left text-xs">
       <thead>
         <tr className="text-white/50">
           <th className="pb-1 font-normal">Action</th>
-          <th className="pb-1 font-normal">Keys</th>
+          <th className="pb-1 font-normal">Keyboard</th>
           <th className="pb-1 font-normal">Xbox</th>
         </tr>
       </thead>
       <tbody>
-        {CONTROL_ROWS.map(([action, keys, pad]) => (
+        <tr className="border-t border-white/10">
+          <td className="py-1 pr-2 text-white/70">Move · jump · crouch</td>
+          <td className="py-1 pr-2">
+            <div className="flex flex-wrap items-center gap-1">
+              <Keys keys={['W', 'A', 'S', 'D']} />
+              <span className="text-white/50">/</span>
+              <Keys keys={['↑', '←', '↓', '→']} />
+            </div>
+          </td>
+          <td className="py-1">D-pad / Left stick</td>
+        </tr>
+        {CONTROL_ROWS.map(([action, keys, pad, separator]) => (
           <tr key={action} className="border-t border-white/10">
             <td className="py-1 pr-2 text-white/70">{action}</td>
-            <td className="py-1 pr-2 font-mono">{keys}</td>
-            <td className="py-1 font-mono">{pad}</td>
+            <td className="py-1 pr-2">
+              <Keys keys={keys} separator={separator} />
+            </td>
+            <td className="py-1">
+              {pad.length ? pad.map((button) => <XboxButton key={button}>{button}</XboxButton>) : '—'}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -434,12 +529,14 @@ export function MovesCard({ fighterId }: { fighterId: FighterId }) {
         <p className="text-white/50">
           Tap the arrows in order, then press the attack button. → is toward your opponent; ← is away.
         </p>
-        <p className="text-white/50">
-          Keyboard / Xbox:{' '}
-          {Object.entries(ATTACK_LABELS)
-            .map(([button, [key, xbox]]) => `${button.toUpperCase()} ${key}/${xbox}`)
-            .join(' · ')}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/70">
+          <span>Keyboard / Xbox:</span>
+          {Object.entries(ATTACK_LABELS).map(([button, [key, xbox]]) => (
+            <span key={button} className="inline-flex items-center gap-1">
+              {button.toUpperCase()} <Keycap>{key}</Keycap> <XboxButton>{xbox}</XboxButton>
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -474,6 +571,8 @@ export function PauseMenu({
   onQuit,
   muted,
   onToggleMute,
+  levels,
+  onVolume,
 }: {
   fighterId: FighterId;
   onResume: () => void;
@@ -481,6 +580,8 @@ export function PauseMenu({
   onQuit: () => void;
   muted: boolean;
   onToggleMute: () => void;
+  levels: VolumeLevels;
+  onVolume: SetVolume;
 }) {
   const [activeTab, setActiveTab] = useState<'controls' | 'moves'>('controls');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -551,6 +652,7 @@ export function PauseMenu({
       >
         {activeTab === 'controls' ? <ControlsCard /> : <MovesCard fighterId={fighterId} />}
       </section>
+      <VolumeControls levels={levels} onVolume={onVolume} />
       <button type="button" onClick={onToggleMute} className="text-sm text-white/70 hover:text-white">
         {muted ? 'Sound off' : 'Sound on'} (M)
       </button>
@@ -635,29 +737,23 @@ export function ArcadeVictory({ player, onDone }: { player: FighterId; onDone: (
 }
 
 export function HowToPlay({ onClose }: { onClose: () => void }) {
-  const rows = CONTROL_ROWS.map(([action, keys, pad]) => [action, pad ? `${keys} · ${pad}` : keys]);
   return (
     <div
       data-pad-modal
       className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4"
       role="dialog"
+      aria-labelledby="how-to-play-title"
       aria-modal="true"
     >
       <div className="max-h-full w-full max-w-xl overflow-auto rounded-2xl border border-white/10 bg-ink-soft p-6 text-white">
-        <h2 className="font-display mb-3 text-3xl font-black text-yellow-300">How to play</h2>
+        <h2 id="how-to-play-title" className="font-display mb-3 text-3xl font-black text-yellow-300">
+          How to play
+        </h2>
         <p className="mb-3 text-sm text-white/70">
-          Menus: D-pad or left stick to move, A to select, B to go back.
+          Menus: D-pad or left stick to move, <XboxButton>A</XboxButton> to select, <XboxButton>B</XboxButton>{' '}
+          to go back.
         </p>
-        <table className="w-full text-sm">
-          <tbody>
-            {rows.map(([action, keys]) => (
-              <tr key={action} className="border-b border-white/10">
-                <td className="py-1.5 pr-3 text-white/70">{action}</td>
-                <td className="py-1.5 font-mono">{keys}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ControlsCard />
         <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-white/80">
           <li>
             Each fighter has their own specials. Tap the two or three arrows in order, then press the attack

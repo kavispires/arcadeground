@@ -13,6 +13,8 @@ const THROTTLE_MS = 50;
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private effects: GainNode | null = null;
+  private effectsVolume = 1;
   private noise: AudioBuffer | null = null;
   private lastPlayed = new Map<string, number>();
   private music = new MusicPlayer();
@@ -20,6 +22,13 @@ export class SoundEngine {
   private musicVolume = 0;
   private uiQuietUntil = 0;
   muted = false;
+
+  setEffectsVolume(volume: number): void {
+    this.effectsVolume = volume;
+    if (this.ctx && this.effects) {
+      this.effects.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.035);
+    }
+  }
 
   setMusic(track: TrackId, volume: number): void {
     this.track = track;
@@ -45,6 +54,9 @@ export class SoundEngine {
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.32;
     this.master.connect(this.ctx.destination);
+    this.effects = this.ctx.createGain();
+    this.effects.gain.value = this.effectsVolume;
+    this.effects.connect(this.master);
     const length = Math.floor(this.ctx.sampleRate * 0.6);
     this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
     const data = this.noise.getChannelData(0);
@@ -61,7 +73,7 @@ export class SoundEngine {
     volume = 0.25,
     delay = 0,
   ) {
-    if (!this.ctx || !this.master || this.muted) return;
+    if (!this.ctx || !this.effects || this.muted || this.effectsVolume === 0) return;
     const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -70,7 +82,7 @@ export class SoundEngine {
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    osc.connect(gain).connect(this.master);
+    osc.connect(gain).connect(this.effects);
     osc.start(t);
     osc.stop(t + duration + 0.02);
   }
@@ -83,7 +95,7 @@ export class SoundEngine {
     delay = 0,
     type: BiquadFilterType = 'bandpass',
   ) {
-    if (!this.ctx || !this.master || !this.noise || this.muted) return;
+    if (!this.ctx || !this.effects || !this.noise || this.muted || this.effectsVolume === 0) return;
     const t = this.ctx.currentTime + delay;
     const source = this.ctx.createBufferSource();
     source.buffer = this.noise;
@@ -94,7 +106,7 @@ export class SoundEngine {
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    source.connect(filter).connect(gain).connect(this.master);
+    source.connect(filter).connect(gain).connect(this.effects);
     source.start(t);
     source.stop(t + duration + 0.02);
   }
