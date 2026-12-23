@@ -11,8 +11,8 @@ const gameIds = readdirSync(resolve(root, 'games'), { withFileTypes: true })
   .map((entry) => entry.name);
 
 export default defineConfig({
-  // GitHub Pages serves the site from https://www.kavispires.com/td-fliperama/.
-  base: process.env.GITHUB_PAGES ? '/td-fliperama/' : '/',
+  // GitHub Pages serves the site from its own domain, https://fliperama.kavispires.com/ (see public/CNAME).
+  base: '/',
   plugins: [
     react(),
     tailwindcss(),
