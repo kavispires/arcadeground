@@ -12,15 +12,21 @@
     <meta name="theme-color" content="#0d0a1a" />
     <meta name="description" content="TD Fight, a 2.5D SNES-style fighting game starring a crew of friends." />
     <title>TD Fight · TD Fliperama</title>
-    <script type="module" crossorigin src="/assets/td-fight-BLwRgLbR.js"></script>
+    <script type="module" crossorigin src="/assets/td-fight-ChN5L-_e.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/jsx-runtime-BEv0-6Ye.js">
     <link rel="modulepreload" crossorigin href="/assets/useGamepadMenu-D2adK2jJ.js">
-    <link rel="modulepreload" crossorigin href="/assets/middleware-CE6jus2G.js">
-    <link rel="modulepreload" crossorigin href="/assets/CalloutBurst-d8wd96AF.js">
+    <link rel="modulepreload" crossorigin href="/assets/middleware-6VTv9ulA.js">
+    <link rel="modulepreload" crossorigin href="/assets/CalloutBurst-7b5nMhJ9.js">
     <link rel="modulepreload" crossorigin href="/assets/gamepad-2-CSy_39ec.js">
-    <link rel="stylesheet" crossorigin href="/assets/td-fight-DtugU2XD.css">
+    <link rel="stylesheet" crossorigin href="/assets/td-fight-H2NPozJn.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js" defer></script></head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the bundle runs; GamePreloader then takes over with a progress bar. -->
+      <main style="display:flex;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0d0a1a;color:#fff;font-family:'Avenir Next Condensed','Avenir Next','Arial Narrow',system-ui,sans-serif">
+        <p style="margin:0;font-size:30px;font-weight:900;font-style:italic;letter-spacing:.025em">TD Fight</p>
+        <div style="width:224px;height:10px;box-sizing:border-box;border:1px solid rgb(255 255 255/.2);border-radius:9999px;background:rgb(0 0 0/.6)"></div>
+      </main>
+    </div>
   </body>
 </html>
