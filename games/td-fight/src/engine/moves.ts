@@ -623,9 +623,9 @@ export const SPECIAL_MOVES = {
     },
     vfxColor: '#fb923c',
   }),
-  drica_hex_circle: move({
-    id: 'drica_hex_circle',
-    name: 'Hex Circle',
+  drica_gossip_circle: move({
+    id: 'drica_gossip_circle',
+    name: 'Gossip Circle',
     kind: 'special_kick',
     height: 'mid',
     frames: [9, 5, 18],

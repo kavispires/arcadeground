@@ -146,7 +146,7 @@ export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
     },
     specials: [
       { moveId: 'drica_pumpkin_hex', motion: ['F', 'B'], button: 'lp' },
-      { moveId: 'drica_hex_circle', motion: ['B', 'F'], button: 'lk' },
+      { moveId: 'drica_gossip_circle', motion: ['B', 'F'], button: 'lk' },
       { moveId: 'drica_witch_ward', motion: ['B', 'D'], button: 'hp' },
       { moveId: 'drica_broom_getaway', motion: ['D', 'B', 'B'], button: 'hk' },
     ],
