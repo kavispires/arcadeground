@@ -78,7 +78,7 @@ describe('PauseMenu', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Moves' }));
 
-    expect(screen.getByText('Mug Toss')).toBeTruthy();
+    expect(screen.getByText('Flaviane Mug!')).toBeTruthy();
     expect(screen.getByText('← → + LP')).toBeTruthy();
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('pause-tab-moves');
   });

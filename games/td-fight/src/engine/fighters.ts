@@ -43,8 +43,8 @@ export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
       expression: 'neutral',
     },
     specials: [
-      { moveId: 'flaviane_mug_toss', motion: ['B', 'F'], button: 'lp' },
-      { moveId: 'flaviane_coffee_rush', motion: ['B', 'B'], button: 'lk' },
+      { moveId: 'flaviane_mug', motion: ['B', 'F'], button: 'lp' },
+      { moveId: 'flaviane_sexy_rush', motion: ['B', 'B'], button: 'lk' },
       { moveId: 'flaviane_blown_kiss', motion: ['B', 'D'], button: 'hp' },
       { moveId: 'flaviane_sexy_sip', motion: ['D', 'D', 'B'], button: 'hk' },
     ],

@@ -133,14 +133,14 @@ describe('specials', () => {
     }
   });
 
-  it("keeps Mug Toss on back-forward without firing Marcelo's Dice Cannon on the same input", () => {
-    const mugToss = motionSteps(['B', 'F'], 'lp');
+  it("keeps Flaviane Mug! on back-forward without firing Marcelo's Dice Cannon on the same input", () => {
+    const flavianeMug = motionSteps(['B', 'F'], 'lp');
     const flaviane = fightingMatch('flaviane', 'kavis');
-    script(flaviane, mugToss);
-    expect(flaviane.p1.currentMoveId).toBe('flaviane_mug_toss');
+    script(flaviane, flavianeMug);
+    expect(flaviane.p1.currentMoveId).toBe('flaviane_mug');
 
     const marcelo = fightingMatch('marcelo', 'kavis');
-    script(marcelo, mugToss);
+    script(marcelo, flavianeMug);
     expect(marcelo.p1.currentMoveId).toBe('lp');
   });
 
@@ -183,15 +183,15 @@ describe('specials', () => {
     expect(p2Of(crouching).hp).toBe(100 - 2);
   });
 
-  it('Mug Toss arcs in as an overhead', () => {
-    const mugToss = command('flaviane', 'flaviane_mug_toss');
+  it('Flaviane Mug! arcs in as an overhead', () => {
+    const flavianeMug = command('flaviane', 'flaviane_mug');
     const crouching = fightingMatch('flaviane', 'kavis', { x1: 300, x2: 460 });
-    script(crouching, mugToss, press('down', 'block'));
+    script(crouching, flavianeMug, press('down', 'block'));
     run(crouching, 70, idle, press('down', 'block'));
     expect(p2Of(crouching).hp).toBe(100 - 10);
 
     const standing = fightingMatch('flaviane', 'kavis', { x1: 300, x2: 460 });
-    script(standing, mugToss, press('block'));
+    script(standing, flavianeMug, press('block'));
     run(standing, 70, idle, press('block'));
     expect(p2Of(standing).hp).toBe(100 - 2);
   });

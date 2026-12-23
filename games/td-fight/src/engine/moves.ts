@@ -461,9 +461,9 @@ export const SPECIAL_MOVES = {
   }),
 
   // Flaviane · Sexy Mug: rushdown with a cup in hand.
-  flaviane_mug_toss: move({
-    id: 'flaviane_mug_toss',
-    name: 'Mug Toss',
+  flaviane_mug: move({
+    id: 'flaviane_mug',
+    name: 'Flaviane Mug!',
     kind: 'special_punch',
     height: 'overhead',
     frames: [12, 2, 18],
@@ -486,9 +486,9 @@ export const SPECIAL_MOVES = {
     },
     vfxColor: '#fde047',
   }),
-  flaviane_coffee_rush: move({
-    id: 'flaviane_coffee_rush',
-    name: 'Coffee Rush',
+  flaviane_sexy_rush: move({
+    id: 'flaviane_sexy_rush',
+    name: 'Sexy Rush',
     kind: 'special_kick',
     height: 'mid',
     frames: [5, 18, 14],

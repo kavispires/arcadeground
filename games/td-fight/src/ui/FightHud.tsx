@@ -206,7 +206,7 @@ export function SpecialCallouts({
               />
             </svg>
             <span className="font-display relative block px-[10px] py-[5px] text-[14px] leading-none font-black whitespace-nowrap text-white italic [-webkit-text-stroke:3px_#1a1022] [paint-order:stroke_fill]">
-              {move.name}!
+              {move.name.endsWith('!') ? move.name : `${move.name}!`}
             </span>
           </div>
         );
