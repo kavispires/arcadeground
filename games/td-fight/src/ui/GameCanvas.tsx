@@ -19,7 +19,7 @@ interface Props {
   onHud: (hud: HudSnapshot) => void;
   onEvents: (events: GameEvent[]) => void;
   onPauseKey: () => void;
-  /** Rendered in the 480×270 logical space, scaled with the canvas. */
+  /** Rendered in the 360×270 logical space, scaled with the canvas. */
   hud?: ReactNode;
   /** Full-size overlays (menus) above the canvas. */
   children?: ReactNode;

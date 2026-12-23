@@ -52,7 +52,7 @@ describe('walking', () => {
       id: 500,
       type: 'solid',
       x: 220,
-      y: 150,
+      y: ARENA_BOTTOM - 50,
       w: 16,
       h: 50,
       hp: 1,

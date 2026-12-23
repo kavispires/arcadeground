@@ -39,6 +39,7 @@ import {
   SECOND_LIFE_MILESTONE,
   SHIELD_INVULN,
   SHOOT_LOCK_TIME,
+  SKY_ROWS,
   SLOW_FACTOR,
   STAGE_CLEAR_SKIP_AFTER,
   STAGE_CLEAR_TIME,
@@ -95,8 +96,9 @@ export interface NewGameOptions {
   stageIndex?: number;
 }
 
-const tileX = (col: number) => ARENA_LEFT + col * TILE;
-const tileY = (row: number) => ARENA_TOP + row * TILE;
+/** Stage grid to arena pixels; rows sit `SKY_ROWS` below the ceiling so layouts stay floor-relative. */
+export const tileX = (col: number) => ARENA_LEFT + col * TILE;
+export const tileY = (row: number) => ARENA_TOP + (row + SKY_ROWS) * TILE;
 
 function newId(state: GameState): number {
   state.nextId += 1;

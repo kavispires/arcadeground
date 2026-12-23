@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAIN_DAMAGE_SCALE, FIGHT_BANNER_FRAMES } from './constants';
+import { CHAIN_DAMAGE_SCALE, FIGHT_BANNER_FRAMES, MAX_FIGHTER_DIST } from './constants';
 import { FIGHTER_IDS, FIGHTERS, FUSION_FIGHTER, isFighterId } from './fighters';
 import { EMPTY_INPUT } from './inputBuffer';
 import { getMove, isSpecialKind, UNIVERSAL_COMBO } from './moves';
@@ -207,7 +207,8 @@ describe('specials', () => {
   });
 
   it('Ring Toss flies back like a boomerang', () => {
-    const state = fightingMatch('maris', 'kavis', { x1: 200, x2: 700 });
+    // As far apart as the 4:3 view allows; the ring turns back before reaching the opponent.
+    const state = fightingMatch('maris', 'kavis', { x1: 260, x2: 260 + MAX_FIGHTER_DIST });
     script(state, command('maris', 'maris_ring_toss'));
     run(state, 12);
     expect(state.projectiles[0].vx).toBeGreaterThan(0);

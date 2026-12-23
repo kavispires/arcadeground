@@ -1,4 +1,15 @@
-import { ARENA_BOTTOM, FREEZE_WARNING, LADDER_WIDTH, PICKUP_BLINK, PICKUP_SIZE } from '../engine/constants';
+import {
+  ARENA_BOTTOM,
+  FREEZE_WARNING,
+  LADDER_WIDTH,
+  PICKUP_BLINK,
+  PICKUP_SIZE,
+  SKY_HEIGHT,
+} from '../engine/constants';
+
+/** Full arena canvas height, frame included. */
+const VIEW_H = ARENA_BOTTOM + 8;
+
 import type {
   Balloon,
   BalloonColor,
@@ -110,15 +121,35 @@ function silhouette(
   ctx.fill();
 }
 
-/** Static backdrop for a theme, drawn once into a cache canvas. */
+/**
+ * Static backdrop for a theme, drawn once into a cache canvas. The scenery is painted for a 208 px tall
+ * screen and sits on the floor; the sky above it stretches over the extra `SKY_HEIGHT`.
+ */
 export function drawBackdrop(ctx: Ctx, theme: Theme): void {
   const p = THEMES[theme];
-  const sky = ctx.createLinearGradient(0, 0, 0, 208);
+  const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   sky.addColorStop(0, p.sky[0]);
-  sky.addColorStop(0.6, p.sky[1]);
+  sky.addColorStop(0.7, p.sky[1]);
   sky.addColorStop(1, p.sky[2]);
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 384, 208);
+  ctx.fillRect(0, 0, 384, VIEW_H);
+
+  if (theme === 'night' || theme === 'city') {
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.25 + hash(i + 300) * 0.6})`;
+      const s = hash(i + 309) < 0.15 ? 1.4 : 0.8;
+      ctx.fillRect(hash(i + 301) * 384, hash(i + 302) * SKY_HEIGHT, s, s);
+    }
+  }
+
+  ctx.save();
+  ctx.translate(0, SKY_HEIGHT);
+  drawScenery(ctx, theme);
+  ctx.restore();
+}
+
+function drawScenery(ctx: Ctx, theme: Theme): void {
+  const p = THEMES[theme];
 
   const orbX = theme === 'night' ? 300 : theme === 'city' ? 192 : 90;
   const orbY = theme === 'city' ? 150 : 60;
@@ -128,7 +159,7 @@ export function drawBackdrop(ctx: Ctx, theme: Theme): void {
   orb.addColorStop(0.22, `${p.glow}44`);
   orb.addColorStop(1, `${p.glow}00`);
   ctx.fillStyle = orb;
-  ctx.fillRect(0, 0, 384, 208);
+  ctx.fillRect(0, -SKY_HEIGHT, 384, VIEW_H);
 
   if (theme === 'night' || theme === 'city') {
     for (let i = 0; i < 70; i++) {
@@ -216,7 +247,7 @@ export function drawClouds(ctx: Ctx, theme: Theme, time: number): void {
   ctx.fillStyle = '#ffffff';
   for (let i = 0; i < 4; i++) {
     const x = ((hash(i + 70) * 480 + time * (4 + i * 2)) % 480) - 60;
-    const y = 24 + hash(i + 71) * 60;
+    const y = 24 + hash(i + 71) * (60 + SKY_HEIGHT);
     ctx.beginPath();
     ctx.ellipse(x, y, 34, 5, 0, 0, Math.PI * 2);
     ctx.ellipse(x + 14, y - 3, 18, 5, 0, 0, Math.PI * 2);
@@ -230,29 +261,29 @@ export function drawFrame(ctx: Ctx, theme: Theme, iceFloor: boolean): void {
   const p = THEMES[theme];
   ctx.fillStyle = p.frame;
   ctx.fillRect(0, 0, 384, 8);
-  ctx.fillRect(0, 0, 8, 208);
-  ctx.fillRect(376, 0, 8, 208);
-  ctx.fillRect(0, 200, 384, 8);
+  ctx.fillRect(0, 0, 8, VIEW_H);
+  ctx.fillRect(376, 0, 8, VIEW_H);
+  ctx.fillRect(0, ARENA_BOTTOM, 384, 8);
   ctx.fillStyle = `${p.accent}33`;
   for (let x = 0; x < 384; x += 24) {
     ctx.fillRect(x + 1, 1, 22, 2);
-    ctx.fillRect(x + 1, 201, 22, 2);
+    ctx.fillRect(x + 1, ARENA_BOTTOM + 1, 22, 2);
   }
-  for (let y = 8; y < 200; y += 24) {
+  for (let y = 8; y < ARENA_BOTTOM; y += 24) {
     ctx.fillRect(1, y + 1, 2, 22);
     ctx.fillRect(377, y + 1, 2, 22);
   }
   ctx.strokeStyle = `${p.accent}aa`;
   ctx.lineWidth = 0.75;
-  ctx.strokeRect(7.6, 7.6, 368.8, 192.8);
+  ctx.strokeRect(7.6, 7.6, 368.8, ARENA_BOTTOM - 8 + 0.8);
   if (iceFloor) {
-    const ice = ctx.createLinearGradient(0, 200, 0, 208);
+    const ice = ctx.createLinearGradient(0, ARENA_BOTTOM, 0, VIEW_H);
     ice.addColorStop(0, '#f4fdff');
     ice.addColorStop(1, '#8fd3ff');
     ctx.fillStyle = ice;
-    ctx.fillRect(8, 200, 368, 8);
+    ctx.fillRect(8, ARENA_BOTTOM, 368, 8);
     ctx.fillStyle = '#ffffffaa';
-    for (let x = 14; x < 376; x += 37) ctx.fillRect(x, 201.5, 12, 0.8);
+    for (let x = 14; x < 376; x += 37) ctx.fillRect(x, ARENA_BOTTOM + 1.5, 12, 0.8);
   }
 }
 

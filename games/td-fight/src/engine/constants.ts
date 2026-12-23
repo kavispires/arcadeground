@@ -2,13 +2,15 @@ export const FIXED_DT = 1 / 60;
 export const MAX_FRAME_DT = 0.05;
 
 /** Logical viewport and stage geometry (pixels). */
-export const VIEW_WIDTH = 480;
+/** 4:3 view: fighters fill phone screens; the camera scrolls the 800-wide stage. */
+export const VIEW_WIDTH = 360;
 export const VIEW_HEIGHT = 270;
 export const STAGE_WIDTH = 800;
 export const WALL_LEFT = 40;
 export const WALL_RIGHT = 760;
 export const FLOOR_Y = 236;
-export const MAX_FIGHTER_DIST = 400;
+/** Keeps both fighters on screen: the view minus a 40 px margin each side. */
+export const MAX_FIGHTER_DIST = VIEW_WIDTH - 80;
 export const CAMERA_LERP = 0.18;
 
 /** Movement, in pixels per frame. */

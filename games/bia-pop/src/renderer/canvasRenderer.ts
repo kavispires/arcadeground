@@ -1,4 +1,4 @@
-import { ARENA_BOTTOM, ARENA_LEFT, ARENA_TOP, LOGICAL_WIDTH } from '../engine/constants';
+import { ARENA_BOTTOM, ARENA_LEFT, ARENA_RIGHT, ARENA_TOP, LOGICAL_WIDTH } from '../engine/constants';
 import { isInDanger } from '../engine/simulation';
 import type { BalloonColor, GameEvent, GameState, Theme } from '../engine/types';
 import { drawBiaSprite } from './biaSprite';
@@ -307,15 +307,22 @@ export class CanvasRenderer {
     const ctx = this.ctx;
     if (state.freezeTimer > 0) {
       ctx.fillStyle = 'rgba(150, 210, 255, 0.10)';
-      ctx.fillRect(ARENA_LEFT, ARENA_TOP, 368, 192);
+      ctx.fillRect(ARENA_LEFT, ARENA_TOP, ARENA_RIGHT - ARENA_LEFT, ARENA_BOTTOM - ARENA_TOP);
     }
     if (state.slowTimer > 0) {
       ctx.fillStyle = 'rgba(196, 181, 253, 0.08)';
-      ctx.fillRect(ARENA_LEFT, ARENA_TOP, 368, 192);
+      ctx.fillRect(ARENA_LEFT, ARENA_TOP, ARENA_RIGHT - ARENA_LEFT, ARENA_BOTTOM - ARENA_TOP);
     }
     if (isInDanger(state)) {
       const pulse = this.reducedMotion ? 0.5 : 0.5 + Math.sin(time * 8) * 0.5;
-      const vignette = ctx.createRadialGradient(192, 104, 120, 192, 104, 230);
+      const vignette = ctx.createRadialGradient(
+        192,
+        VIEW_HEIGHT / 2,
+        120,
+        192,
+        VIEW_HEIGHT / 2,
+        230 + (VIEW_HEIGHT - 208) / 2,
+      );
       vignette.addColorStop(0, 'rgba(255, 40, 80, 0)');
       vignette.addColorStop(1, `rgba(255, 40, 80, ${0.18 + pulse * 0.22})`);
       ctx.fillStyle = vignette;

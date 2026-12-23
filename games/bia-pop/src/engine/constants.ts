@@ -1,16 +1,26 @@
 /** Tunable arcade numbers. Single source of truth for physics, sizes, timers and scoring. */
 
+export const TILE = 8;
+/** Stage layouts are written on a 46 × 24 grid whose row 24 is the floor. */
+export const GRID_COLS = 46;
+export const GRID_ROWS = 24;
+/**
+ * Extra rows of sky above every layout. Stage rows are offset down by this much, so floors, blocks,
+ * ladders and spawns keep their floor-relative positions.
+ */
+export const SKY_ROWS = 5;
+export const SKY_HEIGHT = SKY_ROWS * TILE;
+/** The status bar's band above the arena, in logical pixels; it scales with the canvas. */
+export const HUD_HEIGHT = 40;
+
 export const LOGICAL_WIDTH = 384;
-export const LOGICAL_HEIGHT = 240;
+/** The whole cabinet (status bar + framed arena) is 4:3: 384 × (40 + 248) = 384 × 288. */
+export const LOGICAL_HEIGHT = HUD_HEIGHT + (GRID_ROWS + SKY_ROWS + 2) * TILE;
 
 export const ARENA_LEFT = 8;
 export const ARENA_RIGHT = 376;
 export const ARENA_TOP = 8;
-export const ARENA_BOTTOM = 200;
-
-export const TILE = 8;
-export const GRID_COLS = 46;
-export const GRID_ROWS = 24;
+export const ARENA_BOTTOM = ARENA_TOP + (GRID_ROWS + SKY_ROWS) * TILE;
 
 export const FIXED_DT = 1 / 60;
 export const MAX_FRAME_DT = 0.05;

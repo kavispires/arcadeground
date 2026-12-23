@@ -821,7 +821,7 @@ function drawHitboxes(ctx: Ctx, state: MatchState) {
   ctx.restore();
 }
 
-/** Renders one frame at the 480×270 logical resolution (the caller sets the device scale). */
+/** Renders one frame at the 360×270 logical resolution (the caller sets the device scale). */
 export function renderMatch(
   ctx: Ctx,
   state: MatchState,

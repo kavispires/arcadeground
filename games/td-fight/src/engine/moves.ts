@@ -757,7 +757,8 @@ export const SPECIAL_MOVES = {
       style: 'ring',
       speed: 5,
       radius: 9,
-      ttl: 100,
+      // Turns back after ~190 px, inside the 4:3 view's 280 px fighter gap.
+      ttl: 76,
       yOffset: -66,
       boomerang: true,
     },

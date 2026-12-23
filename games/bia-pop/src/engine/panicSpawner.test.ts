@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_TOP, CLOCK_TIME, PANIC_DANGER_WEIGHT, PANIC_FILL_PER_POP } from './constants';
+import { ARENA_BOTTOM, ARENA_TOP, CLOCK_TIME, PANIC_DANGER_WEIGHT, PANIC_FILL_PER_POP } from './constants';
 import { panicLevelCapacity, panicMaxWeight, rollPanicBalloon, stepPanicSpawner } from './panicSpawner';
 import { balloonWeight, createBalloon } from './physics';
 import { createInitialState, drainEvents, EMPTY_INPUT, isInDanger, stepSimulation } from './simulation';
@@ -26,7 +26,7 @@ function popAbovePlayer(state: GameState, overrides: Partial<Parameters<typeof c
       tier: 3,
       color: 'red',
       x: state.player.x,
-      y: 150,
+      y: ARENA_BOTTOM - 50,
       dirX: 1,
       ...overrides,
     }),
@@ -151,7 +151,7 @@ describe('panic mode', () => {
         tier: 2,
         color: 'red',
         x: state.player.x,
-        y: 188,
+        y: ARENA_BOTTOM - 12,
         dirX: 1,
       }),
       createBalloon({ id: ++state.nextId, kind: 'standard', tier: 2, color: 'red', x: 360, y: 40, dirX: 1 }),

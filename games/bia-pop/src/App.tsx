@@ -196,7 +196,6 @@ export function App() {
           hud && (
             <GameHud
               hud={hud}
-              highScore={save.highScores[session.mode]}
               muted={save.muted}
               onToggleMute={save.toggleMute}
               onPause={() => controller.pause()}

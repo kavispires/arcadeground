@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { tdFightText } from '../i18n/text';
 import type { Cameo } from './dogCameos';
 
-/** Foreground dog that pops in from a bottom corner, barks and leaves. Lives in the 480×270 HUD layer. */
+/** Foreground dog that pops in from a bottom corner, barks and leaves. Lives in the 360×270 HUD layer. */
 export function DogCameoView({
   cameo,
   paused,

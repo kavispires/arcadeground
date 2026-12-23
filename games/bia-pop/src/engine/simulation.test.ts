@@ -174,8 +174,8 @@ describe('rope hits', () => {
     state.freezeTimer = 100;
     fireOnce(state);
     run(state, 20);
-    const high = addBalloon(state, { tier: 3, x: 100, y: 80 });
-    const low = addBalloon(state, { tier: 3, x: 100, y: 150 });
+    const high = addBalloon(state, { tier: 3, x: 100, y: ARENA_BOTTOM - 120 });
+    const low = addBalloon(state, { tier: 3, x: 100, y: ARENA_BOTTOM - 50 });
     run(state, 1);
     expect(live(state).map((b) => b.id)).toEqual([high.id]);
     expect(state.balloons).not.toContain(low);
@@ -187,7 +187,7 @@ describe('rope hits', () => {
     state.freezeTimer = 100;
     fireOnce(state);
     run(state, 20);
-    addBalloon(state, { tier: 1, x: 100, y: 120 });
+    addBalloon(state, { tier: 1, x: 100, y: ARENA_BOTTOM - 80 });
     run(state, 1);
     expect(live(state).map((b) => b.tier)).toEqual([2, 2]);
   });
@@ -202,7 +202,7 @@ describe('scoring', () => {
       const before = state.score;
       fireOnce(state);
       run(state, 5);
-      addBalloon(state, { tier: 3, x: 100, y: 150 });
+      addBalloon(state, { tier: 3, x: 100, y: ARENA_BOTTOM - 50 });
       run(state, 1);
       gained.push(state.score - before);
       run(state, 10);
@@ -217,7 +217,7 @@ describe('scoring', () => {
     for (const tier of [3, 3, 2] as BalloonTier[]) {
       fireOnce(state);
       run(state, 5);
-      addBalloon(state, { tier, x: 100, y: 150 });
+      addBalloon(state, { tier, x: 100, y: ARENA_BOTTOM - 50 });
       run(state, 1);
       run(state, 10);
       state.balloons = state.balloons.filter((b) => PARKED.has(b.id));
@@ -231,7 +231,7 @@ describe('scoring', () => {
     state.score = 49_950;
     fireOnce(state);
     run(state, 5);
-    addBalloon(state, { tier: 3, x: 100, y: 150 });
+    addBalloon(state, { tier: 3, x: 100, y: ARENA_BOTTOM - 50 });
     run(state, 1);
     expect(state.lives).toBe(4);
     expect(state.nextLifeScore).toBe(150_000);

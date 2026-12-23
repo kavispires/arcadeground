@@ -1,6 +1,7 @@
 import { useTranslation } from '@shared/i18n';
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { SoundEngine } from '../audio/soundEngine';
+import { HUD_HEIGHT, LOGICAL_HEIGHT } from '../engine/constants';
 import { toHudSnapshot } from '../engine/simulation';
 import type { GameEvent, HudSnapshot } from '../engine/types';
 import { biaPopText } from '../i18n/text';
@@ -14,7 +15,7 @@ interface Props {
   onEvents: (events: GameEvent[]) => void;
   /** Overlays positioned over the canvas. */
   children?: ReactNode;
-  /** Rendered on top of the canvas at the same width, joined to it like a cabinet (the HUD). */
+  /** Rendered on top of the canvas in a 384 × 40 logical band that scales with it (the HUD). */
   header?: ReactNode;
 }
 
@@ -46,18 +47,22 @@ export function GameCanvas({ controller, sound, onHud, onEvents, children, heade
     let lastSize = '';
     const resize = () => {
       const box = frame.getBoundingClientRect();
-      const headerHeight = headerRef.current ? headerRef.current.offsetHeight : 0;
-      const height = Math.max(60, box.height - headerHeight);
-      const width = Math.floor(Math.max(120, Math.min(box.width, (height * VIEW_WIDTH) / VIEW_HEIGHT)));
+      const height = Math.max(60, box.height);
+      const width = Math.floor(Math.max(120, Math.min(box.width, (height * VIEW_WIDTH) / LOGICAL_HEIGHT)));
       const size = `${width}:${window.devicePixelRatio}`;
       if (size === lastSize) return;
       lastSize = size;
+      const scale = width / VIEW_WIDTH;
       if (columnRef.current) columnRef.current.style.width = `${width}px`;
+      if (headerRef.current) {
+        headerRef.current.style.height = `${HUD_HEIGHT * scale}px`;
+        const inner = headerRef.current.firstElementChild as HTMLElement | null;
+        if (inner) inner.style.transform = `scale(${scale})`;
+      }
       renderer.resize(width, Math.floor((width * VIEW_HEIGHT) / VIEW_WIDTH), window.devicePixelRatio || 1);
     };
     const observer = new ResizeObserver(resize);
     observer.observe(frame);
-    if (headerRef.current) observer.observe(headerRef.current);
     resize();
 
     let lastHud: HudSnapshot | null = null;
@@ -121,7 +126,14 @@ export function GameCanvas({ controller, sound, onHud, onEvents, children, heade
         ref={columnRef}
         className="flex max-w-full flex-col rounded-xl shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
       >
-        <div ref={headerRef}>{header}</div>
+        <div ref={headerRef} className="relative overflow-hidden rounded-t-xl">
+          <div
+            className="absolute top-0 left-0 origin-top-left"
+            style={{ width: VIEW_WIDTH, height: HUD_HEIGHT }}
+          >
+            {header}
+          </div>
+        </div>
         <div className="relative">
           <canvas ref={canvasRef} className="block rounded-b-xl" role="img" aria-label={t.arena} />
           {children}

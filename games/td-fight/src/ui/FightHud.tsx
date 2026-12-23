@@ -15,7 +15,7 @@ function Bar({ fighter, side, boss }: { fighter: HudFighter; side: 'left' | 'rig
   return (
     <div
       className={clsx('flex flex-col gap-[2px]', side === 'right' && 'items-end')}
-      style={{ width: boss ? 210 : 196 }}
+      style={{ width: boss ? 160 : 150 }}
     >
       <div className="relative h-[11px] w-full overflow-hidden rounded-[2px] border border-black/80 bg-[#3b0a0a] shadow-[0_0_0_1px_rgba(255,255,255,0.25)]">
         <div
@@ -105,7 +105,7 @@ function FusionReveal({ paused }: { paused: boolean }) {
   );
 }
 
-/** Health bars, run meters, round pips, timer, combo and banners in the 480×270 logical space. */
+/** Health bars, run meters, round pips, timer, combo and banners in the 360×270 logical space. */
 export function FightHud({ hud }: { hud: HudSnapshot }) {
   if (hud.fusionReveal) return <FusionReveal paused={hud.paused} />;
   const boss = hud.p2.isBoss;
@@ -144,7 +144,11 @@ export function FightHud({ hud }: { hud: HudSnapshot }) {
         <div className="absolute inset-x-0 top-[92px] flex flex-col items-center">
           <div
             key={hud.bannerText}
-            className="arcade-title font-display animate-[pop_0.25s_ease-out] text-[34px] leading-none font-black tracking-wide text-yellow-300 italic"
+            className={clsx(
+              'arcade-title font-display animate-[pop_0.25s_ease-out] leading-none font-black tracking-wide text-yellow-300 italic',
+              // The fusion's long name would overflow the 360-wide view at full size.
+              hud.bannerText.length > 18 ? 'text-[20px]' : 'text-[34px]',
+            )}
           >
             {hud.bannerText}
           </div>

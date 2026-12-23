@@ -150,7 +150,7 @@ export function TouchControls({ controller, onPress, onPause, overlay }: Props) 
       <>
         <div className="fixed bottom-2 left-2 z-20 opacity-80">{dpad}</div>
         <div className="fixed right-2 bottom-2 z-20 opacity-80">{buttons}</div>
-        <div className="fixed top-2 left-1/2 z-20 -translate-x-1/2">{pause}</div>
+        <div className="fixed top-2 left-2 z-20">{pause}</div>
       </>
     );
   }

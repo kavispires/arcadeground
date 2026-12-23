@@ -12,6 +12,7 @@
 > - **Music:** original loops via `shared/music/`: a title theme, one song per Tour stage and a Panic song (`yarn midi:bia-pop <dir>` exports them as MIDI). With 15 seconds left on a Tour stage (`HURRY_TIME`) the timer turns red and the song plays 1.25× faster until the stage ends.
 > - **Determinism:** the PRNG state is a number inside the simulation state, and the engine reports pops, hits and pickups through `state.events` for the renderer and audio.
 > - **Clarifications:** ceiling bounce uses `vy = max(|vy| * 0.85, 40)`; the top tile of a ladder is a one-way platform; Clock and Star balloons split normally and trigger on every pop; hexagon danger weight is `3 - tier`.
+> - **4:3 cabinet:** status bar and arena together are `384 × 288`. The status bar is a `384 × 40` logical band (`HUD_HEIGHT`) above the arena that scales with the canvas, so it stays one fixed-size row (one heart with ×N past 3 lives; no best score or stage name). The framed arena is `384 × 248`: every stage gets `SKY_ROWS = 5` extra rows of sky, and the 46 × 24 layouts are shifted down by those rows (`tileY`), so floors, blocks, ladders and bounce heights stay floor-relative while ropes reach the higher ceiling.
 
 # Super Pang (Solo Edition) — Complete Build & Copilot Specification
 

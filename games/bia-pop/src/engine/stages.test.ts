@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { circleRectContact } from './collision';
 import { ARENA_BOTTOM, ARENA_LEFT, ARENA_RIGHT, ARENA_TOP, GRID_COLS, GRID_ROWS, TILE } from './constants';
 import { balloonRadius } from './physics';
+import { tileX, tileY } from './simulation';
 import { STAGES } from './stages';
 
-const px = (col: number) => ARENA_LEFT + col * TILE;
-const py = (row: number) => ARENA_TOP + row * TILE;
+const px = tileX;
+const py = tileY;
 
 describe.each(STAGES.map((stage) => [stage.code, stage] as const))('stage %s', (_code, stage) => {
   const blocks = stage.blocks.map((b) => ({ x: px(b.col), y: py(b.row), w: b.w * TILE, h: b.h * TILE }));
