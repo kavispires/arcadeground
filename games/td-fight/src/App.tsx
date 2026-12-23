@@ -19,6 +19,7 @@ import {
   MatchEnd,
   NameSelect,
   PauseMenu,
+  SettingsModal,
   TitleScreen,
   UnlockModal,
 } from './ui/Menus';
@@ -92,6 +93,7 @@ export function App() {
   const [paused, setPaused] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'none' });
   const [showHowTo, setShowHowTo] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showHitboxes, setShowHitboxes] = useState(false);
   const [dummy, setDummy] = useState<DummyMode>('stand');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -260,6 +262,10 @@ export function App() {
   }, [controller, practice]);
 
   const togglePause = useCallback(() => {
+    if (showSettings) {
+      setShowSettings(false);
+      return;
+    }
     if (!controller || controller.state.phase === 'match_end') return;
     if (controller.paused) {
       controller.resume();
@@ -270,7 +276,7 @@ export function App() {
       setPaused(true);
       sound.ui('pause');
     }
-  }, [controller, sound]);
+  }, [controller, showSettings, sound]);
 
   const toTitle = () => {
     setSession(null);
@@ -294,6 +300,19 @@ export function App() {
     setSession(null);
     setScreen({ kind: 'ladder' });
   };
+
+  const settings = showSettings && (
+    <SettingsModal
+      preferences={save}
+      onToggleMute={() => {
+        sound.unlock();
+        save.toggleMute();
+      }}
+      onVolume={save.setVolume}
+      onExaggeratedBlood={save.setExaggeratedBlood}
+      onClose={() => setShowSettings(false)}
+    />
+  );
 
   if (!save.playerId) {
     return (
@@ -380,6 +399,7 @@ export function App() {
           controller={controller}
           sound={sound}
           showHitboxes={session.mode === 'practice' && showHitboxes}
+          exaggeratedBlood={save.exaggeratedBlood}
           mirror={session.p1 === session.p2}
           onHud={setHud}
           onEvents={noop}
@@ -392,10 +412,7 @@ export function App() {
               onResume={togglePause}
               onRetry={retry}
               onQuit={arcade ? () => setScreen({ kind: 'ladder' }) : toTitle}
-              muted={save.muted}
-              onToggleMute={save.toggleMute}
-              levels={save}
-              onVolume={save.setVolume}
+              onSettings={() => setShowSettings(true)}
             />
           )}
           {ended && outcome.kind === 'unlock' && (
@@ -428,6 +445,7 @@ export function App() {
             />
           )}
         </GameCanvas>
+        {paused && settings}
 
         {!coarsePointer && session.mode !== 'practice' && !ended && (
           <button
@@ -523,11 +541,7 @@ export function App() {
         onPractice={sideModesUnlocked ? () => setScreen({ kind: 'select', mode: 'practice' }) : undefined}
         onInspector={adminTools ? () => setScreen({ kind: 'inspector' }) : undefined}
         onHowTo={() => setShowHowTo(true)}
-        onToggleMute={() => {
-          sound.unlock();
-          save.toggleMute();
-        }}
-        onVolume={save.setVolume}
+        onSettings={() => setShowSettings(true)}
         onPartyMode={adminTools ? save.setPartyMode : undefined}
         onReset={() => {
           save.resetSave();
@@ -535,6 +549,7 @@ export function App() {
         }}
       />
       {showHowTo && <HowToPlay onClose={() => setShowHowTo(false)} />}
+      {settings}
       <HubLink />
     </>
   );

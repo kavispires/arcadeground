@@ -12,6 +12,7 @@ interface Props {
   controller: GameController;
   sound: SoundEngine;
   showHitboxes: boolean;
+  exaggeratedBlood: boolean;
   mirror: boolean;
   onHud: (hud: HudSnapshot) => void;
   onEvents: (events: GameEvent[]) => void;
@@ -27,6 +28,7 @@ export function GameCanvas({
   controller,
   sound,
   showHitboxes,
+  exaggeratedBlood,
   mirror,
   onHud,
   onEvents,
@@ -37,8 +39,8 @@ export function GameCanvas({
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scale, setScale] = useState(1);
-  const live = useRef({ onHud, onEvents, onPauseKey, showHitboxes, mirror });
-  live.current = { onHud, onEvents, onPauseKey, showHitboxes, mirror };
+  const live = useRef({ onHud, onEvents, onPauseKey, showHitboxes, exaggeratedBlood, mirror });
+  live.current = { onHud, onEvents, onPauseKey, showHitboxes, exaggeratedBlood, mirror };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,6 +75,7 @@ export function GameCanvas({
       const dt = (now - last) / 1000;
       last = now;
       if (controller.advance(dt)) live.current.onPauseKey();
+      vfx.setBloodEnabled(live.current.exaggeratedBlood);
       const events = controller.drainEvents();
       if (events.length) {
         vfx.handle(events);
@@ -101,6 +104,7 @@ export function GameCanvas({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
+      if (target?.closest('dialog[open]')) return;
       // Typing fields keep their keys; toggles and buttons only keep Space/Enter (their own activation keys).
       if (target?.closest('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) return;
       if (target?.closest('button, a, input') && (event.code === 'Space' || event.code === 'Enter')) return;

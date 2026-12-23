@@ -14,6 +14,7 @@ export interface SaveData {
   muted: boolean;
   musicVolume: number;
   effectsVolume: number;
+  exaggeratedBlood: boolean;
 }
 
 export type VolumeChannel = 'musicVolume' | 'effectsVolume';
@@ -30,6 +31,7 @@ interface SaveStore extends SaveData {
   setPartyMode: (on: boolean) => void;
   toggleMute: () => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
+  setExaggeratedBlood: (on: boolean) => void;
   resetSave: () => void;
 }
 
@@ -42,6 +44,7 @@ export const initialSave: SaveData = {
   muted: false,
   musicVolume: 100,
   effectsVolume: 100,
+  exaggeratedBlood: false,
 };
 
 /** Fighters selectable right now (everyone in Unlock All mode). */
@@ -64,9 +67,10 @@ export const useSaveStore = create<SaveStore>()(
       setPartyMode: (on) => set({ unlockAllPartyMode: on }),
       toggleMute: () => set((state) => ({ muted: !state.muted })),
       setVolume: (channel, value) => set({ [channel]: volumePercent(value) }),
+      setExaggeratedBlood: (on) => set({ exaggeratedBlood: on }),
       resetSave: () => {
-        const { muted, musicVolume, effectsVolume } = get();
-        set({ ...initialSave, muted, musicVolume, effectsVolume });
+        const { muted, musicVolume, effectsVolume, exaggeratedBlood } = get();
+        set({ ...initialSave, muted, musicVolume, effectsVolume, exaggeratedBlood });
       },
     }),
     {
@@ -82,6 +86,7 @@ export const useSaveStore = create<SaveStore>()(
         muted,
         musicVolume,
         effectsVolume,
+        exaggeratedBlood,
       }) => ({
         playerId,
         unlockedIds,
@@ -91,6 +96,7 @@ export const useSaveStore = create<SaveStore>()(
         muted,
         musicVolume,
         effectsVolume,
+        exaggeratedBlood,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<SaveData>;
@@ -101,6 +107,7 @@ export const useSaveStore = create<SaveStore>()(
           unlockedIds: Array.isArray(saved.unlockedIds) ? saved.unlockedIds.filter(isFighterId) : [],
           musicVolume: volumePercent(saved.musicVolume),
           effectsVolume: volumePercent(saved.effectsVolume),
+          exaggeratedBlood: saved.exaggeratedBlood === true,
         };
       },
     },

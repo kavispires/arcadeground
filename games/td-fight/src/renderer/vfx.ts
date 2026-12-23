@@ -1,3 +1,4 @@
+import { FLOOR_Y } from '../engine/constants';
 import type { GameEvent } from '../engine/types';
 
 type Ctx = CanvasRenderingContext2D;
@@ -20,20 +21,73 @@ interface FloatText {
   color: string;
 }
 
+interface BloodDrop {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  life: number;
+}
+
+interface BloodStain {
+  x: number;
+  size: number;
+  color: string;
+}
+
+const BLOOD_COLORS = ['#b5092b', '#ef183d', '#74071e'] as const;
+
 /** Cosmetic effects driven by engine events; world-space coordinates, ticks at 60 Hz. */
 export class Vfx {
   sparks: Spark[] = [];
   texts: FloatText[] = [];
   shake = 0;
   screenFlash = 0;
+  private bloodEnabled = false;
+  private drops: BloodDrop[] = [];
+  private stains: BloodStain[] = [];
+
+  setBloodEnabled(enabled: boolean): void {
+    if (this.bloodEnabled === enabled) return;
+    this.bloodEnabled = enabled;
+    if (!enabled) this.clearBlood();
+  }
+
+  private clearBlood(): void {
+    this.drops.length = 0;
+    this.stains.length = 0;
+  }
+
+  private sprayBlood(x: number, y: number, weight: Extract<GameEvent, { type: 'hit' }>['weight']): void {
+    const count = weight === 'big' ? 42 : weight === 'heavy' ? 28 : 16;
+    const power = weight === 'big' ? 1.5 : weight === 'heavy' ? 1.25 : 1;
+    for (let i = 0; i < count; i++) {
+      this.drops.push({
+        x,
+        y: Math.min(y, FLOOR_Y - 1),
+        vx: (Math.random() - 0.5) * 11 * power,
+        vy: -(1 + Math.random() * 6) * power,
+        size: (1 + Math.random() * 2.4) * power,
+        color: BLOOD_COLORS[i % BLOOD_COLORS.length],
+        life: 75,
+      });
+    }
+    if (this.drops.length > 240) this.drops.splice(0, this.drops.length - 240);
+  }
 
   handle(events: GameEvent[]): void {
     for (const e of events) {
       switch (e.type) {
+        case 'round_start':
+          this.clearBlood();
+          break;
         case 'hit': {
           const size = e.weight === 'big' ? 22 : e.weight === 'heavy' ? 16 : 11;
           this.sparks.push({ x: e.x, y: e.y, life: 12, max: 12, size, color: e.color, kind: 'burst' });
           this.shake = Math.max(this.shake, e.weight === 'big' ? 5 : e.weight === 'heavy' ? 3 : 1.5);
+          if (this.bloodEnabled && e.damage > 0) this.sprayBlood(e.x, e.y, e.weight);
           break;
         }
         case 'block':
@@ -103,6 +157,18 @@ export class Vfx {
   }
 
   tick(): void {
+    if (this.drops.length) {
+      this.drops = this.drops.filter((drop) => {
+        drop.x += drop.vx;
+        drop.y += drop.vy;
+        drop.vy += 0.37;
+        drop.life--;
+        if (drop.y < FLOOR_Y) return drop.life > 0;
+        this.stains.push({ x: drop.x, size: drop.size * 1.6, color: drop.color });
+        return false;
+      });
+      if (this.stains.length > 160) this.stains.splice(0, this.stains.length - 160);
+    }
     for (const s of this.sparks) s.life -= 1;
     this.sparks = this.sparks.filter((s) => s.life > 0);
     for (const t of this.texts) {
@@ -119,8 +185,39 @@ export class Vfx {
     return [Math.sin(frame * 2.3) * this.shake, Math.cos(frame * 3.1) * this.shake * 0.6];
   }
 
+  drawBloodStains(ctx: Ctx): void {
+    if (!this.stains.length) return;
+    ctx.save();
+    ctx.globalAlpha = 0.7;
+    for (const stain of this.stains) {
+      ctx.fillStyle = stain.color;
+      ctx.beginPath();
+      ctx.ellipse(stain.x, FLOOR_Y + 1, stain.size, stain.size * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   /** Draws in world space (the caller has translated by the camera). */
   draw(ctx: Ctx): void {
+    if (this.drops.length) {
+      ctx.save();
+      for (const drop of this.drops) {
+        ctx.fillStyle = drop.color;
+        ctx.beginPath();
+        ctx.ellipse(
+          drop.x,
+          drop.y,
+          drop.size + Math.hypot(drop.vx, drop.vy) * 0.38,
+          drop.size * 0.6,
+          Math.atan2(drop.vy, drop.vx),
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     for (const s of this.sparks) {
       const t = 1 - s.life / s.max;
       ctx.save();

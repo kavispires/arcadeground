@@ -74,7 +74,10 @@ export function useGamepadMenu(enabled: boolean, onNavigate?: () => void) {
       if (!active.current || !pad || document.activeElement !== highlighted) clearHighlight();
       if (!active.current || document.hidden || (!confirm && !back && !direction)) return;
 
-      const scope = document.querySelector<HTMLElement>('[data-pad-modal]') ?? document.querySelector('main');
+      const scope =
+        document.querySelector<HTMLElement>('dialog[open][data-pad-modal]') ??
+        document.querySelector<HTMLElement>('[data-pad-modal]') ??
+        document.querySelector('main');
       if (!scope) return;
       const controls = Array.from(
         scope.querySelectorAll<HTMLElement>('button:enabled, select:enabled, input:enabled, a[href]'),

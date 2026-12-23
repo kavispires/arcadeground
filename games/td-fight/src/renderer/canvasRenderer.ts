@@ -624,6 +624,7 @@ export function renderMatch(
   drawStage(ctx, state.stageId, cam, state.frame);
 
   ctx.translate(-cam, 0);
+  vfx.drawBloodStains(ctx);
   // Shadows first so everything stands on the floor.
   for (const f of [state.p1, state.p2]) if (f && !f.invisible) drawShadow(ctx, f.x, FLOOR_Y - f.y, 24);
   if (state.boss) drawShadow(ctx, state.boss.x, FLOOR_Y - state.boss.y, 46);

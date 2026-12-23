@@ -1,6 +1,13 @@
 import clsx from 'clsx';
-import { Gamepad2, HelpCircle, ScanEye, Swords, Trophy, Volume2, VolumeX } from 'lucide-react';
-import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Gamepad2, HelpCircle, ScanEye, Settings, Swords, Trophy, Volume2, VolumeX } from 'lucide-react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { BOSS_NAME } from '../engine/boss';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
 import { getMove } from '../engine/moves';
@@ -140,6 +147,97 @@ function VolumeControls({ levels, onVolume }: { levels: VolumeLevels; onVolume: 
   );
 }
 
+export function SettingsModal({
+  preferences,
+  onToggleMute,
+  onVolume,
+  onExaggeratedBlood,
+  onClose,
+}: {
+  preferences: VolumeLevels & Pick<SaveData, 'muted' | 'exaggeratedBlood'>;
+  onToggleMute: () => void;
+  onVolume: SetVolume;
+  onExaggeratedBlood: (on: boolean) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      data-pad-modal
+      aria-labelledby="settings-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-2xl border border-white/10 bg-ink-soft p-5 text-white shadow-2xl backdrop:bg-black/70"
+    >
+      <h2 id="settings-title" className="font-display text-3xl font-black text-yellow-300">
+        Settings
+      </h2>
+      <section className="mt-4 grid gap-2" aria-labelledby="settings-audio">
+        <h3 id="settings-audio" className="font-display text-lg font-bold">
+          Audio
+        </h3>
+        <button
+          type="button"
+          onClick={onToggleMute}
+          aria-pressed={preferences.muted}
+          className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/20 px-3 py-1.5 text-sm hover:bg-white/10 focus-visible:outline-yellow-300"
+        >
+          {preferences.muted ? (
+            <VolumeX className="size-4" aria-hidden="true" />
+          ) : (
+            <Volume2 className="size-4" aria-hidden="true" />
+          )}
+          Mute sound (M)
+        </button>
+        <VolumeControls levels={preferences} onVolume={onVolume} />
+      </section>
+      <section className="mt-4 grid gap-2 border-t border-white/15 pt-4" aria-labelledby="settings-visuals">
+        <h3 id="settings-visuals" className="font-display text-lg font-bold">
+          Visuals
+        </h3>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={preferences.exaggeratedBlood}
+            onChange={(event) => onExaggeratedBlood(event.currentTarget.checked)}
+            aria-describedby="settings-blood-description"
+            className="accent-yellow-400"
+          />
+          Exaggerated blood
+        </label>
+        <p id="settings-blood-description" className="text-sm text-white/70">
+          Adds graphic arcade-style sprays and floor splatters on landed hits.
+        </p>
+      </section>
+      <div className="mt-5 text-right">
+        <MenuButton primary autoFocus back onClick={onClose}>
+          Done
+        </MenuButton>
+      </div>
+    </dialog>
+  );
+}
+
+function SettingsButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <MenuButton onClick={onClick} className={className}>
+      <span className="inline-flex items-center gap-1.5">
+        <Settings className="size-4" aria-hidden="true" /> Settings
+      </span>
+    </MenuButton>
+  );
+}
+
 interface TitleProps {
   save: SaveData;
   onArcade: () => void;
@@ -147,8 +245,7 @@ interface TitleProps {
   onPractice?: () => void;
   onInspector?: () => void;
   onHowTo: () => void;
-  onToggleMute: () => void;
-  onVolume: SetVolume;
+  onSettings: () => void;
   onPartyMode?: (on: boolean) => void;
   onReset: () => void;
 }
@@ -208,14 +305,15 @@ export function TitleScreen(props: TitleProps) {
             Recruit one more fighter in Arcade to unlock Quick Match and Practice.
           </p>
         )}
-        <div className={clsx('grid gap-3', props.onInspector && 'grid-cols-2')}>
-          <MenuButton onClick={props.onHowTo} className="text-sm">
+        <div className={clsx('grid gap-3', props.onInspector ? 'grid-cols-3' : 'grid-cols-2')}>
+          <MenuButton onClick={props.onHowTo} className="px-2! text-sm!">
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> How to play
             </span>
           </MenuButton>
+          <SettingsButton onClick={props.onSettings} className="px-2! text-sm!" />
           {props.onInspector && (
-            <MenuButton onClick={props.onInspector} className="text-sm">
+            <MenuButton onClick={props.onInspector} className="px-2! text-sm!">
               <span className="inline-flex items-center gap-1.5">
                 <ScanEye className="size-4" aria-hidden="true" /> Sprites
               </span>
@@ -223,20 +321,7 @@ export function TitleScreen(props: TitleProps) {
           )}
         </div>
       </div>
-      <VolumeControls levels={save} onVolume={props.onVolume} />
       <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-sm text-white/70">
-        <button
-          type="button"
-          onClick={props.onToggleMute}
-          className="inline-flex items-center gap-1.5 hover:text-white"
-        >
-          {save.muted ? (
-            <VolumeX className="size-4" aria-hidden="true" />
-          ) : (
-            <Volume2 className="size-4" aria-hidden="true" />
-          )}
-          {save.muted ? 'Sound off' : 'Sound on'} (M)
-        </button>
         {props.onPartyMode && (
           <label className="inline-flex cursor-pointer items-center gap-2">
             <input
@@ -569,19 +654,13 @@ export function PauseMenu({
   onResume,
   onRetry,
   onQuit,
-  muted,
-  onToggleMute,
-  levels,
-  onVolume,
+  onSettings,
 }: {
   fighterId: FighterId;
   onResume: () => void;
   onRetry: () => void;
   onQuit: () => void;
-  muted: boolean;
-  onToggleMute: () => void;
-  levels: VolumeLevels;
-  onVolume: SetVolume;
+  onSettings: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<'controls' | 'moves'>('controls');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -652,10 +731,7 @@ export function PauseMenu({
       >
         {activeTab === 'controls' ? <ControlsCard /> : <MovesCard fighterId={fighterId} />}
       </section>
-      <VolumeControls levels={levels} onVolume={onVolume} />
-      <button type="button" onClick={onToggleMute} className="text-sm text-white/70 hover:text-white">
-        {muted ? 'Sound off' : 'Sound on'} (M)
-      </button>
+      <SettingsButton onClick={onSettings} className="px-4! py-1.5! text-base!" />
     </Overlay>
   );
 }

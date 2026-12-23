@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HowToPlay, PauseMenu } from './Menus';
+import { initialSave, STORAGE_KEY, useSaveStore } from '../state/useSaveStore';
+import { HowToPlay, PauseMenu, SettingsModal, TitleScreen } from './Menus';
 import { useGamepadMenu } from './useGamepadMenu';
 
 let restoreGetGamepads: (() => void) | undefined;
-const levels = { musicVolume: 100, effectsVolume: 100 };
 afterEach(cleanup);
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -21,10 +21,7 @@ function PauseMenuWithGamepad() {
       onResume={vi.fn()}
       onRetry={vi.fn()}
       onQuit={vi.fn()}
-      muted={false}
-      onToggleMute={vi.fn()}
-      levels={levels}
-      onVolume={vi.fn()}
+      onSettings={vi.fn()}
     />
   );
 }
@@ -37,10 +34,7 @@ describe('PauseMenu', () => {
         onResume={vi.fn()}
         onRetry={vi.fn()}
         onQuit={vi.fn()}
-        muted={false}
-        onToggleMute={vi.fn()}
-        levels={levels}
-        onVolume={vi.fn()}
+        onSettings={vi.fn()}
       />,
     );
 
@@ -78,10 +72,7 @@ describe('PauseMenu', () => {
         onResume={vi.fn()}
         onRetry={vi.fn()}
         onQuit={vi.fn()}
-        muted={false}
-        onToggleMute={vi.fn()}
-        levels={levels}
-        onVolume={vi.fn()}
+        onSettings={vi.fn()}
       />,
     );
 
@@ -118,7 +109,7 @@ describe('PauseMenu', () => {
         Quit: [250, 0],
         Controls: [50, 60],
         Moves: [150, 60],
-        'Sound on (M)': [50, 120],
+        Settings: [50, 120],
       };
       const [x, y] = positions[label ?? ''] ?? [0, 180];
       return new DOMRect(x, y, 100, 30);
@@ -145,5 +136,114 @@ describe('PauseMenu', () => {
     step();
     expect(click).toHaveBeenCalled();
     expect(screen.getByText('Water Cannon')).toBeTruthy();
+  });
+});
+
+describe('Settings', () => {
+  it('keeps audio controls off the title and pause screens', () => {
+    const open = vi.fn();
+    const title = render(
+      <TitleScreen
+        save={initialSave}
+        onArcade={vi.fn()}
+        onHowTo={vi.fn()}
+        onSettings={open}
+        onReset={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('slider')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    title.unmount();
+    render(
+      <PauseMenu
+        fighterId="marcelo"
+        onResume={vi.fn()}
+        onRetry={vi.fn()}
+        onQuit={vi.fn()}
+        onSettings={open}
+      />,
+    );
+    expect(screen.queryByRole('slider')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it('edits both audio levels and the opt-in blood setting in the dialog', () => {
+    // jsdom does not implement native modal methods.
+    const proto = HTMLDialogElement.prototype;
+    Object.defineProperties(proto, {
+      showModal: {
+        configurable: true,
+        value: function (this: HTMLDialogElement) {
+          this.open = true;
+        },
+      },
+      close: {
+        configurable: true,
+        value: function (this: HTMLDialogElement) {
+          this.open = false;
+        },
+      },
+    });
+    const onVolume = vi.fn();
+    const onExaggeratedBlood = vi.fn();
+    const onToggleMute = vi.fn();
+    const onClose = vi.fn();
+    try {
+      const { unmount } = render(
+        <SettingsModal
+          preferences={initialSave}
+          onVolume={onVolume}
+          onExaggeratedBlood={onExaggeratedBlood}
+          onToggleMute={onToggleMute}
+          onClose={onClose}
+        />,
+      );
+      try {
+        const dialog = within(screen.getByRole('dialog', { name: 'Settings' }));
+        fireEvent.change(dialog.getByRole('slider', { name: 'Music volume' }), {
+          target: { value: '35' },
+        });
+        fireEvent.change(dialog.getByRole('slider', { name: 'Effects volume' }), {
+          target: { value: '60' },
+        });
+        fireEvent.click(dialog.getByRole('button', { name: 'Mute sound (M)' }));
+        const blood = dialog.getByRole<HTMLInputElement>('checkbox', { name: 'Exaggerated blood' });
+        expect(blood.checked).toBe(false);
+        fireEvent.click(blood);
+        fireEvent.click(dialog.getByRole('button', { name: 'Done' }));
+        expect(onVolume.mock.calls).toEqual([
+          ['musicVolume', 35],
+          ['effectsVolume', 60],
+        ]);
+        expect(onToggleMute).toHaveBeenCalledOnce();
+        expect(onExaggeratedBlood).toHaveBeenCalledWith(true);
+        expect(onClose).toHaveBeenCalledOnce();
+      } finally {
+        unmount();
+      }
+    } finally {
+      Reflect.deleteProperty(proto, 'showModal');
+      Reflect.deleteProperty(proto, 'close');
+    }
+  });
+
+  it('defaults old saves to no blood and retains the preference after reload and progress reset', async () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { playerId: 'marcelo' }, version: 1 }));
+      await useSaveStore.persist.rehydrate();
+      expect(useSaveStore.getState().exaggeratedBlood).toBe(false);
+      useSaveStore.getState().setExaggeratedBlood(true);
+      const saved = localStorage.getItem(STORAGE_KEY) ?? '';
+      useSaveStore.setState(initialSave);
+      localStorage.setItem(STORAGE_KEY, saved);
+      await useSaveStore.persist.rehydrate();
+      expect(useSaveStore.getState().exaggeratedBlood).toBe(true);
+      useSaveStore.getState().resetSave();
+      expect(useSaveStore.getState().exaggeratedBlood).toBe(true);
+    } finally {
+      useSaveStore.setState(initialSave);
+      localStorage.removeItem(STORAGE_KEY);
+    }
   });
 });
