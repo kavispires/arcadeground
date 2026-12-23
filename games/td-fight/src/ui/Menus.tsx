@@ -81,21 +81,20 @@ export function NameSelect({ onPick }: { onPick: (id: FighterId) => void }) {
         <p className="mt-1 text-white/70">You start with yourself. Beat your friends to recruit them.</p>
       </div>
       <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
-        {FIGHTER_IDS.map((id) => {
-          const def = FIGHTERS[id];
-          return (
+        {[...FIGHTER_IDS]
+          .sort((a, b) =>
+            FIGHTERS[a].name.localeCompare(FIGHTERS[b].name, undefined, { sensitivity: 'base' }),
+          )
+          .map((id) => (
             <button
               key={id}
               type="button"
               onClick={() => onPick(id)}
-              className="group flex flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:-translate-y-1 hover:border-yellow-300/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-yellow-300"
+              className="rounded-2xl border border-white/10 bg-white/5 px-3 py-5 font-display text-xl font-black text-white transition hover:-translate-y-1 hover:border-yellow-300/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-yellow-300"
             >
-              <Portrait id={id} size={104} />
-              <span className="font-display text-xl font-black text-white">{def.name}</span>
-              <span className="text-xs tracking-wide text-white/60 uppercase">{def.archetype}</span>
+              {FIGHTERS[id].name}
             </button>
-          );
-        })}
+          ))}
       </div>
     </Screen>
   );
