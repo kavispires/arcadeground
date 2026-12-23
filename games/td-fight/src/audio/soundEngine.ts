@@ -175,8 +175,10 @@ export class SoundEngine {
             [523, 784, 659].forEach((f, i) => {
               this.tone(f, f, 0.08, 'triangle', 0.1, i * 0.05);
             });
-          else if (style === 'void') this.tone(300, 120, 0.4, 'sine', 0.2);
-          else if (style === 'ring') this.tone(1600, 2200, 0.14, 'triangle', 0.12);
+          else if (style === 'card') {
+            this.hiss(0.06, 0.22, 3200, 5200);
+            this.hiss(0.05, 0.16, 2400, 4200, 0.07);
+          } else if (style === 'ring') this.tone(1600, 2200, 0.14, 'triangle', 0.12);
           else if (style === 'shockwave') this.tone(90, 40, 0.35, 'sawtooth', 0.25);
           else if (move.effect?.type === 'rising') this.tone(200, 700, 0.25, 'square', 0.18);
           else if (move.effect?.type === 'heal') this.tone(500, 700, 0.3, 'sine', 0.12);

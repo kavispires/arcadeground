@@ -515,20 +515,36 @@ function drawProjectile(ctx: Ctx, p: Projectile, frame: number) {
       ctx.fill();
       break;
     }
-    case 'void': {
-      const g = ctx.createRadialGradient(0, 0, 1, 0, 0, p.radius);
-      g.addColorStop(0, '#0b0814');
-      g.addColorStop(0.6, '#3b0764');
-      g.addColorStop(1, p.color);
-      ctx.fillStyle = g;
+    case 'card': {
+      // A trading card flipping end over end: purple back, gold border, hexagon emblem.
+      ctx.rotate(Math.sin(frame * 0.15) * 0.35 * dir);
+      ctx.scale(Math.max(0.35, Math.abs(Math.cos(frame * 0.18))), 1);
+      const w = p.radius * 1.6;
+      const h = p.radius * 2.3;
+      ctx.fillStyle = '#3b0764';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+      ctx.roundRect(-w / 2, -h / 2, w, h, 3);
       ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = '#e9d5ff';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(0, 0, p.radius * 0.7, frame * 0.2, frame * 0.2 + Math.PI * 1.2);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(a) * w * 0.3;
+        const y = Math.sin(a) * w * 0.3;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
       ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.1, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
     case 'ring': {

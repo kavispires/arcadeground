@@ -671,9 +671,9 @@ export const SPECIAL_MOVES = {
   }),
 
   // AStephanie · Amethyst Void: bends space so you end up where she wants you.
-  astephanie_violet_whip: move({
-    id: 'astephanie_violet_whip',
-    name: 'Violet Whip',
+  astephanie_purple_whip: move({
+    id: 'astephanie_purple_whip',
+    name: 'Purple Whip',
     kind: 'special_punch',
     height: 'mid',
     frames: [9, 4, 18],
@@ -719,9 +719,9 @@ export const SPECIAL_MOVES = {
     effect: { type: 'reflect' },
     vfxColor: '#e9d5ff',
   }),
-  astephanie_void_orb: move({
-    id: 'astephanie_void_orb',
-    name: 'Void Orb',
+  astephanie_lorcana_attack: move({
+    id: 'astephanie_lorcana_attack',
+    name: 'Lorcana Attack',
     kind: 'special_kick',
     height: 'mid',
     frames: [15, 2, 22],
@@ -732,7 +732,7 @@ export const SPECIAL_MOVES = {
     hitstun: 20,
     blockstun: 14,
     knockback: 3,
-    effect: { type: 'projectile', style: 'void', speed: 2, radius: 13, ttl: 260, yOffset: -60 },
+    effect: { type: 'projectile', style: 'card', speed: 2, radius: 13, ttl: 260, yOffset: -60 },
     vfxColor: '#c084fc',
   }),
 

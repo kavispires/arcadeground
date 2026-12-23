@@ -80,7 +80,7 @@ export type ProjectileStyle =
   | 'heart'
   | 'skull'
   | 'pumpkin'
-  | 'void'
+  | 'card'
   | 'ring'
   | 'shockwave'
   | 'beam'

@@ -256,9 +256,9 @@ describe('specials', () => {
     expect(state.p1.x).toBeLessThan(350);
   });
 
-  it('Violet Whip pulls the opponent closer', () => {
+  it('Purple Whip pulls the opponent closer', () => {
     const state = fightingMatch('astephanie', 'kavis', { x1: 300, x2: 440 });
-    script(state, command('astephanie', 'astephanie_violet_whip'));
+    script(state, command('astephanie', 'astephanie_purple_whip'));
     run(state, 12);
     expect(p2Of(state).hp).toBe(100 - 11);
     expect(p2Of(state).x - state.p1.x).toBeLessThan(60);

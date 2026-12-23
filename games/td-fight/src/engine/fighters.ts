@@ -171,10 +171,10 @@ export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
       expression: 'neutral',
     },
     specials: [
-      { moveId: 'astephanie_violet_whip', motion: ['B', 'B'], button: 'lp' },
+      { moveId: 'astephanie_purple_whip', motion: ['B', 'B'], button: 'lp' },
       { moveId: 'astephanie_void_step', motion: ['F', 'D'], button: 'lk' },
       { moveId: 'astephanie_prism_mirror', motion: ['D', 'B'], button: 'hp' },
-      { moveId: 'astephanie_void_orb', motion: ['B', 'B', 'D'], button: 'hk' },
+      { moveId: 'astephanie_lorcana_attack', motion: ['B', 'B', 'D'], button: 'hk' },
     ],
     signatureCombo: { inputs: ['lp', 'hp', 'hk', 'lk'], totalDamage: 28 },
     victoryQuip: 'A little purple fixes everything.',
