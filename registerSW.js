@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/td-fliperama/sw.js', { scope: '/td-fliperama/' })})}
