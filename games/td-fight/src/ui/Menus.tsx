@@ -250,17 +250,25 @@ interface TitleProps {
   onReset: () => void;
 }
 
-function TitlePoster() {
+/**
+ * The key art fills the screen behind the title menu, cropped so its logo sits above the controls. Portrait screens show the whole poster over a blurred copy instead of cropping the logo.
+ */
+function TitleBackdrop() {
+  const src = `${import.meta.env.BASE_URL}td-fight/poster.jpg`;
   return (
-    <h1 className="w-[min(72vw,36dvh,20rem)]">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <img
-        src={`${import.meta.env.BASE_URL}td-fight/poster.jpg`}
-        alt="TD Fight"
-        width={1024}
-        height={1024}
-        className="aspect-square w-full rounded-2xl shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/15"
+        src={src}
+        alt=""
+        className="size-full object-cover object-[50%_45%] portrait:scale-110 portrait:blur-xl [@media(max-height:520px)]:object-[50%_30%]"
       />
-    </h1>
+      <img
+        src={src}
+        alt=""
+        className="absolute inset-x-0 top-0 hidden w-full landscape:hidden portrait:block"
+      />
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(11_7_20/0)_0%,rgb(11_7_20/0.15)_34%,rgb(11_7_20/0.85)_58%,rgb(11_7_20)_100%)]" />
+    </div>
   );
 }
 
@@ -270,13 +278,14 @@ export function TitleScreen(props: TitleProps) {
   const player = save.playerId ? FIGHTERS[save.playerId] : null;
   const lockedModesHint = !props.onQuickMatch || !props.onPractice ? 'locked-modes-hint' : undefined;
   return (
-    <Screen className="justify-center">
-      <TitlePoster />
-      <p className="-mt-2 text-sm tracking-[0.3em] text-white/60 uppercase">
-        Friends · Fists · One giant head
+    <Screen className="relative isolate justify-end pb-14">
+      <TitleBackdrop />
+      <h1 className="sr-only">TD Fight</h1>
+      <p className="text-sm font-semibold tracking-[0.3em] text-white/85 uppercase [text-shadow:0_2px_6px_#000]">
+        Friends · Fists · A fun afternoon
       </p>
       {player && (
-        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2">
+        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-ink/70 px-4 py-2 backdrop-blur-sm">
           <Portrait id={player.id} size={56} />
           <div className="text-left">
             <div className="text-xs text-white/60 uppercase">Player</div>

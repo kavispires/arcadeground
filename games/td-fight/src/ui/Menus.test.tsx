@@ -152,11 +152,10 @@ describe('Settings', () => {
       />,
     );
     expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'TD Fight' })).toBeTruthy();
     expect(
-      within(screen.getByRole('heading', { level: 1 }))
-        .getByRole('img', { name: 'TD Fight' })
-        .getAttribute('src'),
-    ).toBe('/td-fight/poster.jpg');
+      title.container.querySelector('[aria-hidden="true"] img[src="/td-fight/poster.jpg"]'),
+    ).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     title.unmount();
     render(
