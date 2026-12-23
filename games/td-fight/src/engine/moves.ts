@@ -229,7 +229,7 @@ export const CORE_MOVES = {
 const NO_BOX: Rect = { x: 0, y: 0, w: 0, h: 0 };
 
 /**
- * Kick-button specials are kicks, so they hurt THE BIG HEAD at full strength.
+ * Kick-button specials are kicks, so they hurt the final boss at full strength.
  *
  * Balance by type: projectiles 8–13 dmg with 10–15 startup; approaches 11–15 dmg, where perks (armor, invuln,
  * lifesteal, overhead) cost damage or startup; reversals 14–18 dmg with 4–6 startup but 20+ recovery on whiff.

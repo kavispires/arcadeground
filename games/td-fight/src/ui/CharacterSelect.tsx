@@ -1,8 +1,17 @@
 import clsx from 'clsx';
 import { useState } from 'react';
-import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
-import { EXTRA_STAGES, GENERIC_STAGES, HOME_STAGES, STAGES, type StageInfo } from '../engine/progression';
-import type { FighterId, GameMode, StageId } from '../engine/types';
+import { BOSS_NAME } from '../engine/boss';
+import { FIGHTER_IDS, FIGHTERS, getFighter } from '../engine/fighters';
+import {
+  BOSS_STAGE,
+  EXTRA_STAGES,
+  FUSION_STAGE,
+  GENERIC_STAGES,
+  HOME_STAGES,
+  STAGES,
+  type StageInfo,
+} from '../engine/progression';
+import type { FighterId, GameMode, OpponentId, StageId } from '../engine/types';
 import { MenuButton } from './Menus';
 import { Portrait } from './Portrait';
 
@@ -11,7 +20,7 @@ export const DIFFICULTY_LEVEL: Record<Difficulty, number> = { easy: 0.15, normal
 
 export interface SelectResult {
   p1: FighterId;
-  p2: FighterId | 'boss';
+  p2: OpponentId;
   stageId: StageId;
   difficulty: Difficulty;
 }
@@ -19,7 +28,7 @@ export interface SelectResult {
 interface Props {
   mode: GameMode;
   available: FighterId[];
-  bossAvailable: boolean;
+  specialOpponentsAvailable: boolean;
   initialFighter: FighterId;
   onStart: (result: SelectResult) => void;
   onBack: () => void;
@@ -39,14 +48,20 @@ const STAGE_GROUPS: [string, StageInfo[]][] = [
 ];
 
 /** Fighter grid (locked silhouettes) plus opponent, stage and difficulty for Quick Match / Practice. */
-export function CharacterSelect({ mode, available, bossAvailable, initialFighter, onStart, onBack }: Props) {
+export function CharacterSelect({
+  mode,
+  available,
+  specialOpponentsAvailable,
+  initialFighter,
+  onStart,
+  onBack,
+}: Props) {
   const [p1, setP1] = useState<FighterId>(available.includes(initialFighter) ? initialFighter : available[0]);
-  const opponents: (FighterId | 'boss')[] = [
-    ...available,
-    ...(bossAvailable && mode !== 'practice' ? ['boss' as const] : []),
-  ];
-  const [p2, setP2] = useState<FighterId | 'boss'>(opponents.find((id) => id !== p1) ?? opponents[0]);
+  const opponents: OpponentId[] = [...available];
+  if (specialOpponentsAvailable && mode === 'versus_ai') opponents.push('fusion', 'boss');
+  const [p2, setP2] = useState<OpponentId>(opponents.find((id) => id !== p1) ?? opponents[0]);
   const [stageId, setStageId] = useState<StageId>('backyard');
+  const fixedStage = p2 === 'boss' ? BOSS_STAGE : p2 === 'fusion' ? FUSION_STAGE : undefined;
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const custom = mode !== 'arcade';
   const def = FIGHTERS[p1];
@@ -95,12 +110,12 @@ export function CharacterSelect({ mode, available, bossAvailable, initialFighter
             <span className="text-white/60">{mode === 'practice' ? 'Dummy' : 'Opponent (CPU)'}</span>
             <select
               value={p2}
-              onChange={(event) => setP2(event.target.value as FighterId | 'boss')}
+              onChange={(event) => setP2(event.target.value as OpponentId)}
               className="rounded-lg border border-white/20 bg-ink px-2 py-1.5 text-white"
             >
               {opponents.map((id) => (
                 <option key={id} value={id}>
-                  {id === 'boss' ? 'THE BIG HEAD' : FIGHTERS[id].name}
+                  {id === 'boss' ? BOSS_NAME : getFighter(id).name}
                 </option>
               ))}
             </select>
@@ -108,8 +123,8 @@ export function CharacterSelect({ mode, available, bossAvailable, initialFighter
           <label className="flex flex-col gap-1">
             <span className="text-white/60">Stage</span>
             <select
-              value={p2 === 'boss' ? 'cosmic' : stageId}
-              disabled={p2 === 'boss'}
+              value={fixedStage ?? stageId}
+              disabled={fixedStage !== undefined}
               onChange={(event) => setStageId(event.target.value as StageId)}
               className="rounded-lg border border-white/20 bg-ink px-2 py-1.5 text-white"
             >
@@ -153,9 +168,7 @@ export function CharacterSelect({ mode, available, bossAvailable, initialFighter
         <MenuButton
           primary
           autoFocus
-          onClick={() =>
-            onStart({ p1, p2: custom ? p2 : p1, stageId: p2 === 'boss' ? 'cosmic' : stageId, difficulty })
-          }
+          onClick={() => onStart({ p1, p2: custom ? p2 : p1, stageId: fixedStage ?? stageId, difficulty })}
         >
           {mode === 'arcade' ? 'Start run' : 'Fight!'}
         </MenuButton>

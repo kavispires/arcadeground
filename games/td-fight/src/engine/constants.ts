@@ -58,6 +58,7 @@ export const ROUND_SECONDS = 99;
 export const BOSS_ROUND_SECONDS = 120;
 export const ROUNDS_TO_WIN = 2;
 export const ROUND_INTRO_FRAMES = 108;
+export const FUSION_INTRO_FRAMES = 230;
 export const FIGHT_BANNER_FRAMES = 42;
 export const ROUND_END_FRAMES = 144;
 export const KO_SLOWMO_FRAMES = 48;
@@ -70,6 +71,7 @@ export const PRACTICE_REGEN_RATE = 1.5;
 
 /** Final boss. */
 export const BOSS_MAX_HP = 260;
+export const BOSS_DRAW_SIZE = 112;
 export const BOSS_RADIUS = 46;
 export const BOSS_MIN_X = 100;
 export const BOSS_MAX_X = 700;

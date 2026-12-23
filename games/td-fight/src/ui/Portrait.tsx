@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { FRAME } from '../engine/moves';
-import type { FighterId } from '../engine/types';
+import type { CombatantId } from '../engine/types';
 import { CELL, FOOT_X } from '../renderer/mockMannequin';
 import { spriteBank } from './spriteBank';
 
 interface Props {
-  id: FighterId;
+  id: CombatantId;
   locked?: boolean;
   size?: number;
   frame?: number;

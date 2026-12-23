@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CHAIN_DAMAGE_SCALE } from './constants';
-import { FIGHTER_IDS, FIGHTERS } from './fighters';
+import { CHAIN_DAMAGE_SCALE, FIGHT_BANNER_FRAMES } from './constants';
+import { FIGHTER_IDS, FIGHTERS, FUSION_FIGHTER, isFighterId } from './fighters';
 import { EMPTY_INPUT } from './inputBuffer';
 import { getMove, isSpecialKind, UNIVERSAL_COMBO } from './moves';
+import { createMatch, toHudSnapshot } from './simulation';
 import { eventsOf, fightingMatch, p2Of, press, run, script } from './testUtils';
 import type { Button, Facing, FighterId, InputFrame, Motion, MotionDir } from './types';
 
@@ -44,7 +45,7 @@ describe('fighter roster', () => {
       for (const special of def.specials) {
         const move = getMove(special.moveId);
         expect(isSpecialKind(move.kind)).toBe(true);
-        // Kick-button specials are kicks, so they hurt THE BIG HEAD at full strength.
+        // Kick-button specials are kicks, so they hurt the final boss at full strength.
         expect(move.kind).toBe(special.button.endsWith('k') ? 'special_kick' : 'special_punch');
         allMoves.add(special.moveId);
         allMotions.add(special.motion.join(''));
@@ -59,6 +60,43 @@ describe('fighter roster', () => {
     expect(allMoves.size).toBe(32);
     expect(allMotions.size).toBe(32);
     expect(UNIVERSAL_COMBO.totalDamage).toBe(22);
+  });
+
+  describe('Kafladidristemarmaris', () => {
+    const encounter = () =>
+      createMatch({ mode: 'versus_ai', p1: 'kavis', p2: 'fusion', stageId: 'sanctum', seed: 7 });
+
+    it('can perform a special from each of the eight fighters without joining the playable roster', () => {
+      expect(isFighterId('fusion')).toBe(false);
+      for (const id of FIGHTER_IDS) {
+        const borrowed = FUSION_FIGHTER.specials.filter((special) =>
+          FIGHTERS[id].specials.some(({ moveId }) => moveId === special.moveId),
+        );
+        expect(borrowed).toHaveLength(1);
+        const [special] = borrowed;
+        const state = encounter();
+        run(state, state.phaseTimer);
+        for (const [input, frames] of motionSteps(special.motion, special.button, -1)) {
+          run(state, frames, idle, input);
+        }
+        expect(p2Of(state).currentMoveId).toBe(special.moveId);
+      }
+    });
+
+    it('holds gameplay for the reveal, then automatically signals fight and starts the clock', () => {
+      const state = encounter();
+      const startingTime = state.timerFrames;
+      expect(toHudSnapshot(state).fusionReveal).toBe(true);
+      expect(state.events).toContainEqual({ type: 'fusion_intro' });
+      run(state, state.phaseTimer - FIGHT_BANNER_FRAMES, press('right', 'lp'));
+      expect(state.p1.x).toBe(300);
+      expect(state.timerFrames).toBe(startingTime);
+      expect(toHudSnapshot(state)).toMatchObject({ fusionReveal: false, bannerText: 'FIGHT!' });
+      expect(state.events).toContainEqual({ type: 'fight' });
+      run(state, FIGHT_BANNER_FRAMES + 1);
+      expect(state.phase).toBe('fighting');
+      expect(state.timerFrames).toBe(startingTime - 1);
+    });
   });
 
   it('keeps every special inside its balance band', () => {

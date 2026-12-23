@@ -1,14 +1,14 @@
 # TD Fight — Complete Build & Copilot Specification
 
 > **Arcadeground note.** This game lives in Arcadeground (not Replayground) and deviates from the spec below where noted:
-> - **Single-player only.** Arcade ladder, Quick Match vs CPU and Practice. There is no Local 2P mode or second-player bindings; the second fighter is always the CPU (or the practice dummy). "Unlock All" simply unlocks every fighter.
+> - **Single-player only.** Arcade ladder, Quick Match vs CPU and Practice. There is no Local 2P mode or second-player bindings; the second fighter is always the CPU (or the practice dummy). "Unlock all fighters" opens the roster and lets you challenge Kafladidristemarmaris and Yvolanda in Quick Match without clearing Arcade. Neither is playable.
 > - **Fighter switching in Arcade.** After each ladder win, the next Ladder Intro lets you swap to any unlocked fighter (click a portrait or press ← / →). The ladder itself stays the same.
 > - Keyboard: WASD or Arrows to move, U/I/J/K for LP/HP/LK/HK, O or Space to block, L or Shift to run; one gamepad (SNES MK3 layout). Touch overlay on phones in landscape.
-> - The arcade ladder shuffles the 7 other friends (seeded per run) and visits each rival's home stage, then THE BIG HEAD on Cosmic Mindscape. Home stages: Kavis's karaoke bar, Flaviane's café, Marcelo's RPG game room, Mariana's beach, Didigo's lab, Drica's pumpkin hollow, AStephanie's dollar store and Maris's Pilates loft. Quick Match and Practice also offer the 4 generic arenas and 4 extra stages (Canopy Groove, Tidal Harbor, Blackthorn Ruins, Amethyst Sanctum).
+> - The arcade ladder shuffles the 7 other friends (seeded per run) and visits each rival's home stage, then pits you against Kafladidristemarmaris in Amethyst Sanctum before Yvolanda on Cosmic Mindscape. The fusion rival borrows one special from each friend and has a cinematic reveal before round one. Home stages: Kavis's karaoke bar, Flaviane's café, Marcelo's RPG game room, Mariana's beach, Didigo's lab, Drica's pumpkin hollow, AStephanie's dollar store and Maris's Pilates loft. Quick Match and Practice also offer the 4 generic arenas and 4 extra stages (Canopy Groove, Tidal Harbor, Blackthorn Ruins, Amethyst Sanctum).
 > - Original synth music: a menu theme plus one fast loop per arena (160–188 BPM, the boss fastest). Each 16-bar loop builds from groove to 16th-note hats, arpeggios and a final key lift. Music ducks in the pause menu and follows the sound toggle. Menus click, confirm and go back with their own sounds; pausing, resuming and starting a fight have stingers. Export the scores with `yarn midi:td-fight <output-directory>`.
 > - Rules the spec left open: no throw escape; time-over goes to the higher HP percentage (a tie is a draw); the boss fight is a single round; dial-a-combo links that can still continue push back only lightly so 4-hit combos stay in range.
 > - **Roster rework.** Each fighter has 4 specials with distinct directional inputs, new outfit colors and new powers. Use the first roster table in Section 6; the original roster and build plan are historical.
-> - The template PNG comes from `yarn templates:td-fight` (Node + `@napi-rs/canvas`).
+> - `yarn templates:td-fight` generates both Sprite Inspector downloads: the humanoid sheet and a single centered sprite reference for Yvolanda. Save the finished boss art as `games/td-fight/assets/boss/head.png`.
 
 > **How to use this file:** Drop this file into your repository (e.g., `docs/TD_FIGHT_SPEC.md` or `games/td-fight/td_fight_spec.md`). Review the **Product Defaults** table in Section 2, tweak any checkbox or fighter power you want to change, and feed the **Phased Copilot Prompts** in Section 13 to GitHub Copilot one phase at a time.
 
@@ -43,7 +43,7 @@ Sensible defaults are pre-selected below for items not explicitly pinned down ye
 | **Target art style** | `[x]` **Crisp stylized 2D comic / 16-bit hybrid** (`128x128` per frame, nearest/clean scaling)        | `[ ]` Strict low-res pixel art                   |
 | **Match format**     | `[x]` **Best of 3 rounds** (first to 2 KOs), `99 s` timer                                             | `[ ]` Best of 1                                  |
 | **Boss kick rule**   | `[x]` **Kicks deal 100% damage**; punches deal `20%` chip with a metallic _clink_ & "KICK IT!" hint   | `[ ]` Punches deal `0%` damage                   |
-| **Final Boss name**  | `[x]` **THE BIG HEAD** (placeholder, easy to rename in `boss.ts`)                                     | _(Rename anytime)_                               |
+| **Final Boss name**  | `[x]` **Yvolanda**                                                                                    | _(Defined in `boss.ts`)_                         |
 | **Tech stack**       | `[x]` **TypeScript + Vite + React + HTML5 Canvas 2D** (Vitest for engine tests)                       | _(Adapt to hub stack)_                           |
 | **Persistence**      | `[x]` **LocalStorage** (selected player identity, unlocked fighters, arcade wins, mute)               | `[ ]` None                                       |
 
@@ -189,7 +189,7 @@ Add a `skeletonType: 'humanoid' | 'child' | 'quadruped'` field to `FighterDefini
 
 Every fighter shares the core normals above but has **4 specials with unique direction sequences**, **1 signature 4-hit dial-a-combo**, and **1 goofy victory pose/quote**. Each fighter has one two-tap special and three three-tap specials. `F` means toward the opponent, `B` means away and `D` means down. See **Pause → Moves** for the current fighter's commands.
 
-Kick-button specials are kicks, so they hurt THE BIG HEAD at full strength. **Balance by type:** projectiles deal `8–13` with `10–15` startup frames (faster or longer-reaching ones hit softer); approaches deal `11–15`, and perks (armor, projectile invulnerability, lifesteal, overhead) cost damage or startup; reversals deal `14–18` with `4–6` startup but `20+` recovery frames when whiffed.
+Kick-button specials are kicks, so they hurt Yvolanda at full strength. **Balance by type:** projectiles deal `8–13` with `10–15` startup frames (faster or longer-reaching ones hit softer); approaches deal `11–15`, and perks (armor, projectile invulnerability, lifesteal, overhead) cost damage or startup; reversals deal `14–18` with `4–6` startup but `20+` recovery frames when whiffed.
 
 |  \#   | Name           | Visual Reference & Mock Palette                                                                                                                            | Archetype & Power                        |   HP / Speed   | Signature Specials & Inputs                                                                                                                                                                                                                                                                                                                                                                       | 4-Hit Dial-a-Combo          | Victory Quip                              |
 | :---: | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------- | :------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------- | :---------------------------------------- |
@@ -226,7 +226,7 @@ Kick-button specials are kicks, so they hurt THE BIG HEAD at full strength. **Ba
 ### Arcade Ladder (Core Mode)
 
 1. Player picks any **unlocked** fighter (only their own on the very first run).
-2. Builds an **8-match ladder**: the **7 remaining friends** in a shuffled (or fixed escalating) order, followed by **Match 8: THE BIG HEAD**.
+2. Builds a **9-match ladder**: the **7 remaining friends** in a shuffled order, followed by Kafladidristemarmaris and then Yvolanda.
 3. **Recruit on Victory:** Defeating a friend in Match 1–7 triggers a celebratory **"NEW FIGHTER JOINED!"** banner/modal, adds their ID to `save.unlockedIds`, and saves immediately to `localStorage`.
 4. **Continue:** Losing a match offers **Retry Match** (resets just that fight) or **Return to Select** (keeps every fighter unlocked so far).
 5. **AI Scaling:** AI reaction delay scales smoothly from Match 1 (`0.55 s` delay, rarely blocks or combos) to Match 7 (`0.18 s` delay, blocks jumps, uses both specials and occasional combos).
@@ -594,7 +594,7 @@ Feed Copilot **one phase at a time**, verify tests pass and playtest quickly bef
 
 #### Phase 4 — Final Boss (The Giant Floating Head)
 
-> Read `td_fight_spec.md` (Section 8). Implement `src/engine/boss.ts` for **THE BIG HEAD** (`260 HP`, single round, `120s` timer).
+> Read `td_fight_spec.md` (Section 8). Implement `src/engine/boss.ts` for **Yvolanda** (`260 HP`, single round, `120s` timer).
 >
 > - **Kick weakness:** Kicks and kick-based specials deal `100%` damage (`1.35x` for `Jump Kick`); punches deal `20%` chip damage and trigger a metallic _clink_ event plus a floating `"KICK IT!"` hint (first 3 times).
 > - **3 escalating phases:** Phase 1 (`100–66%`: figure-8 patrol + telegraphed Low Swoop), Phase 2 (`65–33%`: adds telegraphed diagonal Eye Beams + 3-orb Sneeze Blast), Phase 3 (`32–0%`: red tint, Double Swoops + Head Slam creating a low shockwave followed by a `1.8s` dizzy state on the floor).

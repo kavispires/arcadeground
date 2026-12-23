@@ -4,7 +4,7 @@ import { BOSS_MAX_X, BOSS_MAX_Y, BOSS_MIN_X, BOSS_MIN_Y, FLOOR_Y } from './const
 import { getMove } from './moves';
 import { bossOf, eventsOf, fightingMatch, run } from './testUtils';
 
-describe('THE BIG HEAD', () => {
+describe('Yvolanda', () => {
   it('takes full damage from kicks, 1.35x from jump kicks and 20% from punches', () => {
     const state = fightingMatch('kavis', 'boss');
     const boss = bossOf(state);

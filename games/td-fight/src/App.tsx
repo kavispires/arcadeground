@@ -3,9 +3,10 @@ import { Pause, RotateCcw, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundEngine } from './audio/soundEngine';
 import { ladderDifficulty } from './engine/ai';
-import { FIGHTERS } from './engine/fighters';
+import { BOSS_NAME } from './engine/boss';
+import { FIGHTERS, getFighter, isFighterId } from './engine/fighters';
 import { buildLadder, type LadderMatch } from './engine/progression';
-import type { FighterId, GameMode, HudSnapshot } from './engine/types';
+import type { FighterId, GameMode, HudSnapshot, OpponentId } from './engine/types';
 import { availableFighters, useSaveStore } from './state/useSaveStore';
 import { CharacterSelect, DIFFICULTY_LEVEL, type SelectResult } from './ui/CharacterSelect';
 import { FightHud } from './ui/FightHud';
@@ -47,7 +48,7 @@ interface Session {
   id: number;
   mode: GameMode;
   p1: FighterId;
-  p2: FighterId | 'boss';
+  p2: OpponentId;
   stageId: LadderMatch['stageId'];
   difficulty: number;
   seed: number;
@@ -90,6 +91,7 @@ export function App() {
   const sound = useMemo(() => new SoundEngine(), []);
   useGamepadMenu(screen.kind !== 'fight' || paused || outcome.kind !== 'none', () => sound.ui('move'));
   const stageTrack = screen.kind === 'fight' && hud?.phase !== 'match_end' ? session?.stageId : undefined;
+  const fusionReveal = stageTrack && session?.p2 === 'fusion' && (!hud || hud.fusionReveal);
 
   useEffect(() => {
     const unlock = (event: Event) => {
@@ -127,13 +129,14 @@ export function App() {
   useEffect(() => {
     sound.muted = save.muted;
     const update = () => {
-      const volume = save.muted || document.hidden ? 0 : stageTrack ? (paused ? 0.24 : 0.72) : 0.48;
+      const volume =
+        save.muted || document.hidden ? 0 : stageTrack ? (paused || fusionReveal ? 0.24 : 0.72) : 0.48;
       sound.setMusic(stageTrack ?? 'menu', volume);
     };
     update();
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
-  }, [sound, save.muted, stageTrack, paused]);
+  }, [sound, save.muted, stageTrack, paused, fusionReveal]);
 
   const controller = useMemo(
     () =>
@@ -173,7 +176,7 @@ export function App() {
   const startSession = useCallback(
     (next: Omit<Session, 'id' | 'seed'>) => {
       sound.unlock();
-      sound.ui('fight');
+      if (next.p2 !== 'fusion') sound.ui('fight');
       sessionCount.current += 1;
       setHud(null);
       setPaused(false);
@@ -229,7 +232,7 @@ export function App() {
       setOutcome({ kind: 'lost' });
       return;
     }
-    if (session.mode === 'arcade' && session.p2 !== 'boss') {
+    if (session.mode === 'arcade' && isFighterId(session.p2)) {
       const isNew = useSaveStore.getState().unlock(session.p2);
       if (isNew) sound.unlockJingle();
       setOutcome(isNew ? { kind: 'unlock', id: session.p2 } : { kind: 'won' });
@@ -311,7 +314,7 @@ export function App() {
         <CharacterSelect
           mode={screen.mode}
           available={availableFighters(save)}
-          bossAvailable={save.bossDefeated}
+          specialOpponentsAvailable={save.bossDefeated || save.unlockAllPartyMode}
           initialFighter={save.playerId}
           onStart={(result) => onSelect(screen.mode, result)}
           onBack={() => setScreen({ kind: 'title' })}
@@ -351,7 +354,8 @@ export function App() {
   }
 
   if (screen.kind === 'fight' && session && controller) {
-    const opponentName = session.p2 === 'boss' ? 'THE BIG HEAD' : FIGHTERS[session.p2].name;
+    const opponent = session.p2 === 'boss' ? null : getFighter(session.p2);
+    const opponentName = opponent?.name ?? BOSS_NAME;
     const arcade = session.mode === 'arcade';
     const ended = hud?.phase === 'match_end';
     const overlayPads = coarsePointer && shortLandscape;
@@ -388,7 +392,9 @@ export function App() {
             <MatchEnd
               won
               title={
-                arcade && session.p2 === 'boss' ? 'THE BIG HEAD FALLS!' : `${FIGHTERS[session.p1].name} wins!`
+                arcade && session.p2 === 'boss'
+                  ? `${BOSS_NAME.toUpperCase()} FALLS!`
+                  : `${FIGHTERS[session.p1].name} wins!`
               }
               quip={FIGHTERS[session.p1].victoryQuip}
               primaryLabel={arcade ? (session.p2 === 'boss' ? 'Victory!' : 'Next match') : 'Rematch'}
@@ -401,7 +407,7 @@ export function App() {
             <MatchEnd
               won={false}
               title={`${opponentName} wins`}
-              quip={session.p2 === 'boss' ? 'The head floats on, smug.' : FIGHTERS[session.p2].victoryQuip}
+              quip={opponent?.victoryQuip ?? 'The head floats on, smug.'}
               primaryLabel="Retry match"
               onPrimary={retry}
               secondaryLabel={arcade ? 'Return to select' : 'Menu'}

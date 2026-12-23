@@ -212,6 +212,14 @@ export class SoundEngine {
             this.tone(f, f, 0.14, 'square', 0.14, i * 0.14);
           });
           break;
+        case 'fusion_intro':
+          this.tone(65, 130, 1.4, 'sawtooth', 0.16);
+          [131, 147, 175, 196, 233, 262, 294, 349].forEach((f, i) => {
+            this.tone(f, f, 0.22, 'triangle', 0.17, i * 0.16);
+          });
+          for (const f of [175, 262, 349, 523]) this.tone(f, f, 0.6, 'square', 0.07, 1.32);
+          this.hiss(0.45, 0.18, 2200);
+          break;
         case 'fight':
           this.tone(784, 784, 0.25, 'square', 0.2);
           this.hiss(0.25, 0.2, 2000);

@@ -48,16 +48,22 @@ describe('AI', () => {
 });
 
 describe('arcade ladder', () => {
-  it('shuffles the other 7 friends and ends with the boss', () => {
+  it('shuffles only the other seven friends, then stages the fusion rival before the boss', () => {
     const ladder = buildLadder('kavis', 42);
-    expect(ladder).toHaveLength(8);
-    expect(ladder[7]).toEqual({ opponent: 'boss', stageId: 'cosmic' });
+    expect(ladder.slice(7)).toEqual([
+      { opponent: 'fusion', stageId: 'sanctum' },
+      { opponent: 'boss', stageId: 'cosmic' },
+    ]);
     const friends = ladder.slice(0, 7).map((m) => m.opponent);
     for (const match of ladder.slice(0, 7)) expect(match.stageId).toBe(match.opponent);
     expect(new Set(friends).size).toBe(7);
     expect(friends).not.toContain('kavis');
     expect(buildLadder('kavis', 42)).toEqual(ladder);
-    expect(buildLadder('kavis', 43).map((m) => m.opponent)).not.toEqual(friends);
+    expect(
+      buildLadder('kavis', 43)
+        .slice(0, 7)
+        .map((m) => m.opponent),
+    ).not.toEqual(friends);
   });
 
   it('offers each fighter home, four generic and four extra arenas, and the separate boss arena', () => {

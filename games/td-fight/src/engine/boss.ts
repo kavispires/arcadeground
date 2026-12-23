@@ -28,7 +28,7 @@ import type {
   MoveDefinition,
 } from './types';
 
-export const BOSS_NAME = 'THE BIG HEAD';
+export const BOSS_NAME = 'Yvolanda';
 
 const BOSS_CONTACT_SWOOP: MoveDefinition = {
   id: 'boss_swoop',
@@ -265,7 +265,7 @@ function contact(state: MatchState, boss: BossState, target: FighterState, def: 
   boss.hitstop = HITSTOP.heavy;
 }
 
-/** One fixed tick of THE BIG HEAD. */
+/** One fixed tick of the boss. */
 export function updateBoss(state: MatchState, boss: BossState, target: FighterState): void {
   if (boss.comboTimer > 0) boss.comboTimer -= 1;
   if (boss.flashTimer > 0) boss.flashTimer -= 1;

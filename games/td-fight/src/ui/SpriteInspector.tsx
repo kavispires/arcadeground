@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { Download, Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import bossTemplateUrl from '../../assets/boss/big_head_template.png?url';
+import { BOSS_NAME } from '../engine/boss';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
 import { CORE_MOVES, FRAME_LABELS } from '../engine/moves';
 import type { FighterId } from '../engine/types';
@@ -239,7 +241,14 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
           download="humanoid_template_4x4.png"
           className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-yellow-300/50 px-3 py-1 text-yellow-200 hover:bg-yellow-300/10"
         >
-          <Download className="size-4" aria-hidden="true" /> Template PNG
+          <Download className="size-4" aria-hidden="true" /> Fighter template PNG
+        </a>
+        <a
+          href={bossTemplateUrl}
+          download="big_head_template.png"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-yellow-300/50 px-3 py-1 text-yellow-200 hover:bg-yellow-300/10"
+        >
+          <Download className="size-4" aria-hidden="true" /> {BOSS_NAME} template PNG
         </a>
       </div>
       {warning && <p className="rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-200">{warning}</p>}
@@ -299,8 +308,13 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
             }}
           />
           <p className="text-sm text-white/60">
-            Save finished sheets as <code>games/td-fight/assets/fighters/&lt;id&gt;/sheet.png</code> (boss:{' '}
-            <code>assets/boss/head.png</code>) and reload. Facing right, feet on the red line, 128×128 cells.
+            Save fighter sheets as <code>games/td-fight/assets/fighters/&lt;id&gt;/sheet.png</code> and
+            reload. Facing right, feet on the red line, 128×128 cells.
+          </p>
+          <p className="text-sm text-white/60">
+            {BOSS_NAME} uses one centered, front-facing 512×512 PNG, not a sheet. The red guides mark the
+            hitbox and center. Remove the guides, keep the background transparent, and save as{' '}
+            <code>games/td-fight/assets/boss/head.png</code>.
           </p>
         </div>
       </div>

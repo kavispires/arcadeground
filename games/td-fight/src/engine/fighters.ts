@@ -1,6 +1,6 @@
-import type { FighterDefinition, FighterId } from './types';
+import type { CombatantId, FighterDefinition, FighterId } from './types';
 
-export const FIGHTERS: Record<FighterId, FighterDefinition> = {
+export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
   kavis: {
     id: 'kavis',
     name: 'Kavis',
@@ -209,10 +209,43 @@ export const FIGHTERS: Record<FighterId, FighterDefinition> = {
 
 export const FIGHTER_IDS = Object.keys(FIGHTERS) as FighterId[];
 
-export function getFighter(id: FighterId): FighterDefinition {
-  return FIGHTERS[id];
+export const FUSION_FIGHTER: FighterDefinition<'fusion'> = {
+  id: 'fusion',
+  name: 'Kafladidristemarmaris',
+  skeletonType: 'humanoid',
+  archetype: 'Fusion',
+  powerName: 'Eightfold Convergence',
+  maxHp: 120,
+  speedMult: 1.06,
+  appearance: {
+    skin: FIGHTERS.kavis.appearance.skin,
+    hair: FIGHTERS.mariana.appearance.hair,
+    hairAccent: '#e879f9',
+    hairStyle: FIGHTERS.maris.appearance.hairStyle,
+    hasGlasses: true,
+    build: 'broad',
+    outfitPrimary: '#7c3aed',
+    outfitSecondary: '#facc15',
+    expression: 'mad',
+  },
+  specials: [
+    FIGHTERS.kavis.specials[0],
+    FIGHTERS.flaviane.specials[1],
+    FIGHTERS.marcelo.specials[3],
+    FIGHTERS.mariana.specials[2],
+    FIGHTERS.didigo.specials[0],
+    FIGHTERS.drica.specials[1],
+    FIGHTERS.astephanie.specials[1],
+    FIGHTERS.maris.specials[3],
+  ],
+  signatureCombo: { inputs: ['lk', 'hp', 'lp', 'hk'], totalDamage: 32 },
+  victoryQuip: 'Eight voices. One victory.',
+};
+
+export function getFighter(id: CombatantId): FighterDefinition {
+  return id === 'fusion' ? FUSION_FIGHTER : FIGHTERS[id];
 }
 
 export function isFighterId(value: unknown): value is FighterId {
-  return typeof value === 'string' && value in FIGHTERS;
+  return typeof value === 'string' && Object.hasOwn(FIGHTERS, value);
 }

@@ -1,4 +1,4 @@
-import { BOSS_PROJECTILE_DEFS, bossBox, createBoss, hitBoss, updateBoss } from './boss';
+import { BOSS_NAME, BOSS_PROJECTILE_DEFS, bossBox, createBoss, hitBoss, updateBoss } from './boss';
 import {
   activeHitbox,
   circleOverlapsBox,
@@ -18,6 +18,7 @@ import {
   DIAL_CANCEL_WINDOW,
   FIGHT_BANNER_FRAMES,
   FLOOR_Y,
+  FUSION_INTRO_FRAMES,
   GRAVITY,
   JUMP_CLEAR_HEIGHT,
   JUMP_FORWARD_SPEED,
@@ -62,9 +63,9 @@ import {
 import { CORE_MOVES, DIAL_MOVES, getMove, totalFrames, UNIVERSAL_COMBO } from './moves';
 import type {
   Button,
+  CombatantId,
   Facing,
   FighterAction,
-  FighterId,
   FighterState,
   GameEvent,
   HudSnapshot,
@@ -77,7 +78,7 @@ import type {
   Slot,
 } from './types';
 
-export function createFighter(defId: FighterId, slot: Slot): FighterState {
+export function createFighter(defId: CombatantId, slot: Slot): FighterState {
   const def = getFighter(defId);
   return {
     slot,
@@ -130,7 +131,7 @@ export function createMatch(setup: MatchSetup): MatchState {
     frame: 0,
     rngState: setup.seed >>> 0,
     phase: 'round_intro',
-    phaseTimer: ROUND_INTRO_FRAMES,
+    phaseTimer: setup.p2 === 'fusion' ? FUSION_INTRO_FRAMES : ROUND_INTRO_FRAMES,
     paused: false,
     round: 1,
     suddenDeath: false,
@@ -151,7 +152,11 @@ export function createMatch(setup: MatchSetup): MatchState {
     events: [],
   };
   if (bossFight) state.p1.x = 260;
-  state.events.push({ type: 'round_start', round: 1, label: roundLabel(state) });
+  state.events.push(
+    setup.p2 === 'fusion'
+      ? { type: 'fusion_intro' }
+      : { type: 'round_start', round: 1, label: roundLabel(state) },
+  );
   return state;
 }
 
@@ -1041,7 +1046,7 @@ function bannerFor(state: MatchState): { text: string | null; sub: string | null
     if (state.roundWinner === 'draw')
       return { text: 'DRAW', sub: state.suddenDeath ? 'Sudden death next!' : null };
     const winner = state.roundWinner === 0 ? state.p1 : state.roundWinner === 1 ? state.p2 : null;
-    const name = winner ? getFighter(winner.defId).name.toUpperCase() : 'THE BIG HEAD';
+    const name = (winner ? getFighter(winner.defId).name : BOSS_NAME).toUpperCase();
     const perfect = winner && winner.hp >= winner.maxHp ? 'PERFECT!' : null;
     return { text: `${name} WINS`, sub: perfect };
   }
@@ -1082,7 +1087,7 @@ export function toHudSnapshot(state: MatchState): HudSnapshot {
         }
       : {
           id: 'boss',
-          name: boss?.name ?? 'THE BIG HEAD',
+          name: boss?.name ?? BOSS_NAME,
           hp: boss?.hp ?? 0,
           maxHp: boss?.maxHp ?? 1,
           run: 0,
@@ -1092,6 +1097,11 @@ export function toHudSnapshot(state: MatchState): HudSnapshot {
         },
     bannerText: banner.text,
     bannerSub: banner.sub,
+    fusionReveal:
+      p2?.defId === 'fusion' &&
+      state.round === 1 &&
+      state.phase === 'round_intro' &&
+      state.phaseTimer > FIGHT_BANNER_FRAMES,
     combo: combo
       ? {
           slot: combo.slot,

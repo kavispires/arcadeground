@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { Gamepad2, HelpCircle, ScanEye, Swords, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { BOSS_NAME } from '../engine/boss';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
 import { getMove } from '../engine/moves';
 import type { LadderMatch } from '../engine/progression';
@@ -131,7 +132,9 @@ export function TitleScreen(props: TitleProps) {
           </div>
           <div className="ml-4 text-left text-sm text-white/70">
             <div>Roster {save.unlockAllPartyMode ? '8 (all unlocked)' : save.unlockedIds.length} / 8</div>
-            <div>{save.bossDefeated ? `Big Head beaten ×${save.arcadeClears}` : 'Big Head undefeated'}</div>
+            <div>
+              {save.bossDefeated ? `${BOSS_NAME} beaten ×${save.arcadeClears}` : `${BOSS_NAME} undefeated`}
+            </div>
           </div>
         </div>
       )}
@@ -264,15 +267,26 @@ export function LadderIntro({
         </div>
         <span className="arcade-title font-display text-6xl font-black text-yellow-300 italic">VS</span>
         <div className="flex animate-[rise_0.4s_ease-out] flex-col items-center">
-          {boss ? (
+          {match.opponent === 'boss' ? (
             <div className="flex size-40 items-center justify-center text-8xl" aria-hidden="true">
               🗿
             </div>
+          ) : match.opponent === 'fusion' ? (
+            <div
+              className="flex size-40 items-center justify-center text-8xl text-fuchsia-300"
+              aria-hidden="true"
+            >
+              ?
+            </div>
           ) : (
-            <Portrait id={match.opponent as FighterId} size={160} flip breathe />
+            <Portrait id={match.opponent} size={160} flip breathe />
           )}
           <span className="font-display text-3xl font-black text-white">
-            {boss ? 'THE BIG HEAD' : FIGHTERS[match.opponent as FighterId].name}
+            {match.opponent === 'boss'
+              ? BOSS_NAME
+              : match.opponent === 'fusion'
+                ? 'Unknown rival'
+                : FIGHTERS[match.opponent].name}
           </span>
         </div>
       </div>
@@ -604,14 +618,14 @@ export function ArcadeVictory({ player, onDone }: { player: FighterId; onDone: (
     <Screen className="justify-center">
       <Logo small />
       <h2 className="font-display animate-[pop_0.5s_ease-out] text-center text-5xl font-black text-white">
-        THE BIG HEAD IS DOWN!
+        {BOSS_NAME.toUpperCase()} IS DOWN!
       </h2>
       <Portrait id={player} size={180} frame={10} />
       <p className="max-w-md text-center text-lg text-white/80">
-        {def.name} kicked the giant floating head into next week. “{def.victoryQuip}”
+        {def.name} kicked {BOSS_NAME} into next week. “{def.victoryQuip}”
       </p>
       <p className="text-white/60">
-        Every fighter you beat stays on your roster. THE BIG HEAD is now in Quick Match.
+        Every friend you beat stays on your roster. {BOSS_NAME} is now in Quick Match.
       </p>
       <MenuButton primary autoFocus back onClick={onDone}>
         Back to title
@@ -663,7 +677,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
             signature. Each link costs Run meter.
           </li>
           <li>
-            THE BIG HEAD only fears <b>kicks</b>. Jump kicks deal extra; punches just clink.
+            {BOSS_NAME} only fears <b>kicks</b>. Jump kicks deal extra; punches just clink.
           </li>
         </ul>
         <h3 className="font-display mt-4 mb-2 text-xl font-black">Specials</h3>

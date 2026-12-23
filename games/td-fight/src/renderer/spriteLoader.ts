@@ -1,5 +1,5 @@
-import { FIGHTERS } from '../engine/fighters';
-import type { FighterAppearance, FighterId } from '../engine/types';
+import { getFighter } from '../engine/fighters';
+import type { CombatantId, FighterAppearance } from '../engine/types';
 import { chromaKey, hasMagentaBackground } from './chroma';
 import { type Ctx2D, drawMannequinSheet } from './mockMannequin';
 
@@ -81,8 +81,9 @@ function altAppearance(look: FighterAppearance): FighterAppearance {
   return { ...look, outfitPrimary: look.outfitSecondary, outfitSecondary: look.outfitPrimary };
 }
 
-function customUrl(id: FighterId): string | undefined {
-  return Object.entries(SHEET_URLS).find(([path]) => path.includes(`/fighters/${id}/sheet.png`))?.[1];
+function customUrl(id: CombatantId): string | undefined {
+  const folder = id === 'fusion' ? 'kafladidristemarmaris' : id;
+  return SHEET_URLS[`../../assets/fighters/${folder}/sheet.png`];
 }
 
 export function bossHeadUrl(): string | undefined {
@@ -90,8 +91,8 @@ export function bossHeadUrl(): string | undefined {
 }
 
 export class SpriteBank {
-  private sheets = new Map<FighterId, FighterSheets>();
-  private loading = new Set<FighterId>();
+  private sheets = new Map<CombatantId, FighterSheets>();
+  private loading = new Set<CombatantId>();
   bossHead: HTMLCanvasElement | null = null;
 
   constructor() {
@@ -105,10 +106,10 @@ export class SpriteBank {
   }
 
   /** Sheets are generated from the mannequin immediately and swapped for custom art once it loads. */
-  get(id: FighterId): FighterSheets {
+  get(id: CombatantId): FighterSheets {
     let sheets = this.sheets.get(id);
     if (!sheets) {
-      const look = FIGHTERS[id].appearance;
+      const look = getFighter(id).appearance;
       const base = mockSheet(look);
       sheets = {
         custom: false,
@@ -122,7 +123,7 @@ export class SpriteBank {
     return sheets;
   }
 
-  private loadCustom(id: FighterId): void {
+  private loadCustom(id: CombatantId): void {
     const url = customUrl(id);
     if (!url || this.loading.has(id)) return;
     this.loading.add(id);

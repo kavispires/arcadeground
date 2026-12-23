@@ -1,6 +1,6 @@
 import { FIGHTER_IDS, FIGHTERS } from './fighters';
 import { randomInt } from './prng';
-import type { FighterId, StageId } from './types';
+import type { FighterId, OpponentId, StageId } from './types';
 
 export interface StageInfo {
   id: StageId;
@@ -15,6 +15,7 @@ export const GENERIC_STAGES: StageInfo[] = [
 ];
 
 export const BOSS_STAGE: StageId = 'cosmic';
+export const FUSION_STAGE: StageId = 'sanctum';
 
 const HOME_NAMES: Record<FighterId, string> = {
   kavis: 'Neon Karaoke Bar',
@@ -46,14 +47,12 @@ export const STAGES: StageInfo[] = [
   { id: BOSS_STAGE, name: 'Cosmic Mindscape' },
 ];
 
-export type LadderOpponent = FighterId | 'boss';
-
 export interface LadderMatch {
-  opponent: LadderOpponent;
+  opponent: OpponentId;
   stageId: StageId;
 }
 
-/** The 7 other friends in a seeded shuffle, then THE BIG HEAD. */
+/** The seven other friends, the fusion rival, then the final boss. */
 export function buildLadder(playerId: FighterId, seed: number): LadderMatch[] {
   const holder = { rngState: seed >>> 0 };
   const others = FIGHTER_IDS.filter((id) => id !== playerId);
@@ -65,7 +64,7 @@ export function buildLadder(playerId: FighterId, seed: number): LadderMatch[] {
     opponent,
     stageId: opponent,
   }));
-  matches.push({ opponent: 'boss', stageId: BOSS_STAGE });
+  matches.push({ opponent: 'fusion', stageId: FUSION_STAGE }, { opponent: 'boss', stageId: BOSS_STAGE });
   return matches;
 }
 

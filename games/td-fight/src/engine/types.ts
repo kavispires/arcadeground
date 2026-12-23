@@ -16,6 +16,9 @@ export type Dir = MotionDir | 'U';
 export type FighterId =
   'kavis' | 'flaviane' | 'marcelo' | 'mariana' | 'didigo' | 'drica' | 'astephanie' | 'maris';
 
+export type CombatantId = FighterId | 'fusion';
+export type OpponentId = CombatantId | 'boss';
+
 export type GenericStageId = 'backyard' | 'rooftop' | 'boardwalk' | 'downtown';
 /** Bonus arenas: the first drafts of Kavis's, Marcelo's, Mariana's and AStephanie's homes. */
 export type ExtraStageId = 'canopy' | 'harbor' | 'ruins' | 'sanctum';
@@ -180,8 +183,8 @@ export interface FighterAppearance {
   build?: 'normal' | 'broad' | 'slim';
 }
 
-export interface FighterDefinition {
-  id: FighterId;
+export interface FighterDefinition<Id extends CombatantId = CombatantId> {
+  id: Id;
   name: string;
   skeletonType: SkeletonType;
   archetype: string;
@@ -189,7 +192,7 @@ export interface FighterDefinition {
   maxHp: number;
   speedMult: number;
   appearance: FighterAppearance;
-  specials: [SpecialInput, SpecialInput, SpecialInput, SpecialInput];
+  specials: readonly SpecialInput[];
   signatureCombo: { inputs: Button[]; totalDamage: number };
   victoryQuip: string;
 }
@@ -201,7 +204,7 @@ export interface DirPress {
 
 export interface FighterState {
   slot: Slot;
-  defId: FighterId;
+  defId: CombatantId;
   x: number;
   y: number;
   vx: number;
@@ -313,6 +316,7 @@ export type RoundResult = Slot | 'boss' | 'draw';
 
 export type GameEvent =
   | { type: 'round_start'; round: number; label: string }
+  | { type: 'fusion_intro' }
   | { type: 'fight' }
   | { type: 'whoosh'; slot: Slot; weight: HitWeight }
   | { type: 'jump'; slot: Slot }
@@ -357,7 +361,7 @@ export interface PracticeOptions {
 export interface MatchSetup {
   mode: GameMode;
   p1: FighterId;
-  p2: FighterId | 'boss';
+  p2: OpponentId;
   stageId: StageId;
   seed: number;
 }
@@ -410,5 +414,6 @@ export interface HudSnapshot {
   p2: HudFighter & { isBoss: boolean; bossPhase: BossPhase | null };
   bannerText: string | null;
   bannerSub: string | null;
+  fusionReveal: boolean;
   combo: { slot: Slot; text: string } | null;
 }

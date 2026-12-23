@@ -1,5 +1,8 @@
 import clsx from 'clsx';
+import type { CSSProperties } from 'react';
+import { FIGHTER_IDS, FUSION_FIGHTER } from '../engine/fighters';
 import type { HudFighter, HudSnapshot } from '../engine/types';
+import { Portrait } from './Portrait';
 
 function Bar({ fighter, side, boss }: { fighter: HudFighter; side: 'left' | 'right'; boss?: boolean }) {
   const pct = Math.max(0, Math.min(1, fighter.hp / fighter.maxHp));
@@ -53,8 +56,52 @@ function Pips({ won, total }: { won: number; total: number }) {
   );
 }
 
+function FusionReveal({ paused }: { paused: boolean }) {
+  return (
+    <div
+      role="status"
+      data-paused={paused}
+      className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-sm bg-[#10071f]/95"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,#a21caf99,transparent_64%)]"
+      />
+      <div className="relative grid h-[126px] w-full place-items-center" aria-hidden="true">
+        {FIGHTER_IDS.map((id, index) => {
+          const angle = (index * Math.PI) / 4;
+          return (
+            <div
+              key={id}
+              className="fusion-echo absolute"
+              style={
+                {
+                  '--echo-x': `${Math.cos(angle) * 142}px`,
+                  '--echo-y': `${Math.sin(angle) * 51}px`,
+                } as CSSProperties
+              }
+            >
+              <Portrait id={id} size={51} frame={13} flip={Math.cos(angle) > 0} />
+            </div>
+          );
+        })}
+        <div className="fusion-arrival relative [filter:drop-shadow(0_0_14px_#e879f9)]">
+          <Portrait id="fusion" size={120} frame={13} flip />
+        </div>
+      </div>
+      <p className="relative text-[10px] font-black tracking-[0.32em] text-fuchsia-200 uppercase">
+        Eight fighters. One challenger.
+      </p>
+      <p className="fusion-arrival arcade-title font-display relative text-[28px] leading-tight font-black text-yellow-200">
+        {FUSION_FIGHTER.name}
+      </p>
+    </div>
+  );
+}
+
 /** Health bars, run meters, round pips, timer, combo and banners in the 480×270 logical space. */
 export function FightHud({ hud }: { hud: HudSnapshot }) {
+  if (hud.fusionReveal) return <FusionReveal paused={hud.paused} />;
   const boss = hud.p2.isBoss;
   return (
     <div className="relative h-full w-full select-none">

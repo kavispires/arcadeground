@@ -1,6 +1,6 @@
 import { bossBox } from '../engine/boss';
 import { activeHitbox, hurtbox, isGrounded } from '../engine/combat';
-import { FLOOR_Y, PUSH_HALF_WIDTH, VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
+import { BOSS_DRAW_SIZE, FLOOR_Y, PUSH_HALF_WIDTH, VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
 import { FRAME, getMove } from '../engine/moves';
 import type { BossState, Box, FighterState, MatchState, MoveDefinition, Projectile } from '../engine/types';
 import { CELL, FOOT_X, FOOT_Y } from './mockMannequin';
@@ -485,7 +485,7 @@ function drawProjectile(ctx: Ctx, p: Projectile, frame: number) {
 
 /** Procedural cartoon head (or the custom `assets/boss/head.png`). */
 function drawBoss(ctx: Ctx, bank: SpriteBank, boss: BossState, frame: number) {
-  const size = 112;
+  const size = BOSS_DRAW_SIZE;
   ctx.save();
   ctx.translate(boss.x, boss.y);
   const dizzy = boss.action === 'dizzy';

@@ -85,7 +85,41 @@ body {
   }
 }
 
+.fusion-echo {
+  animation: fusion-converge 1.65s both;
+}
+
+.fusion-arrival {
+  animation: rise 0.6s 1.25s both;
+}
+
+[data-paused="true"] :is(.fusion-echo, .fusion-arrival) {
+  animation-play-state: paused;
+}
+
+@keyframes fusion-converge {
+  0% {
+    opacity: 0;
+    transform: translate(var(--echo-x), var(--echo-y)) scale(0.7);
+  }
+  30%,
+  65% {
+    opacity: 0.9;
+    transform: translate(var(--echo-x), var(--echo-y)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.25);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .fusion-echo {
+    display: none;
+  }
+  .fusion-arrival {
+    animation: none;
+  }
   [class*="animate-[breathe"] {
     animation: none;
   }
