@@ -123,7 +123,7 @@ export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
       { moveId: 'didigo_volt_bolt', motion: ['F', 'F'], button: 'lp' },
       { moveId: 'didigo_short_circuit', motion: ['F', 'B'], button: 'lk' },
       { moveId: 'didigo_thunder_pillar', motion: ['D', 'D'], button: 'hp' },
-      { moveId: 'didigo_lens_zap', motion: ['D', 'B', 'F'], button: 'hk' },
+      { moveId: 'didigo_cemig_zap', motion: ['D', 'B', 'F'], button: 'hk' },
     ],
     signatureCombo: { inputs: ['lp', 'lp', 'hp', 'lk'], totalDamage: 25 },
     victoryQuip: 'Calculated to the exact pixel.',

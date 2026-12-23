@@ -442,9 +442,9 @@ export const SPECIAL_MOVES = {
     visual: 'pillar',
     vfxColor: '#93c5fd',
   }),
-  didigo_lens_zap: move({
-    id: 'didigo_lens_zap',
-    name: 'Lens Zap',
+  didigo_cemig_zap: move({
+    id: 'didigo_cemig_zap',
+    name: 'Cemig Zap',
     kind: 'special_kick',
     height: 'high',
     frames: [6, 4, 14],

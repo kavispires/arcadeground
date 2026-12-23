@@ -215,9 +215,9 @@ describe('specials', () => {
     expect(state.projectiles[0].vx).toBeLessThan(0);
   });
 
-  it('Lens Zap drains the run meter', () => {
+  it('Cemig Zap drains the run meter', () => {
     const state = fightingMatch('didigo', 'kavis', { x1: 300, x2: 450 });
-    script(state, command('didigo', 'didigo_lens_zap'));
+    script(state, command('didigo', 'didigo_cemig_zap'));
     run(state, 10);
     expect(p2Of(state).hp).toBe(100 - 10);
     expect(p2Of(state).runMeter).toBeLessThan(75);
