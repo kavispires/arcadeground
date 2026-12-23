@@ -23,6 +23,8 @@ export interface SelectResult {
   p2: OpponentId;
   stageId: StageId;
   difficulty: Difficulty;
+  /** CPU vs CPU demo (Quick Match only). */
+  p1Cpu: boolean;
 }
 
 interface Props {
@@ -59,9 +61,14 @@ export function CharacterSelect({
   onBack,
 }: Props) {
   const [p1, setP1] = useState<FighterId>(available.includes(initialFighter) ? initialFighter : available[0]);
+  const [p1Cpu, setP1Cpu] = useState(false);
+  const demo = mode === 'versus_ai' && p1Cpu;
   const opponents: OpponentId[] = [...available];
-  if (specialOpponentsAvailable && mode === 'versus_ai') opponents.push('fusion', 'boss');
-  const [p2, setP2] = useState<OpponentId>(opponents.find((id) => id !== p1) ?? opponents[0]);
+  // The CPU can only pilot player 1 against another fighter, not against Yvolanda.
+  if (specialOpponentsAvailable && mode === 'versus_ai')
+    opponents.push('fusion', ...(demo ? [] : ['boss' as const]));
+  const [chosenP2, setP2] = useState<OpponentId>(opponents.find((id) => id !== p1) ?? opponents[0]);
+  const p2 = opponents.includes(chosenP2) ? chosenP2 : (opponents.find((id) => id !== p1) ?? opponents[0]);
   const [stageId, setStageId] = useState<StageId>('backyard');
   const fixedStage = p2 === 'boss' ? BOSS_STAGE : p2 === 'fusion' ? FUSION_STAGE : undefined;
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
@@ -107,7 +114,35 @@ export function CharacterSelect({
       </div>
 
       {custom && (
-        <div className="grid w-full gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm md:grid-cols-3">
+        <div
+          className={clsx(
+            'grid w-full gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm',
+            mode === 'versus_ai' ? 'md:grid-cols-4' : 'md:grid-cols-3',
+          )}
+        >
+          {mode === 'versus_ai' && (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-white/60">Player 1</legend>
+              <div className="flex gap-1">
+                {([false, true] as const).map((cpu) => (
+                  <button
+                    key={String(cpu)}
+                    type="button"
+                    aria-pressed={p1Cpu === cpu}
+                    onClick={() => setP1Cpu(cpu)}
+                    className={clsx(
+                      'flex-1 rounded-lg border px-2 py-1.5',
+                      p1Cpu === cpu
+                        ? 'border-yellow-300 bg-yellow-300/20 text-yellow-200'
+                        : 'border-white/20',
+                    )}
+                  >
+                    {cpu ? 'CPU (demo)' : 'You'}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <label className="flex flex-col gap-1">
             <span className="text-white/60">{mode === 'practice' ? 'Dummy' : 'Opponent (CPU)'}</span>
             <select
@@ -170,9 +205,11 @@ export function CharacterSelect({
         <MenuButton
           primary
           autoFocus
-          onClick={() => onStart({ p1, p2: custom ? p2 : p1, stageId: fixedStage ?? stageId, difficulty })}
+          onClick={() =>
+            onStart({ p1, p2: custom ? p2 : p1, stageId: fixedStage ?? stageId, difficulty, p1Cpu: demo })
+          }
         >
-          {mode === 'arcade' ? 'Start run' : 'Fight!'}
+          {mode === 'arcade' ? 'Start run' : demo ? 'Watch!' : 'Fight!'}
         </MenuButton>
         <MenuButton back onClick={onBack}>
           Back

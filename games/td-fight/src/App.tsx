@@ -55,6 +55,8 @@ interface Session {
   stageId: LadderMatch['stageId'];
   difficulty: number;
   seed: number;
+  /** CPU vs CPU demo. */
+  p1Cpu?: boolean;
 }
 
 type Screen =
@@ -165,6 +167,7 @@ export function App() {
               seed: session.seed,
             },
             difficulty: session.difficulty,
+            cpuP1: session.p1Cpu,
           })
         : null,
     [session],
@@ -267,6 +270,7 @@ export function App() {
       p2: result.p2,
       stageId: result.stageId,
       difficulty: mode === 'practice' ? 0.5 : DIFFICULTY_LEVEL[result.difficulty],
+      p1Cpu: mode === 'versus_ai' && result.p1Cpu,
     });
   };
 
@@ -443,6 +447,11 @@ export function App() {
           hud={
             <>
               {hud && <FightHud hud={hud} />}
+              {hud && !hud.fusionReveal && session.p1Cpu && (
+                <div className="absolute inset-x-0 top-[30px] text-center text-[8px] font-black tracking-[0.25em] text-cyan-200 uppercase [text-shadow:0_1px_0_#000]">
+                  CPU vs CPU demo
+                </div>
+              )}
               {hud && !hud.fusionReveal && (
                 <SpecialCallouts
                   callouts={callouts}
@@ -488,7 +497,7 @@ export function App() {
               won={false}
               title={`${opponentName} wins`}
               quip={opponent?.victoryQuip ?? 'The head floats on, smug.'}
-              primaryLabel="Retry match"
+              primaryLabel={session.p1Cpu ? 'Rematch' : 'Retry match'}
               onPrimary={retry}
               secondaryLabel={arcade ? 'Return to select' : 'Menu'}
               onSecondary={arcade ? () => setScreen({ kind: 'select', mode: 'arcade' }) : toTitle}
@@ -497,7 +506,7 @@ export function App() {
         </GameCanvas>
         {paused && settings}
 
-        {!coarsePointer && session.mode !== 'practice' && !ended && (
+        {(!coarsePointer || session.p1Cpu) && session.mode !== 'practice' && !ended && (
           <button
             type="button"
             onClick={togglePause}
@@ -570,7 +579,7 @@ export function App() {
             fight.
           </div>
         )}
-        {coarsePointer && (
+        {coarsePointer && !session.p1Cpu && (
           <TouchControls
             controller={controller}
             onPress={() => sound.unlock()}

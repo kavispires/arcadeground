@@ -45,6 +45,8 @@ export interface SessionOptions {
   /** CPU difficulty 0..1. */
   difficulty: number;
   dummy?: DummyMode;
+  /** Demo mode: the CPU also controls player 1. */
+  cpuP1?: boolean;
 }
 
 export interface HistoryEntry {
@@ -74,6 +76,7 @@ export class GameController {
   dummy: DummyMode;
   history: HistoryEntry[] = [];
   private ai: AiState;
+  private p1Ai: AiState | null;
   private keys = new Set<Control>();
   private touch = new Set<Control>();
   private pad = new Set<Control>();
@@ -90,6 +93,7 @@ export class GameController {
     this.state = createMatch(options.setup);
     this.ai = createAi(options.setup.seed ^ 0x5bd1e995, options.difficulty);
     this.dummy = options.dummy ?? 'cpu';
+    this.p1Ai = options.cpuP1 ? createAi(options.setup.seed ^ 0x9e3779b9, options.difficulty) : null;
   }
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
@@ -218,8 +222,8 @@ export class GameController {
     this.pauseLatch = false;
     this.accumulator += Math.min(Math.max(frameDt, 0), MAX_FRAME_DT);
     while (this.accumulator >= FIXED_DT) {
-      const input = this.playerInput();
-      this.recordHistory(input);
+      const input = this.p1Ai ? aiInput(this.p1Ai, this.state, 0) : this.playerInput();
+      if (!this.p1Ai) this.recordHistory(input);
       stepMatch(this.state, [input, this.opponentInput()]);
       this.latched.clear();
       this.accumulator -= FIXED_DT;
