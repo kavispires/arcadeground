@@ -33,7 +33,7 @@ yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also mi
 
 ```
 index.html, src/      hub page and game registry (src/games.ts)
-shared/               code shared by games: hub link, i18n, menu kit (ui/), music engine, dogs
+shared/               code shared by games: hub link, i18n, controller setting, menu kit (ui/), music engine, dogs
 games/<id>/           one folder per game: index.html, src/, docs
 public/<id>/          static assets for a game (served at <base><id>/...)
 ```

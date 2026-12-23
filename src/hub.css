@@ -13,3 +13,9 @@ body {
     radial-gradient(ellipse at 90% 100%, #be185d66, transparent 55%), #0b1020;
   color: #eeeaf6;
 }
+
+/* Gamepad highlight from useGamepadMenu. */
+[data-pad-focus] {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

@@ -1,5 +1,6 @@
+import { type ControlScheme, useControls } from '@shared/controls';
 import { useLanguage, useTranslation } from '@shared/i18n';
-import { Keycap, Keys, XboxButton } from '@shared/ui/controls';
+import { Bindings, ControlBadge, Keycap, Keys, XboxButton } from '@shared/ui/controls';
 import {
   type AudioPreferences,
   Logo as KitLogo,
@@ -353,24 +354,27 @@ export function LadderIntro({
   );
 }
 
-const ATTACK_LABELS: Record<Button, [key: string, xbox: string]> = {
-  lp: ['U', 'X'],
-  hp: ['I', 'Y'],
-  lk: ['J', 'A'],
-  hk: ['K', 'B'],
+type Binding = Record<ControlScheme, readonly string[]>;
+
+/** Attack buttons per scheme; touch letters match the on-screen diamond in TouchControls. */
+const ATTACK_LABELS: Record<Button, Binding> = {
+  lp: { keyboard: ['U'], xbox: ['X'], touch: ['Y'] },
+  hp: { keyboard: ['I'], xbox: ['Y'], touch: ['X'] },
+  lk: { keyboard: ['J'], xbox: ['A'], touch: ['B'] },
+  hk: { keyboard: ['K'], xbox: ['B'], touch: ['A'] },
 };
 
 type ControlLabel = keyof TdFightText['controls'];
 
-const CONTROL_ROWS: [ControlLabel, readonly string[], readonly string[], string?][] = [
-  ['lowPunch', [ATTACK_LABELS.lp[0]], [ATTACK_LABELS.lp[1]]],
-  ['highPunch', [ATTACK_LABELS.hp[0]], [ATTACK_LABELS.hp[1]]],
-  ['lowKick', [ATTACK_LABELS.lk[0]], [ATTACK_LABELS.lk[1]]],
-  ['highKick', [ATTACK_LABELS.hk[0]], [ATTACK_LABELS.hk[1]]],
-  ['block', ['O', 'Space'], ['RB'], '/'],
-  ['run', ['L', 'Shift'], ['LB'], '/'],
-  ['pause', ['Enter', 'Esc'], ['Menu'], '/'],
-  ['mute', ['M'], []],
+const CONTROL_ROWS: [ControlLabel, Binding][] = [
+  ['lowPunch', ATTACK_LABELS.lp],
+  ['highPunch', ATTACK_LABELS.hp],
+  ['lowKick', ATTACK_LABELS.lk],
+  ['highKick', ATTACK_LABELS.hk],
+  ['block', { keyboard: ['O', 'Space'], xbox: ['RB'], touch: ['R'] }],
+  ['run', { keyboard: ['L', 'Shift'], xbox: ['LB'], touch: ['L'] }],
+  ['pause', { keyboard: ['Enter', 'Esc'], xbox: ['Menu'], touch: ['❚❚'] }],
+  ['mute', { keyboard: ['M'], xbox: [], touch: [] }],
 ];
 
 const DIRECTION_ARROWS: Record<MotionDir, string> = { B: '←', F: '→', D: '↓' };
@@ -379,38 +383,40 @@ function specialCommand(motion: Motion, button: Button): string {
   return `${motion.map((dir) => DIRECTION_ARROWS[dir]).join(' ')} + ${button.toUpperCase()}`;
 }
 
-/** Shared keyboard and Xbox bindings for Help and Pause. */
+/** The selected controller's bindings, for Help and Pause. */
 export function ControlsCard() {
   const t = useTranslation(tdFightText).controls;
+  const scheme = useControls();
   return (
     <table className="w-full text-left text-xs">
       <thead>
         <tr className="text-white/50">
           <th className="pb-1 font-normal">{t.action}</th>
-          <th className="pb-1 font-normal">{t.keyboard}</th>
-          <th className="pb-1 font-normal">{t.xbox}</th>
+          <th className="pb-1 font-normal">{t[scheme]}</th>
         </tr>
       </thead>
       <tbody>
         <tr className="border-t border-white/10">
           <td className="py-1 pr-2 text-white/70">{t.moveJumpCrouch}</td>
-          <td className="py-1 pr-2">
-            <div className="flex flex-wrap items-center gap-1">
-              <Keys keys={['W', 'A', 'S', 'D']} />
-              <span className="text-white/50">/</span>
-              <Keys keys={['↑', '←', '↓', '→']} />
-            </div>
+          <td className="py-1">
+            {scheme === 'keyboard' ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <Keys keys={['W', 'A', 'S', 'D']} />
+                <span className="text-white/50">/</span>
+                <Keys keys={['↑', '←', '↓', '→']} />
+              </div>
+            ) : scheme === 'xbox' ? (
+              t.stick
+            ) : (
+              t.touchDpad
+            )}
           </td>
-          <td className="py-1">{t.stick}</td>
         </tr>
-        {CONTROL_ROWS.map(([action, keys, pad, separator]) => (
+        {CONTROL_ROWS.filter(([, binding]) => binding[scheme].length > 0).map(([action, binding]) => (
           <tr key={action} className="border-t border-white/10">
             <td className="py-1 pr-2 text-white/70">{t[action]}</td>
-            <td className="py-1 pr-2">
-              <Keys keys={keys} separator={separator} />
-            </td>
             <td className="py-1">
-              {pad.length ? pad.map((button) => <XboxButton key={button}>{button}</XboxButton>) : '—'}
+              <Bindings scheme={scheme} bindings={binding[scheme]} />
             </td>
           </tr>
         ))}
@@ -422,6 +428,7 @@ export function ControlsCard() {
 /** Fighter-specific specials and combos, for the pause menu. */
 export function MovesCard({ fighterId }: { fighterId: FighterId }) {
   const language = useLanguage();
+  const scheme = useControls();
   const t = tdFightText[language].moves;
   const def = FIGHTERS[fighterId];
   return (
@@ -456,10 +463,11 @@ export function MovesCard({ fighterId }: { fighterId: FighterId }) {
         </div>
         <p className="text-white/50">{t.hint}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/70">
-          <span>{t.keyboardXbox}</span>
-          {Object.entries(ATTACK_LABELS).map(([button, [key, xbox]]) => (
+          <span>{tdFightText[language].controls[scheme]}:</span>
+          {(Object.keys(ATTACK_LABELS) as Button[]).map((button) => (
             <span key={button} className="inline-flex items-center gap-1">
-              {button.toUpperCase()} <Keycap>{key}</Keycap> <XboxButton>{xbox}</XboxButton>
+              {button.toUpperCase()}{' '}
+              <ControlBadge scheme={scheme}>{ATTACK_LABELS[button][scheme][0]}</ControlBadge>
             </span>
           ))}
         </div>
@@ -637,6 +645,7 @@ export function ArcadeVictory({ player, onDone }: { player: FighterId; onDone: (
 
 export function HowToPlay({ onClose }: { onClose: () => void }) {
   const language = useLanguage();
+  const scheme = useControls();
   const t = tdFightText[language].howTo;
   return (
     <div
@@ -651,7 +660,19 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
           {t.title}
         </h2>
         <p className="mb-3 text-sm text-white/70">
-          {t.menusMove} <XboxButton>A</XboxButton> {t.menusSelect} <XboxButton>B</XboxButton> {t.menusBack}
+          {scheme === 'xbox' ? (
+            <>
+              {t.menusMove} <XboxButton>A</XboxButton> {t.menusSelect} <XboxButton>B</XboxButton>{' '}
+              {t.menusBack}
+            </>
+          ) : scheme === 'keyboard' ? (
+            <>
+              {t.menusKeysMove} <Keycap>Tab</Keycap> {t.menusKeysTo} <Keycap>Enter</Keycap>{' '}
+              {t.menusKeysSelect}
+            </>
+          ) : (
+            t.menusTouch
+          )}
         </p>
         <ControlsCard />
         <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-white/80">

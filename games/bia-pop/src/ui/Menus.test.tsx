@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
+import { CONTROLS_STORAGE_KEY, setControls } from '@shared/controls';
 import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HudSnapshot } from '../engine/types';
 import { LEGACY_STORAGE_KEY, useSaveStore } from '../state/useSaveStore';
-import { PhaseOverlay, TitleScreen } from './Menus';
+import { HowToPlay, PhaseOverlay, TitleScreen } from './Menus';
 
 afterEach(() => {
   cleanup();
   localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+  localStorage.removeItem(CONTROLS_STORAGE_KEY);
 });
 
 const readyHud: HudSnapshot = {
@@ -58,12 +60,37 @@ describe('ready banner', () => {
 });
 
 describe('pause screen', () => {
-  it('lists keyboard and Xbox controls', () => {
+  it('lists only the selected controller', () => {
     renderReady({ ...readyHud, phase: 'paused' });
-    const fire = screen.getByText('Fire').closest('tr');
-    expect(fire?.textContent).toContain('Space');
-    expect(fire?.textContent).toContain('A');
+    const fireRow = () => screen.getByText('Fire').closest('tr')?.textContent;
+    expect(screen.getByRole('columnheader', { name: 'Keyboard' })).toBeTruthy();
+    expect(fireRow()).toBe('FireSpace/Z/J');
+
+    act(() => setControls('xbox'));
+    expect(fireRow()).toBe('FireA/X');
     expect(screen.getByText('D-pad / Left stick')).toBeTruthy();
+    expect(screen.queryByText('Mute')).toBeNull();
+
+    act(() => setControls('touch'));
+    expect(fireRow()).toBe('FireFIRE');
+    expect(screen.getByText('On-screen arrows')).toBeTruthy();
+  });
+});
+
+describe('how to play', () => {
+  it('explains the selected controller in Portuguese', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
+    setControls('touch');
+    // jsdom has no modal dialogs yet.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    render(<HowToPlay onClose={vi.fn()} />);
+    expect(screen.getByText(/^Use as setas na tela/)).toBeTruthy();
+    expect(screen.queryByText(/Espaço/)).toBeNull();
   });
 });
 

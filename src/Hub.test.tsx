@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { CONTROLS_STORAGE_KEY } from '@shared/controls';
 import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -107,5 +108,22 @@ describe('install button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Instalar app' }));
     const steps = screen.getByRole('dialog', { name: 'Instale no seu iPhone ou iPad' });
     expect(within(steps).getByText('Escolha “Adicionar à Tela de Início”.')).toBeVisible();
+  });
+});
+
+describe('controls picker', () => {
+  it('picks the controller next to the flags and remembers it, in both languages', () => {
+    const { unmount } = render(<Hub />);
+    expect(screen.getByRole('button', { name: 'Keyboard' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xbox controller' }));
+    expect(screen.getByRole('button', { name: 'Xbox controller' })).toHaveAttribute('aria-pressed', 'true');
+    expect(localStorage.getItem(CONTROLS_STORAGE_KEY)).toBe('xbox');
+
+    unmount();
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
+    render(<Hub />);
+    expect(screen.getByRole('button', { name: 'Controle de Xbox' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Tela de toque' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

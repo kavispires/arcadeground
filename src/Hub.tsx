@@ -1,5 +1,7 @@
+import { ControlsPicker } from '@shared/ControlsPicker';
 import { type Language, useLanguage } from '@shared/i18n';
 import { LanguagePicker } from '@shared/LanguagePicker';
+import { useGamepadMenu } from '@shared/useGamepadMenu';
 import { ArrowRight, Gamepad2 } from 'lucide-react';
 import { type GameEntry, games, gameUrl } from './games';
 import { InstallButton } from './InstallButton';
@@ -48,6 +50,7 @@ function GameCard({ game, language }: { game: GameEntry; language: Language }) {
 export function Hub() {
   const language = useLanguage();
   const t = hubText[language];
+  useGamepadMenu(true);
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-6 py-12 font-sans">
       <header className="flex flex-col gap-3">
@@ -58,6 +61,8 @@ export function Hub() {
           </div>
           <div className="flex items-center gap-3">
             <InstallButton />
+            <ControlsPicker />
+            <span aria-hidden="true" className="h-6 w-px bg-white/20" />
             <LanguagePicker />
           </div>
         </div>

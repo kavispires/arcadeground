@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { CONTROLS_STORAGE_KEY, setControls } from '@shared/controls';
 import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
 import { useGamepadMenu } from '@shared/useGamepadMenu';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -9,6 +10,7 @@ import { HowToPlay, PauseMenu, SettingsModal, TitleScreen } from './Menus';
 let restoreGetGamepads: (() => void) | undefined;
 afterEach(cleanup);
 afterEach(() => {
+  localStorage.removeItem(CONTROLS_STORAGE_KEY);
   vi.unstubAllGlobals();
   restoreGetGamepads?.();
   restoreGetGamepads = undefined;
@@ -53,17 +55,27 @@ describe('PauseMenu', () => {
     expect(screen.getByText('Signature combo')).toBeTruthy();
     const lowPunch = screen.getByText('LP', { exact: true });
     expect(within(lowPunch).getByText('U').tagName).toBe('KBD');
-    expect(within(lowPunch).getByText('X').classList.contains('rounded-full')).toBe(true);
+    expect(within(lowPunch).queryByText('X')).toBeNull();
   });
 
-  it('shows keyboard keycaps and Xbox buttons in separate How to play columns', () => {
+  it('shows only the selected controller in How to play', () => {
     render(<HowToPlay onClose={vi.fn()} />);
     const dialog = within(screen.getByRole('dialog', { name: 'How to play' }));
     expect(dialog.getByRole('columnheader', { name: 'Keyboard' })).toBeTruthy();
-    expect(dialog.getByRole('columnheader', { name: 'Xbox' })).toBeTruthy();
-    const punch = within(dialog.getByRole('row', { name: 'Low punch U X' }));
-    expect(punch.getByText('U').tagName).toBe('KBD');
+    expect(dialog.queryByRole('columnheader', { name: 'Xbox' })).toBeNull();
+    expect(within(dialog.getByRole('row', { name: 'Low punch U' })).getByText('U').tagName).toBe('KBD');
+    expect(dialog.getByRole('row', { name: 'Mute M' })).toBeTruthy();
+
+    act(() => setControls('touch'));
+    expect(dialog.getByRole('columnheader', { name: 'Touch screen' })).toBeTruthy();
+    expect(dialog.getByRole('row', { name: 'Low punch Y' })).toBeTruthy();
+    expect(dialog.getByText('Menus: tap a button to pick it.')).toBeTruthy();
+    expect(dialog.queryByRole('row', { name: /^Mute/ })).toBeNull();
+
+    act(() => setControls('xbox'));
+    const punch = within(dialog.getByRole('row', { name: 'Low punch X' }));
     expect(punch.getByText('X').classList.contains('rounded-full')).toBe(true);
+    expect(dialog.queryByText('U')).toBeNull();
   });
 
   it('opens the moves tab when selected', () => {

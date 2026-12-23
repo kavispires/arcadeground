@@ -1,3 +1,4 @@
+import type { ControlScheme } from '@shared/controls';
 import type { Localized } from '@shared/i18n';
 
 /**
@@ -16,7 +17,11 @@ const en = {
     howToPlay: 'How to play',
     best: 'Best',
     bestLevel: (level: number) => `Best level ${level}`,
-    keys: '← → move · ↑ ↓ ladders · Space fire · P pause · M mute',
+    keys: {
+      keyboard: '← → move · ↑ ↓ ladders · Space fire · P pause · M mute',
+      xbox: 'Stick or D-pad move · A fire · Start pause',
+      touch: 'Arrows move and climb · FIRE shoots · ❚❚ pause',
+    } satisfies Record<ControlScheme, string>,
     resetProgress: 'Reset progress',
     eraseProgress: 'Erase scores and unlocked stages?',
     confirmReset: 'Yes, reset',
@@ -65,6 +70,8 @@ const en = {
     xbox: 'Xbox',
     move: 'Move · climb ladders',
     stick: 'D-pad / Left stick',
+    touch: 'Touch screen',
+    touchDpad: 'On-screen arrows',
     fire: 'Fire',
     pause: 'Pause',
     mute: 'Mute',
@@ -72,8 +79,12 @@ const en = {
   howTo: {
     title: 'How to play',
     controls: 'Controls',
-    controlsText:
-      '← → or A D move · ↑ ↓ or W S climb ladders · Space, Z or J fire · P or Esc pause · M mute. Xbox controller: stick or D-pad moves and climbs · A or X fire · Start pause · B back. On touch screens, use the pad and the Fire button.',
+    controlsText: {
+      keyboard: '← → or A D move · ↑ ↓ or W S climb ladders · Space, Z or J fire · P or Esc pause · M mute.',
+      xbox: 'Stick or D-pad moves and climbs ladders · A or X fire · Start pauses · B goes back in menus.',
+      touch:
+        'Use the on-screen arrows to move and climb ladders, and the Fire button to shoot. ❚❚ pauses and the speaker button mutes.',
+    } satisfies Record<ControlScheme, string>,
     balloons: 'Balloons',
     balloonsText:
       'Each pop splits a balloon into two smaller ones until the tiniest vanish. Hexagons ignore gravity and ricochet in straight lines. Gold balloons are special: a clock freezes everything, a star pops the whole screen.',
@@ -110,7 +121,11 @@ export const biaPopText: Localized<BiaPopText> = {
       howToPlay: 'Como jogar',
       best: 'Recorde',
       bestLevel: (level) => `Melhor nível ${level}`,
-      keys: '← → anda · ↑ ↓ escadas · Espaço atira · P pausa · M som',
+      keys: {
+        keyboard: '← → anda · ↑ ↓ escadas · Espaço atira · P pausa · M som',
+        xbox: 'Analógico ou direcional anda · A atira · Start pausa',
+        touch: 'Setas andam e sobem · FOGO atira · ❚❚ pausa',
+      },
       resetProgress: 'Apagar progresso',
       eraseProgress: 'Apagar recordes e fases liberadas?',
       confirmReset: 'Sim, apagar',
@@ -166,6 +181,8 @@ export const biaPopText: Localized<BiaPopText> = {
       xbox: 'Xbox',
       move: 'Andar · subir escadas',
       stick: 'Direcional / analógico esquerdo',
+      touch: 'Tela de toque',
+      touchDpad: 'Setas na tela',
       fire: 'Atirar',
       pause: 'Pausar',
       mute: 'Silenciar',
@@ -173,8 +190,13 @@ export const biaPopText: Localized<BiaPopText> = {
     howTo: {
       title: 'Como jogar',
       controls: 'Controles',
-      controlsText:
-        '← → ou A D anda · ↑ ↓ ou W S sobe e desce escadas · Espaço, Z ou J atira · P ou Esc pausa · M silencia. Controle de Xbox: analógico ou direcional anda e sobe · A ou X atira · Start pausa · B volta. Em telas de toque, use o direcional e o botão Fogo.',
+      controlsText: {
+        keyboard:
+          '← → ou A D anda · ↑ ↓ ou W S sobe e desce escadas · Espaço, Z ou J atira · P ou Esc pausa · M silencia.',
+        xbox: 'Analógico ou direcional anda e sobe escadas · A ou X atira · Start pausa · B volta nos menus.',
+        touch:
+          'Use as setas na tela para andar e subir escadas, e o botão Fogo para atirar. ❚❚ pausa e o botão de som silencia.',
+      },
       balloons: 'Balões',
       balloonsText:
         'Cada estouro divide o balão em dois menores, até os menorzinhos sumirem. Hexágonos ignoram a gravidade e ricocheteiam em linha reta. Balões dourados são especiais: o relógio congela tudo e a estrela estoura a tela inteira.',

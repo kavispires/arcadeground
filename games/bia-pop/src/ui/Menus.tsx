@@ -1,5 +1,6 @@
+import { type ControlScheme, useControls } from '@shared/controls';
 import { useLanguage, useTranslation } from '@shared/i18n';
-import { Keys, XboxButton } from '@shared/ui/controls';
+import { Bindings, Keys } from '@shared/ui/controls';
 import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
 import { HelpCircle, Infinity as InfinityIcon, Play, RotateCcw, Trophy } from 'lucide-react';
@@ -7,7 +8,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { STAGES } from '../engine/stages';
 import type { GameMode, HudSnapshot } from '../engine/types';
 import { PRIZE_HELP, PRIZE_ORDER, stageText } from '../i18n/content';
-import { type BiaPopText, biaPopText } from '../i18n/text';
+import { biaPopText } from '../i18n/text';
 import type { SaveData } from '../state/useSaveStore';
 import { PickupIcon } from './GameHud';
 
@@ -27,6 +28,7 @@ interface TitleProps {
 }
 
 export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset }: TitleProps) {
+  const scheme = useControls();
   const t = useTranslation(biaPopText).title;
   const language = useLanguage();
   const number = useNumber();
@@ -99,7 +101,7 @@ export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset }: Tit
           </dd>
         </div>
       </dl>
-      <p className="text-center text-xs text-white/60 [text-shadow:0_1px_4px_#000]">{t.keys}</p>
+      <p className="text-center text-xs text-white/60 [text-shadow:0_1px_4px_#000]">{t.keys[scheme]}</p>
       <div className="text-xs text-white/60 [text-shadow:0_1px_4px_#000]">
         {confirmReset ? (
           <span className="inline-flex items-center gap-2">
@@ -258,6 +260,7 @@ export function PhaseOverlay({
 export function HowToPlay({ onClose }: { onClose: () => void }) {
   const t = useTranslation(biaPopText).howTo;
   const prizes = PRIZE_HELP[useLanguage()];
+  const scheme = useControls();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -282,7 +285,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
       <div className="mt-4 grid gap-4 text-sm text-white/80 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <h3 className="font-display text-lg font-bold text-white">{t.controls}</h3>
-          <p>{t.controlsText}</p>
+          <p>{t.controlsText[scheme]}</p>
           <h3 className="font-display text-lg font-bold text-white">{t.balloons}</h3>
           <p>{t.balloonsText}</p>
           <h3 className="font-display text-lg font-bold text-white">{t.scoring}</h3>
@@ -316,57 +319,57 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
   );
 }
 
-type ControlLabel = Exclude<keyof BiaPopText['controls'], 'action' | 'keyboard' | 'xbox' | 'move' | 'stick'>;
+type Binding = Record<ControlScheme, readonly string[]>;
 
-const CONTROL_ROWS: [ControlLabel, readonly string[], readonly string[]][] = [
-  ['fire', ['Space', 'Z', 'J'], ['A', 'X']],
-  ['pause', ['P', 'Esc'], ['Menu']],
-  ['mute', ['M'], []],
-];
+/** Touch bindings name the on-screen Fire button and the status bar's pause and speaker buttons. */
+function controlRows(fireLabel: string): ['fire' | 'pause' | 'mute', Binding][] {
+  return [
+    ['fire', { keyboard: ['Space', 'Z', 'J'], xbox: ['A', 'X'], touch: [fireLabel] }],
+    ['pause', { keyboard: ['P', 'Esc'], xbox: ['Menu'], touch: ['❚❚'] }],
+    ['mute', { keyboard: ['M'], xbox: [], touch: ['🔊'] }],
+  ];
+}
 
-/** Keyboard and Xbox bindings, shown on the pause screen. */
+/** The selected controller's bindings, shown on the pause screen. */
 export function ControlsCard() {
-  const t = useTranslation(biaPopText).controls;
+  const text = useTranslation(biaPopText);
+  const t = text.controls;
+  const scheme = useControls();
   return (
     <table className="w-full text-left text-xs">
       <thead>
         <tr className="text-white/50">
           <th className="pb-1 font-normal">{t.action}</th>
-          <th className="pb-1 font-normal">{t.keyboard}</th>
-          <th className="pb-1 font-normal">{t.xbox}</th>
+          <th className="pb-1 font-normal">{t[scheme]}</th>
         </tr>
       </thead>
       <tbody>
         <tr className="border-t border-white/10">
           <td className="py-1 pr-2 text-white/70">{t.move}</td>
-          <td className="py-1 pr-2">
-            <div className="flex flex-wrap items-center gap-1">
-              <Keys keys={['W', 'A', 'S', 'D']} />
-              <span className="text-white/50">/</span>
-              <Keys keys={['↑', '←', '↓', '→']} />
-            </div>
+          <td className="py-1">
+            {scheme === 'keyboard' ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <Keys keys={['W', 'A', 'S', 'D']} />
+                <span className="text-white/50">/</span>
+                <Keys keys={['↑', '←', '↓', '→']} />
+              </div>
+            ) : scheme === 'xbox' ? (
+              t.stick
+            ) : (
+              t.touchDpad
+            )}
           </td>
-          <td className="py-1">{t.stick}</td>
         </tr>
-        {CONTROL_ROWS.map(([action, keys, pad]) => (
-          <tr key={action} className="border-t border-white/10">
-            <td className="py-1 pr-2 text-white/70">{t[action]}</td>
-            <td className="py-1 pr-2">
-              <Keys keys={keys} separator="/" />
-            </td>
-            <td className="py-1">
-              {pad.length ? (
-                <span className="inline-flex gap-1">
-                  {pad.map((button) => (
-                    <XboxButton key={button}>{button}</XboxButton>
-                  ))}
-                </span>
-              ) : (
-                '—'
-              )}
-            </td>
-          </tr>
-        ))}
+        {controlRows(text.touch.fireLabel)
+          .filter(([, binding]) => binding[scheme].length > 0)
+          .map(([action, binding]) => (
+            <tr key={action} className="border-t border-white/10">
+              <td className="py-1 pr-2 text-white/70">{t[action]}</td>
+              <td className="py-1">
+                <Bindings scheme={scheme} bindings={binding[scheme]} />
+              </td>
+            </tr>
+          ))}
       </tbody>
     </table>
   );

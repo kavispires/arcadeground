@@ -52,6 +52,8 @@ const en = {
     xbox: 'Xbox',
     moveJumpCrouch: 'Move · jump · crouch',
     stick: 'D-pad / Left stick',
+    touch: 'Touch screen',
+    touchDpad: 'On-screen D-pad',
     lowPunch: 'Low punch',
     highPunch: 'High punch',
     lowKick: 'Low kick',
@@ -68,7 +70,6 @@ const en = {
     uppercutSweep: 'Uppercut · Sweep',
     throw: 'Throw (close)',
     hint: 'Tap the arrows in order, then press the attack button. → is toward your opponent; ← is away.',
-    keyboardXbox: 'Keyboard / Xbox:',
   },
   pause: {
     title: 'Paused',
@@ -95,6 +96,10 @@ const en = {
     menusMove: 'Menus: D-pad or left stick to move,',
     menusSelect: 'to select,',
     menusBack: 'to go back.',
+    menusKeysMove: 'Menus:',
+    menusKeysTo: 'to move,',
+    menusKeysSelect: 'to select.',
+    menusTouch: 'Menus: tap a button to pick it.',
     rules: (boss: string): ReactNode[] => [
       <>
         Each fighter has their own specials. Tap the two or three arrows in order, then press the attack
@@ -239,6 +244,8 @@ export const tdFightText: Localized<TdFightText> = {
       xbox: 'Xbox',
       moveJumpCrouch: 'Andar · pular · agachar',
       stick: 'Direcional / analógico esquerdo',
+      touch: 'Tela de toque',
+      touchDpad: 'Direcional na tela',
       lowPunch: 'Soco fraco',
       highPunch: 'Soco forte',
       lowKick: 'Chute fraco',
@@ -255,7 +262,6 @@ export const tdFightText: Localized<TdFightText> = {
       uppercutSweep: 'Gancho · Rasteira',
       throw: 'Arremesso (de perto)',
       hint: 'Toque as setas em ordem e depois aperte o botão de ataque. → é na direção do oponente; ← é para longe.',
-      keyboardXbox: 'Teclado / Xbox:',
     },
     pause: {
       title: 'Pausado',
@@ -282,6 +288,10 @@ export const tdFightText: Localized<TdFightText> = {
       menusMove: 'Menus: direcional ou analógico esquerdo para navegar,',
       menusSelect: 'para escolher,',
       menusBack: 'para voltar.',
+      menusKeysMove: 'Menus:',
+      menusKeysTo: 'para navegar,',
+      menusKeysSelect: 'para escolher.',
+      menusTouch: 'Menus: toque num botão para escolher.',
       rules: (boss) => [
         <>
           Cada lutador tem seus próprios especiais. Toque as duas ou três setas em ordem e depois aperte o

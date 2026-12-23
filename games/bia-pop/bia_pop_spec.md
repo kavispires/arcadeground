@@ -4,7 +4,7 @@
 > - **Layout:** the spec's `src/game/{engine,renderer,audio,ui}` tree lives under `games/bia-pop/src/`, plus `state/` for the persisted zustand store (`bia-pop:v1`, which reads an old `pop-rush:v1` save when there is no new one) and `i18n/`.
 > - **Menus:** TD Fliperama's house style (`shared/ui/kit.tsx`) with a sky-blue accent; Settings has mute (M) plus music and effects volume.
 > - **Language:** English and Brazilian Portuguese via `@shared/i18n`; stage, weapon and prize names are translated in `src/i18n/content.ts`. The READY! banner reads PREPARE-SE! in Portuguese; canvas score numbers need no translation.
-> - **Input:** keyboard, touch and an Xbox-layout gamepad (`shared/gamepad.ts`): stick or D-pad moves and climbs, A or X fires, Start pauses; menus use `useGamepadMenu` (A confirms, B goes back or resumes).
+> - **Input:** keyboard, touch and an Xbox-layout gamepad (`shared/gamepad.ts`): stick or D-pad moves and climbs, A or X fires, Start pauses; menus use `useGamepadMenu` (A confirms, B goes back or resumes). How to play, the pause table and the title hint show only the controller picked on the hub (`useControls()`).
 > - **Speed:** every ball runs 5% slower than the spec (`BALL_SPEED_SCALE = 0.95` on velocities, squared on gravity), so arcs and bounce heights are unchanged.
 > - **Clock:** frozen balloons are harmless; Bia can walk through them until the freeze ends.
 > - **Prize splash:** every prize Bia grabs, plus golden Clock and Star balloons, pops a TD Fight-style comic burst with its name (`shared/ui/CalloutBurst.tsx`) on the half of the arena away from her.

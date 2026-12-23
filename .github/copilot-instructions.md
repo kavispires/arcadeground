@@ -29,6 +29,7 @@ TD Fliperama is a hub of solo arcade remakes starring the owner's real friends, 
 
 - **Every input, everywhere.** Gameplay and menus work with keyboard, a standard gamepad (Xbox layout), and touch, and fights stay playable on phones in landscape.
 - **Controller-friendly menus.** Mark modal scopes with `data-pad-modal`, the default action with `data-pad-default`, and the back action with `data-pad-back` so `useGamepadMenu` can navigate them. Show keyboard keys as keycaps and gamepad buttons as round badges.
+- **Instructions follow the picked controller.** The hub's picker (`shared/ControlsPicker.tsx`) stores keyboard, Xbox or touch in `shared/controls.ts`; How to play, pause menus and hint lines read `useControls()` and show only that controller (badges via `Bindings`/`ControlBadge` in `shared/ui/controls.tsx`). Every game provides all three and calls `watchControlInput()` in `main.tsx`, so the pick follows the player: a key press switches to keyboard, a finger tap to touch, and a fresh gamepad button press to Xbox (mouse clicks don't switch).
 - **Pause is total.** Pausing freezes simulation, timers, and CSS animations (via `data-paused`); provide a `prefers-reduced-motion` alternative for large motion.
 - Use Tailwind and plain CSS. Keep Tailwind scanning scoped to each page; importing `shared/ui/theme.css` adds the `@source` for `shared/`.
 
