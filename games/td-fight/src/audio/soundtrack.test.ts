@@ -21,6 +21,16 @@ describe('TD Fight soundtrack', () => {
     expect(Math.max(...arenas)).toBe(THEMES.cosmic.bpm);
   });
 
+  it('backs the menu riff with power chords and lengthens the chords for the chorus', () => {
+    const harmony = scoreFor('menu').filter(({ voice }) => voice === 'harmony');
+    const opening = harmony.filter(({ beat }) => beat === 0);
+    expect(opening.map(({ pitch }) => pitch - opening[0].pitch)).toEqual([0, 7, 12]);
+    expect(harmony.find(({ beat }) => beat === 32)?.duration).toBeGreaterThan(opening[0].duration);
+    const samples = renderTrack('menu');
+    expect(samples.some((sample) => Math.abs(sample) > 0.1)).toBe(true);
+    expect(samples.every((sample) => Math.abs(sample) < 1)).toBe(true);
+  });
+
   it('builds energy: busier drums, then a key lift in the last section', () => {
     const score = scoreFor('kavis');
     const section = (n: number) => score.filter((note) => Math.floor(note.beat / 16) === n);

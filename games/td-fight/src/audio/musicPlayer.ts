@@ -32,11 +32,18 @@ function drumSample(pitch: number, time: number, noise: number): number {
   return pitch === DRUM.crash ? 0.55 * hiss : hiss;
 }
 
-function mixNote(samples: Float32Array, note: Note, secondsPerBeat: number, lead: OscillatorType) {
+function mixNote(
+  samples: Float32Array,
+  note: Note,
+  secondsPerBeat: number,
+  lead: OscillatorType,
+  rock: boolean,
+) {
   const start = Math.round(note.beat * secondsPerBeat * SAMPLE_RATE);
   const duration = Math.min(samples.length - start, Math.round(note.duration * secondsPerBeat * SAMPLE_RATE));
   const frequency = 440 * 2 ** ((note.pitch - 69) / 12);
   const volume = (VOLUMES[note.voice] * note.velocity) / 127;
+  const guitar = rock && (note.voice === 'lead' || note.voice === 'harmony');
   const wave =
     note.voice === 'lead'
       ? lead
@@ -53,6 +60,11 @@ function mixNote(samples: Float32Array, note: Note, secondsPerBeat: number, lead
     if (note.voice === 'drums') {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       value = drumSample(note.pitch, time, seed / 0x80000000 - 1);
+    } else if (guitar) {
+      const phase = 2 * Math.PI * frequency * time;
+      const pluck = Math.exp(-14 * time);
+      const string = Math.sin(phase) + 0.38 * Math.sin(2 * phase) + pluck * 0.35 * Math.sin(3 * phase);
+      value = 0.8 * Math.tanh(2.4 * string) + 0.15 * Math.sin(phase * 1.003);
     } else {
       value = waveSample(wave, frequency * time);
     }
@@ -65,7 +77,7 @@ export function renderTrack(id: TrackId): Float32Array<ArrayBuffer> {
   const { bpm, wave } = THEMES[id];
   const beat = 60 / bpm;
   const samples = new Float32Array(Math.round(LOOP_BEATS * beat * SAMPLE_RATE));
-  for (const note of scoreFor(id)) mixNote(samples, note, beat, wave);
+  for (const note of scoreFor(id)) mixNote(samples, note, beat, wave, id === 'menu');
   for (let i = 0; i < samples.length; i++) samples[i] = Math.tanh(samples[i]);
   return samples;
 }

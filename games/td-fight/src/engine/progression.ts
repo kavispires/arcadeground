@@ -52,18 +52,27 @@ export interface LadderMatch {
   stageId: StageId;
 }
 
-/** The seven other friends, the fusion rival, then the final boss. */
-export function buildLadder(playerId: FighterId, seed: number): LadderMatch[] {
-  const holder = { rngState: seed >>> 0 };
-  const others = FIGHTER_IDS.filter((id) => id !== playerId);
-  for (let i = others.length - 1; i > 0; i--) {
+/** Keep earned unlocks in save order, then list future recruits in a stable order. */
+export function fighterUnlockOrder(starter: FighterId, unlocked: readonly FighterId[]): FighterId[] {
+  const earned = [...new Set([starter, ...unlocked])];
+  const holder = { rngState: ((FIGHTER_IDS.indexOf(starter) + 1) * 0x9e3779b9) >>> 0 };
+  // Shuffle the full roster first so gaining a recruit never reorders the remaining slots.
+  const shuffled = FIGHTER_IDS.filter((id) => id !== starter);
+  for (let i = shuffled.length - 1; i > 0; i--) {
     const j = randomInt(holder, i + 1);
-    [others[i], others[j]] = [others[j], others[i]];
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  const matches: LadderMatch[] = others.map((opponent) => ({
-    opponent,
-    stageId: opponent,
-  }));
+  return [...earned, ...shuffled.filter((id) => !earned.includes(id))];
+}
+
+/** The seven other friends, the fusion rival, then the final boss. */
+export function buildLadder(playerId: FighterId, rosterOrder: readonly FighterId[]): LadderMatch[] {
+  const matches: LadderMatch[] = rosterOrder
+    .filter((id) => id !== playerId)
+    .map((opponent) => ({
+      opponent,
+      stageId: opponent,
+    }));
   matches.push({ opponent: 'fusion', stageId: FUSION_STAGE }, { opponent: 'boss', stageId: BOSS_STAGE });
   return matches;
 }

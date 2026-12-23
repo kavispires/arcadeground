@@ -5,7 +5,7 @@ import { SoundEngine } from './audio/soundEngine';
 import { ladderDifficulty } from './engine/ai';
 import { BOSS_NAME } from './engine/boss';
 import { FIGHTERS, getFighter, isFighterId } from './engine/fighters';
-import { buildLadder, type LadderMatch } from './engine/progression';
+import { buildLadder, fighterUnlockOrder, type LadderMatch } from './engine/progression';
 import type { FighterId, GameMode, HudSnapshot, OpponentId } from './engine/types';
 import { availableFighters, useSaveStore } from './state/useSaveStore';
 import { CharacterSelect, DIFFICULTY_LEVEL, type SelectResult } from './ui/CharacterSelect';
@@ -81,7 +81,9 @@ export function App() {
     ['localhost', '127.0.0.1', '[::1]'].includes(hostname) ||
     new URLSearchParams(search).get('admin') === 'true';
   const unlockAllPartyMode = adminTools && save.unlockAllPartyMode;
-  const available = availableFighters({ unlockedIds: save.unlockedIds, unlockAllPartyMode });
+  const rosterOrder = save.playerId ? fighterUnlockOrder(save.playerId, save.unlockedIds) : [];
+  const unlocked = availableFighters({ unlockedIds: save.unlockedIds, unlockAllPartyMode });
+  const available = rosterOrder.filter((id) => unlocked.includes(id));
   const sideModesUnlocked = available.length > 1;
   const [screen, setScreen] = useState<Screen>({ kind: 'title' });
   const [run, setRun] = useState<ArcadeRun | null>(null);
@@ -216,7 +218,7 @@ export function App() {
 
   const onSelect = (mode: GameMode, result: SelectResult) => {
     if (mode === 'arcade') {
-      const ladder = buildLadder(result.p1, (Date.now() >>> 0) ^ 0x9e3779b9);
+      const ladder = buildLadder(result.p1, rosterOrder);
       setRun({ player: result.p1, ladder, index: 0 });
       setScreen({ kind: 'ladder' });
       return;
@@ -321,6 +323,7 @@ export function App() {
       <>
         <CharacterSelect
           mode={screen.mode}
+          rosterOrder={rosterOrder}
           available={available}
           specialOpponentsAvailable={save.bossDefeated || unlockAllPartyMode}
           initialFighter={save.playerId}

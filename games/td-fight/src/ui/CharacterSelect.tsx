@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { BOSS_NAME } from '../engine/boss';
-import { FIGHTER_IDS, FIGHTERS, getFighter } from '../engine/fighters';
+import { FIGHTERS, getFighter } from '../engine/fighters';
 import {
   BOSS_STAGE,
   EXTRA_STAGES,
@@ -27,6 +27,7 @@ export interface SelectResult {
 
 interface Props {
   mode: GameMode;
+  rosterOrder: FighterId[];
   available: FighterId[];
   specialOpponentsAvailable: boolean;
   initialFighter: FighterId;
@@ -50,6 +51,7 @@ const STAGE_GROUPS: [string, StageInfo[]][] = [
 /** Fighter grid (locked silhouettes) plus opponent, stage and difficulty for Quick Match / Practice. */
 export function CharacterSelect({
   mode,
+  rosterOrder,
   available,
   specialOpponentsAvailable,
   initialFighter,
@@ -81,7 +83,7 @@ export function CharacterSelect({
           </div>
         </div>
         <div className="grid flex-1 grid-cols-4 gap-2">
-          {FIGHTER_IDS.map((id) => {
+          {rosterOrder.map((id) => {
             const unlocked = available.includes(id);
             return (
               <button

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { aiInput, createAi, ladderDifficulty } from './ai';
 import { FIGHTER_IDS } from './fighters';
-import { BOSS_STAGE, buildLadder, EXTRA_STAGES, GENERIC_STAGES, STAGES } from './progression';
+import {
+  BOSS_STAGE,
+  buildLadder,
+  EXTRA_STAGES,
+  fighterUnlockOrder,
+  GENERIC_STAGES,
+  STAGES,
+} from './progression';
 import { createMatch, stepMatch } from './simulation';
 import { fightingMatch, p2Of, press } from './testUtils';
 
@@ -48,22 +55,26 @@ describe('AI', () => {
 });
 
 describe('arcade ladder', () => {
-  it('shuffles only the other seven friends, then stages the fusion rival before the boss', () => {
-    const ladder = buildLadder('kavis', 42);
+  it('follows the displayed unlock order even when playing a recruit, then stages the special opponents', () => {
+    const roster = fighterUnlockOrder('maris', ['maris', 'drica', 'kavis']);
+    expect(roster.slice(0, 3)).toEqual(['maris', 'drica', 'kavis']);
+    expect(roster).toHaveLength(FIGHTER_IDS.length);
+    expect(new Set(roster)).toEqual(new Set(FIGHTER_IDS));
+    const ladder = buildLadder('drica', roster);
     expect(ladder.slice(7)).toEqual([
       { opponent: 'fusion', stageId: 'sanctum' },
       { opponent: 'boss', stageId: 'cosmic' },
     ]);
     const friends = ladder.slice(0, 7).map((m) => m.opponent);
     for (const match of ladder.slice(0, 7)) expect(match.stageId).toBe(match.opponent);
-    expect(new Set(friends).size).toBe(7);
-    expect(friends).not.toContain('kavis');
-    expect(buildLadder('kavis', 42)).toEqual(ladder);
-    expect(
-      buildLadder('kavis', 43)
-        .slice(0, 7)
-        .map((m) => m.opponent),
-    ).not.toEqual(friends);
+    expect(friends).toEqual(roster.filter((id) => id !== 'drica'));
+  });
+
+  it('keeps upcoming recruit slots stable after each predicted unlock', () => {
+    const roster = fighterUnlockOrder('maris', ['maris']);
+    for (let earned = 2; earned <= roster.length; earned++) {
+      expect(fighterUnlockOrder('maris', roster.slice(0, earned))).toEqual(roster);
+    }
   });
 
   it('offers each fighter home, four generic and four extra arenas, and the separate boss arena', () => {

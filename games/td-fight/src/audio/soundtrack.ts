@@ -17,13 +17,13 @@ interface Theme {
 
 export const THEMES: Record<TrackId, Theme> = {
   menu: {
-    bpm: 150,
-    root: 60,
-    wave: 'triangle',
-    program: 10,
-    chords: [0, 5, 9, 7],
-    question: [0, 4, 7, null, 9, 7, 4, null],
-    answer: [2, null, 4, 7, 12, null, 11, 7],
+    bpm: 156,
+    root: 52,
+    wave: 'sawtooth',
+    program: 30,
+    chords: [0, 0, 3, 5],
+    question: [0, 0, 7, 0, 3, 0, 5, null],
+    answer: [0, 0, 10, 7, 6, 5, 3, null],
   },
   backyard: {
     bpm: 162,
@@ -205,7 +205,6 @@ const SECTION_BARS = 4;
 
 // Mariana's surf theme is phrygian dominant, so it takes the major third too.
 const MAJOR = new Set<TrackId>([
-  'menu',
   'backyard',
   'boardwalk',
   'kavis',
@@ -219,11 +218,58 @@ const BASS_PATTERNS = [
   [0, 12, 0, 12, 7, 19, 7, 12],
 ] as const;
 
+function rockMenuScore(): Note[] {
+  const { root, chords, question, answer } = THEMES.menu;
+  const notes: Note[] = [];
+  const add = (beat: number, duration: number, pitch: number, voice: Voice, velocity: number) =>
+    notes.push({ beat, duration, pitch, voice, velocity });
+
+  for (let bar = 0; bar < LOOP_BEATS / 4; bar++) {
+    const start = bar * 4;
+    const chorus = bar >= 8;
+    const fill = bar % 4 === 3;
+    const key = root + chords[bar % 4];
+    for (const [step, offset] of (bar % 2 === 0 ? question : answer).entries()) {
+      if (offset === null) continue;
+      const accent = step % 2 === 0;
+      add(
+        start + step / 2,
+        accent ? 0.42 : 0.22,
+        key + offset + (chorus ? 12 : 0),
+        'lead',
+        accent ? 108 : 78,
+      );
+    }
+
+    for (let step = 0; step < 8; step++)
+      add(start + step / 2, 0.42, key - 12 + (step === 7 ? 7 : 0), 'bass', step % 2 ? 80 : 105);
+
+    for (const beat of chorus ? [0, 2] : [0, 1.5, 2.5])
+      for (const offset of [0, 7, 12])
+        add(start + beat, chorus ? 1.8 : 0.32, key - 12 + offset, 'harmony', chorus ? 86 : 74);
+
+    for (const beat of [0, 0.5, 2, 2.75]) add(start + beat, 0.12, DRUM.kick, 'drums', 108);
+    for (const beat of [1, 3]) add(start + beat, 0.16, DRUM.snare, 'drums', 111);
+    for (let step = 0; step < 8; step++) {
+      const open = chorus && step === 7 && !fill;
+      add(start + step / 2, open ? 0.4 : 0.08, open ? DRUM.openHat : DRUM.hat, 'drums', step % 2 ? 44 : 66);
+    }
+    if (bar % 4 === 0) add(start, 1.5, DRUM.crash, 'drums', 104);
+    if (fill) {
+      add(start + 3.25, 0.18, DRUM.highTom, 'drums', 92);
+      add(start + 3.5, 0.18, DRUM.midTom, 'drums', 100);
+      add(start + 3.75, 0.2, DRUM.lowTom, 'drums', 110);
+    }
+  }
+  return notes.sort((a, b) => a.beat - b.beat);
+}
+
 /**
  * One sixteen-bar loop, shared by browser playback and MIDI export. It builds in four sections:
  * groove, 16th-note hats, an octave-up lead with arpeggios, then the same lifted a whole step.
  */
 export function scoreFor(id: TrackId): Note[] {
+  if (id === 'menu') return rockMenuScore();
   const { root, chords, question, answer } = THEMES[id];
   const notes: Note[] = [];
   const add = (beat: number, duration: number, pitch: number, voice: Voice, velocity: number) =>
