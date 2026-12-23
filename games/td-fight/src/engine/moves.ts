@@ -531,9 +531,9 @@ export const SPECIAL_MOVES = {
   }),
 
   // Mariana · No Patience: big damage, and she takes some of yours.
-  mariana_shadow_skull: move({
-    id: 'mariana_shadow_skull',
-    name: 'Shadow Skull',
+  mariana_bad_mood: move({
+    id: 'mariana_bad_mood',
+    name: 'Bad Mood',
     kind: 'special_punch',
     height: 'mid',
     frames: [14, 2, 22],
@@ -547,9 +547,9 @@ export const SPECIAL_MOVES = {
     effect: { type: 'projectile', style: 'skull', speed: 3.6, radius: 11, ttl: 180, yOffset: -64 },
     vfxColor: '#dc2626',
   }),
-  mariana_soul_leech: move({
-    id: 'mariana_soul_leech',
-    name: 'Soul Leech',
+  mariana_impatient_kick: move({
+    id: 'mariana_impatient_kick',
+    name: 'Impatient Kick',
     kind: 'special_kick',
     height: 'mid',
     frames: [8, 14, 18],
@@ -580,9 +580,9 @@ export const SPECIAL_MOVES = {
     effect: { type: 'rising', vx: 1.2, vy: -7.8, invulnFrames: 8 },
     vfxColor: '#ef4444',
   }),
-  mariana_nightmare_dive: move({
-    id: 'mariana_nightmare_dive',
-    name: 'Nightmare Dive',
+  mariana_complaining_in_your_face: move({
+    id: 'mariana_complaining_in_your_face',
+    name: 'Complaining in Your Face',
     kind: 'special_kick',
     height: 'overhead',
     frames: [10, 18, 16],

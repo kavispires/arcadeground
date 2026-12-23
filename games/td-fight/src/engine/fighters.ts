@@ -94,10 +94,10 @@ export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
       expression: 'mad',
     },
     specials: [
-      { moveId: 'mariana_shadow_skull', motion: ['B', 'D', 'B'], button: 'lp' },
-      { moveId: 'mariana_soul_leech', motion: ['D', 'B'], button: 'lk' },
+      { moveId: 'mariana_bad_mood', motion: ['B', 'D', 'B'], button: 'lp' },
+      { moveId: 'mariana_impatient_kick', motion: ['D', 'B'], button: 'lk' },
       { moveId: 'mariana_hellfire_upper', motion: ['F', 'D'], button: 'hp' },
-      { moveId: 'mariana_nightmare_dive', motion: ['F', 'F'], button: 'hk' },
+      { moveId: 'mariana_complaining_in_your_face', motion: ['F', 'F'], button: 'hk' },
     ],
     signatureCombo: { inputs: ['hp', 'hp', 'hp', 'lk'], totalDamage: 30 },
     victoryQuip: "AND DON'T MAKE ME REPEAT MYSELF!",

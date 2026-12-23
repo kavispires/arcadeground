@@ -12,13 +12,13 @@ describe('SpecialCallouts', () => {
         paused={false}
         onDone={() => undefined}
         callouts={[
-          { key: 1, slot: 0, moveId: 'mariana_soul_leech' },
+          { key: 1, slot: 0, moveId: 'mariana_impatient_kick' },
           { key: 2, slot: 1, moveId: 'didigo_volt_bolt' },
         ]}
       />,
     );
     const [left, right] = screen.getAllByRole('status');
-    expect(left.textContent).toBe('Soul Leech!');
+    expect(left.textContent).toBe('Impatient Kick!');
     expect(left.dataset.side).toBe('left');
     expect(left.className).toContain('top-[92px]');
     expect(right.textContent).toBe('Volt Bolt!');

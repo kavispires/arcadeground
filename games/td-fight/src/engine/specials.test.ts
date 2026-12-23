@@ -159,7 +159,7 @@ describe('specials', () => {
   it('cancels opposing projectiles', () => {
     const state = fightingMatch('kavis', 'mariana', { x1: 250, x2: 550 });
     const kavis = command('kavis', 'kavis_seed_shot');
-    const mariana = command('mariana', 'mariana_shadow_skull', -1);
+    const mariana = command('mariana', 'mariana_bad_mood', -1);
     for (let i = 0; i < kavis.length; i++) {
       const [input, frames] = kavis[i];
       run(state, frames, input, mariana[i][0]);
@@ -314,10 +314,10 @@ describe('specials', () => {
     expect(tired.p1.hp).toBe(80);
   });
 
-  it('Soul Leech steals HP', () => {
+  it('Impatient Kick steals HP', () => {
     const state = fightingMatch('mariana', 'kavis', { x1: 300, x2: 400 });
     state.p1.hp = 80;
-    script(state, command('mariana', 'mariana_soul_leech'));
+    script(state, command('mariana', 'mariana_impatient_kick'));
     run(state, 30);
     expect(p2Of(state).hp).toBe(100 - 11);
     expect(state.p1.hp).toBe(86);
