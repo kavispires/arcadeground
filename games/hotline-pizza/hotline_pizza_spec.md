@@ -1,4 +1,4 @@
-> **Arcadeground note:** this is the source spec for **Hotline Pizza** (`games/hotline-pizza/`). Deviations from it:
+> **TD Fliperama note:** this is the source spec for **Hotline Pizza** (`games/hotline-pizza/`). Deviations from it:
 >
 > - **Branding:** original name and art ("Hotline Pizza", custom vector town, toppings and customers); credited as "Inspired by Pizza Frenzy".
 > - **Layout:** the spec's `src/game/...` tree lives under `games/hotline-pizza/src/{engine,art,audio,state,ui}`; the save store key is `hotline-pizza:v1`.

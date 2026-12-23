@@ -1,4 +1,4 @@
-> **Arcadeground note:** this is the source spec for **Pop Rush** (`games/pop-rush/`). Deviations from it:
+> **TD Fliperama note:** this is the source spec for **Pop Rush** (`games/pop-rush/`). Deviations from it:
 >
 > - **Branding:** original name and art ("Pop Rush", modern vector visuals); credited as "Inspired by Super Pang".
 > - **Layout:** the spec's `src/game/{engine,renderer,audio,ui}` tree lives under `games/pop-rush/src/`, plus `state/` for the persisted zustand store (`pop-rush:v1`).

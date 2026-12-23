@@ -1058,35 +1058,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"arcadeground@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "arcadeground@workspace:."
-  dependencies:
-    "@biomejs/biome": "npm:^2.6.11"
-    "@napi-rs/canvas": "npm:^1.2.1"
-    "@tailwindcss/vite": "npm:^4.3.5"
-    "@testing-library/dom": "npm:^10.4.2"
-    "@testing-library/jest-dom": "npm:^8.0.0"
-    "@testing-library/react": "npm:^16.3.3"
-    "@types/node": "npm:^22"
-    "@types/react": "npm:^19.3.4"
-    "@types/react-dom": "npm:^19.3.0"
-    "@vitejs/plugin-react": "npm:^6.3.1"
-    clsx: "npm:^2.1.1"
-    gh-pages: "npm:^6.3.0"
-    jsdom: "npm:^31.3.0"
-    lucide-react: "npm:^1.94.0"
-    react: "npm:^19.3.1"
-    react-dom: "npm:^19.3.1"
-    tailwindcss: "npm:^4.3.5"
-    tsx: "npm:^4.23.16"
-    typescript: "npm:~6.0.2"
-    vite: "npm:^8.4.4"
-    vitest: "npm:^5.1.2"
-    zustand: "npm:^5.1.0"
-  languageName: unknown
-  linkType: soft
-
 "aria-query@npm:5.3.0":
   version: 5.3.0
   resolution: "aria-query@npm:5.3.0"
@@ -2305,6 +2276,35 @@ __metadata:
   checksum: 10c0/1468caaa2414da3e98290f83872dc4c45823a0c930a8509938ef5a836e43f2f267488ad319f5dc641615c555b93970fc77ad6dd23710d92238e1df0bf011febf
   languageName: node
   linkType: hard
+
+"tdfliperama@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "tdfliperama@workspace:."
+  dependencies:
+    "@biomejs/biome": "npm:^2.6.11"
+    "@napi-rs/canvas": "npm:^1.2.1"
+    "@tailwindcss/vite": "npm:^4.3.5"
+    "@testing-library/dom": "npm:^10.4.2"
+    "@testing-library/jest-dom": "npm:^8.0.0"
+    "@testing-library/react": "npm:^16.3.3"
+    "@types/node": "npm:^22"
+    "@types/react": "npm:^19.3.4"
+    "@types/react-dom": "npm:^19.3.0"
+    "@vitejs/plugin-react": "npm:^6.3.1"
+    clsx: "npm:^2.1.1"
+    gh-pages: "npm:^6.3.0"
+    jsdom: "npm:^31.3.0"
+    lucide-react: "npm:^1.94.0"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    tailwindcss: "npm:^4.3.5"
+    tsx: "npm:^4.23.16"
+    typescript: "npm:~6.0.2"
+    vite: "npm:^8.4.4"
+    vitest: "npm:^5.1.2"
+    zustand: "npm:^5.1.0"
+  languageName: unknown
+  linkType: soft
 
 "tinybench@npm:^6.2.3":
   version: 6.2.5

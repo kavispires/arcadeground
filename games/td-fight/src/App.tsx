@@ -1,3 +1,4 @@
+import { isDebugMode } from '@shared/debug';
 import { HubLink } from '@shared/HubLink';
 import { Pause, RotateCcw, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -80,10 +81,7 @@ const DUMMY_MODES: [DummyMode, string][] = [
 
 export function App() {
   const save = useSaveStore();
-  const { hostname, search } = window.location;
-  const debugTools =
-    ['localhost', '127.0.0.1', '[::1]'].includes(hostname) ||
-    new URLSearchParams(search).get('debug') === 'true';
+  const debugTools = isDebugMode();
   const unlockAllPartyMode = debugTools && save.unlockAllPartyMode;
   const rosterOrder = save.playerId ? fighterUnlockOrder(save.playerId, save.unlockedIds) : [];
   const unlocked = availableFighters({ unlockedIds: save.unlockedIds, unlockAllPartyMode });

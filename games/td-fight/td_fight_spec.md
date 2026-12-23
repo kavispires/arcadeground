@@ -1,6 +1,6 @@
 # TD Fight — Complete Build & Copilot Specification
 
-> **Arcadeground note.** This game lives in Arcadeground (not Replayground) and deviates from the spec below where noted:
+> **TD Fliperama note.** This game lives in TD Fliperama (not Replayground) and deviates from the spec below where noted:
 > - **Debug tools.** Localhost and `?debug=true` enable the Sprites screen, **Unlock all fighters** and Practice special hotkeys. This is a convenience gate, not authentication.
 > - **Single-player only.** Arcade ladder, Quick Match vs CPU and Practice. Quick Match and Practice unlock after you recruit your first additional fighter in Arcade. On localhost or with `?debug=true`, "Unlock all fighters" also opens both modes and lets you challenge Kafladidristemarmaris and Yvolanda in Quick Match without clearing Arcade. Neither is playable.
 > - **Practice special hotkeys (debug only).** In Practice on localhost or with `?debug=true`, keys **1–4** perform the selected fighter's four specials in the order listed in the toolbar. Each key plays that special's real arrow and attack inputs; healing specials first get the missing HP and Run meter they need.

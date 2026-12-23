@@ -1,23 +1,50 @@
-# Arcadeground Copilot instructions
+# TD Fliperama Copilot instructions
+
+TD Fliperama is a hub of solo arcade remakes starring the owner's real friends, built for fun. TD Fight (`games/td-fight/`) is the **reference game**: when building or updating another game, follow the patterns below the way TD Fight implements them.
 
 ## App boundaries
 
-- Keep Arcadeground a single Vite multi-page app. Each game owns its HTML entry, UI, rules, and state under `games/<id>/`; the hub lives in `src/`. Games never import from each other.
+- Keep TD Fliperama a single Vite multi-page app. Each game owns its HTML entry, UI, rules, state, and assets under `games/<id>/`; the hub lives in `src/`. Games never import from each other.
 - **Shared code:** When a second page needs the same behavior, move the reusable part into `shared/` and import it via `@shared/`. Shared modules stay independent of the hub and games.
 - **Game entry changes:** Follow [Adding a game](../README.md#adding-a-game) when adding or renaming a game. Keep its folder, hub entry, and Vitest project in sync. Distinguish the remake's title from its source game's attribution in `src/games.ts`.
-- **Links and assets:** Use `import.meta.env.BASE_URL` for runtime links and public asset URLs so they work on GitHub Pages under `/arcadeground/`. Use `gameUrl` from `src/games.ts` for hub links to games.
+- **Links and assets:** Use `import.meta.env.BASE_URL` for runtime links and public asset URLs so they work on GitHub Pages under `/tdfliperama/`. Use `gameUrl` from `src/games.ts` for hub links to games.
 - **Dependencies:** Add rendering, physics, or audio libraries to the root `package.json` when a game needs them, and keep them out of games that don't use them.
 
-## Gameplay and UI
+## Game architecture
 
-- Keep rules in the game's engine as a deterministic, fixed-timestep simulation that the UI drives through actions and drains events from. Use Zustand for persisted and session state and React state for transient UI.
-- Give each game a unique save key; pages share a browser origin with Replayground on the deployed domain.
+- **Headless engine.** Keep rules in `src/engine/` as a pure, seeded, fixed-timestep simulation with no React, DOM, canvas, or audio imports. The UI feeds it input frames and drains its typed events.
+- **Events drive presentation.** Visual effects, sounds, music, HUD callouts, and cameos react to drained engine events and never change game state. Optional cosmetics (such as TD Fight's blood) toggle and clear live without affecting a match's outcome.
+- **Layers.** Put canvas drawing in `src/renderer/`, sound and music in `src/audio/`, persisted state in `src/state/` (Zustand), and React screens and input adapters in `src/ui/`. Use React state for transient UI.
+- **Single source of truth for content.** Characters, moves, stages, and display names live in the game's data modules (TD Fight: `fighters.ts`, `moves.ts`, `progression.ts`, `BOSS_NAME`). Rename or retune content there and let menus, help, and HUD derive from it.
 - **Bots and simulations:** Preserve seeded reproducibility, and base bot decisions only on information visible to the player. Re-run a game's balance bot after changing its timing or economy.
-- Support mouse, keyboard, and touch, and keep each game playable on phones in landscape.
+
+## Friends, art, and audio
+
+- **Friend content is the owner's.** Names, personalities, powers, and pets come from the user. Ask before inventing or changing anything about a real person, and keep humor affectionate.
+- **Drop-in art.** Load art from `games/<id>/assets/` with `import.meta.glob`, so adding a PNG needs no code change, and render a placeholder when an image is missing. Each asset folder carries a short README with the exact file name, size, transparency, and facing direction (see `games/td-fight/assets/dogs/README.md`).
+- **Original audio only.** Synthesize sound effects and music with Web Audio, keeping effects and music on separate gains that honor mute and both volume settings. Use original compositions that evoke a style rather than quoting existing songs.
+
+## Controls, menus, and accessibility
+
+- **Every input, everywhere.** Gameplay and menus work with keyboard, a standard gamepad (Xbox layout), and touch, and fights stay playable on phones in landscape.
+- **Controller-friendly menus.** Mark modal scopes with `data-pad-modal`, the default action with `data-pad-default`, and the back action with `data-pad-back` so `useGamepadMenu` can navigate them. Show keyboard keys as keycaps and gamepad buttons as round badges.
+- **Pause is total.** Pausing freezes simulation, timers, and CSS animations (via `data-paused`); provide a `prefers-reduced-motion` alternative for large motion.
 - Use Tailwind and plain CSS. Keep Tailwind scanning scoped to each page; add an explicit `@source` for `shared/` if the page renders shared components with utility classes.
+
+## Saves and debug tools
+
+- Give each game a unique, versioned save key (TD Fight: `td-fight:v1`); pages share a browser origin with Replayground on the deployed domain.
+- **Backward-compatible saves.** Every new persisted field gets a safe default in the store's `merge`, so older saves load. Preferences such as volume and visual options survive a progress reset.
+- **Debug gate.** Show developer tools (sprite inspectors, unlock-all, test shortcuts) only when `isDebugMode()` from `@shared/debug` is true: on localhost or with `?debug=true`. It is a convenience gate, not authentication.
+
+## Specs and docs
+
+- Each game keeps its spec at `games/<id>/<id>_spec.md`. The note at the top records how the remake deviates from the original spec and is the source of truth; update it in the same change when you alter player-facing behavior, content, controls, or progression.
 
 ## Verification
 
 - Use the root Yarn scripts and strict TypeScript configuration. For code changes, run `yarn check`, `yarn typecheck`, and `yarn test --project <name>` for each affected Vitest project listed in `vite.config.ts`.
+- **Tests at the seam.** Test engine rules deterministically with fixed seeds, and test UI behavior through the rendered component or controller that the player uses.
+- For player-facing changes, verify the flow in a browser against the dev server, including pause, gamepad navigation, and narrow viewports where relevant.
 - For entry-point, navigation, or public asset changes, run `GITHUB_PAGES=true yarn build` and verify affected pages and links under the production base.
-- Leave changes uncommitted unless the user explicitly requests a commit. Push or deploy only when explicitly requested.
+- Leave changes uncommitted unless the user explicitly requests a commit, and omit `Co-authored-by` trailers. Push or deploy only when explicitly requested.

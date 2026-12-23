@@ -10,8 +10,8 @@ const gameIds = readdirSync(resolve(root, 'games'), { withFileTypes: true })
   .map((entry) => entry.name);
 
 export default defineConfig({
-  // GitHub Pages serves the site from https://www.kavispires.com/arcadeground/.
-  base: process.env.GITHUB_PAGES ? '/arcadeground/' : '/',
+  // GitHub Pages serves the site from https://www.kavispires.com/tdfliperama/.
+  base: process.env.GITHUB_PAGES ? '/tdfliperama/' : '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -33,7 +33,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'hub',
-          include: ['src/**/*.test.{ts,tsx}'],
+          include: ['src/**/*.test.{ts,tsx}', 'shared/**/*.test.{ts,tsx}'],
           environment: 'jsdom',
           setupFiles: ['src/test-setup.ts'],
         },

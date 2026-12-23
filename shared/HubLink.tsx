@@ -1,9 +1,9 @@
-/** Small fixed link back to the Arcadeground hub, rendered by every game. */
+/** Small fixed link back to the TD Fliperama hub, rendered by every game. */
 export function HubLink() {
   return (
     <a
       href={import.meta.env.BASE_URL}
-      title="Back to Arcadeground"
+      title="Back to TD Fliperama"
       style={{
         position: 'fixed',
         left: 12,
@@ -19,7 +19,7 @@ export function HubLink() {
         backdropFilter: 'blur(4px)',
       }}
     >
-      ← Arcadeground
+      ← TD Fliperama
     </a>
   );
 }

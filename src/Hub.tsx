@@ -34,7 +34,7 @@ export function Hub() {
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <Gamepad2 aria-hidden="true" className="size-10 text-cyan-300" />
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Arcadeground</h1>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">TD Fliperama</h1>
         </div>
         <p className="max-w-2xl text-lg text-white/70">
           Solo remakes of arcade and action games, rebuilt with Copilot just for fun. Pick a game and chase a

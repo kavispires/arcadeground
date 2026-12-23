@@ -1,4 +1,4 @@
-# Arcadeground
+# TD Fliperama
 
 Solo remakes of arcade and action games, rebuilt with Copilot just for fun. A hub page lists every game; each game is
 its own page in a single Vite multi-page app. Card and tabletop remakes live in the sibling
@@ -22,7 +22,7 @@ yarn dev                     # hub at http://localhost:5173/, games at /games/<i
 yarn build                   # typecheck + build every page into dist/
 yarn test                    # all vitest projects (one per game + hub)
 yarn check                   # Biome lint + format check
-yarn deploy                  # build with the /arcadeground/ base and publish to GitHub Pages
+yarn deploy                  # build with the /tdfliperama/ base and publish to GitHub Pages
 yarn balance:hotline-pizza   # headless balance bot (REACTION=1.0 SEEDS=6 MODE=speed)
 yarn templates:td-fight      # regenerate TD Fight's humanoid_template_4x4.png sprite template
 ```
