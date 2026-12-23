@@ -312,7 +312,7 @@ export const SPECIAL_MOVES = {
     vfxColor: '#16a34a',
   }),
 
-  // Marcelo · Tidal Force: the RPG game master. Slow, heavy and impossible to push around; everything is dice.
+  // Marcelo · Natural 20: the RPG game master. Slow, heavy and impossible to push around; everything is dice.
   marcelo_dice_cannon: move({
     id: 'marcelo_dice_cannon',
     name: 'Dice Cannon',
@@ -625,9 +625,9 @@ export const SPECIAL_MOVES = {
     },
     vfxColor: '#fb923c',
   }),
-  drica_gossip_circle: move({
-    id: 'drica_gossip_circle',
-    name: 'Gossip Circle',
+  drica_witchcraft: move({
+    id: 'drica_witchcraft',
+    name: 'Witchcraft',
     kind: 'special_kick',
     height: 'mid',
     frames: [9, 5, 18],
@@ -643,9 +643,9 @@ export const SPECIAL_MOVES = {
     visual: 'burst',
     vfxColor: '#f97316',
   }),
-  drica_witch_ward: move({
-    id: 'drica_witch_ward',
-    name: 'Witch Ward',
+  drica_gossip_circle: move({
+    id: 'drica_gossip_circle',
+    name: 'Gossip Circle',
     kind: 'special_punch',
     height: 'mid',
     frames: [2, 16, 14],

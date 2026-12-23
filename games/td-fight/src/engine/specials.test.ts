@@ -239,9 +239,10 @@ describe('specials', () => {
     expect(p2Of(state).hp).toBe(100 - 14);
   });
 
-  it('Witch Ward absorbs a hit and counters', () => {
+  it('Gossip Circle absorbs a hit and counters', () => {
     const state = fightingMatch('kavis', 'drica', { x1: 380, x2: 418 });
-    for (const [input, frames] of command('drica', 'drica_witch_ward', -1)) run(state, frames, idle, input);
+    for (const [input, frames] of command('drica', 'drica_gossip_circle', -1))
+      run(state, frames, idle, input);
     run(state, 20, press('hp'));
     expect(p2Of(state).hp).toBe(100);
     expect(state.p1.hp).toBe(100 - 15);
