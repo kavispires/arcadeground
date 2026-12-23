@@ -19,7 +19,8 @@
     "format": "biome check --write .",
     "check": "biome check .",
     "balance:hotline-pizza": "tsx games/hotline-pizza/hp-balance.mts",
-    "deploy": "GITHUB_PAGES=true yarn build && gh-pages -d dist --nojekyll"
+    "deploy": "GITHUB_PAGES=true yarn build && gh-pages -d dist --nojekyll",
+    "templates:td-fight": "tsx games/td-fight/scripts/generate-templates.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@napi-rs/canvas": "^1.2.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

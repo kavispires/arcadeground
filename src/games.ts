@@ -26,6 +26,14 @@ export const games: GameEntry[] = [
     tags: ['Arcade', 'Time management', 'Three modes'],
     accent: '#e8553d',
   },
+  {
+    id: 'td-fight',
+    title: 'TD Fight',
+    inspiredBy: 'Street Fighter II & Mortal Kombat 3',
+    tagline: 'Recruit your friends one KO at a time, then kick a giant floating head into next week.',
+    tags: ['Fighting', 'Local 2P', 'Arcade ladder'],
+    accent: '#facc15',
+  },
 ];
 
 export function gameUrl(id: string, base: string = import.meta.env.BASE_URL): string {

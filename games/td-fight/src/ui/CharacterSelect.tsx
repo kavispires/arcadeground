@@ -1,0 +1,155 @@
+import clsx from 'clsx';
+import { useState } from 'react';
+import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
+import { STAGES } from '../engine/progression';
+import type { FighterId, GameMode, StageId } from '../engine/types';
+import { MenuButton } from './Menus';
+import { Portrait } from './Portrait';
+
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export const DIFFICULTY_LEVEL: Record<Difficulty, number> = { easy: 0.15, normal: 0.5, hard: 0.9 };
+
+export interface SelectResult {
+  p1: FighterId;
+  p2: FighterId | 'boss';
+  stageId: StageId;
+  difficulty: Difficulty;
+}
+
+interface Props {
+  mode: GameMode;
+  available: FighterId[];
+  bossAvailable: boolean;
+  initialFighter: FighterId;
+  onStart: (result: SelectResult) => void;
+  onBack: () => void;
+}
+
+const TITLES: Record<GameMode, string> = {
+  arcade: 'Arcade · choose your fighter',
+  versus_ai: 'Quick Match vs CPU',
+  practice: 'Practice',
+};
+
+/** Fighter grid (locked silhouettes) plus opponent, stage and difficulty for Quick Match / Practice. */
+export function CharacterSelect({ mode, available, bossAvailable, initialFighter, onStart, onBack }: Props) {
+  const [p1, setP1] = useState<FighterId>(available.includes(initialFighter) ? initialFighter : available[0]);
+  const opponents: (FighterId | 'boss')[] = [
+    ...available,
+    ...(bossAvailable && mode !== 'practice' ? ['boss' as const] : []),
+  ];
+  const [p2, setP2] = useState<FighterId | 'boss'>(opponents.find((id) => id !== p1) ?? opponents[0]);
+  const [stageId, setStageId] = useState<StageId>('backyard');
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const custom = mode !== 'arcade';
+  const def = FIGHTERS[p1];
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col items-center gap-4 px-4 py-6 pb-20">
+      <h2 className="font-display text-3xl font-black text-yellow-300">{TITLES[mode]}</h2>
+      <div className="flex w-full flex-col items-center gap-4 md:flex-row md:items-start">
+        <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-3 md:w-64">
+          <Portrait id={p1} size={170} frame={13} />
+          <div className="font-display text-3xl font-black text-white">{def.name}</div>
+          <div className="text-sm text-white/60">
+            {def.archetype} · {def.powerName}
+          </div>
+          <div className="mt-1 text-xs text-white/50">
+            HP {def.maxHp} · Speed {def.speedMult.toFixed(2)}
+          </div>
+        </div>
+        <div className="grid flex-1 grid-cols-4 gap-2">
+          {FIGHTER_IDS.map((id) => {
+            const unlocked = available.includes(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={!unlocked}
+                onClick={() => setP1(id)}
+                aria-label={unlocked ? FIGHTERS[id].name : 'Locked fighter'}
+                className={clsx(
+                  'flex flex-col items-center rounded-xl border p-1.5 transition',
+                  p1 === id ? 'border-yellow-300 bg-yellow-300/15' : 'border-white/10 bg-white/5',
+                  unlocked ? 'hover:border-yellow-200/70' : 'cursor-not-allowed opacity-60',
+                )}
+              >
+                <Portrait id={id} size={72} locked={!unlocked} />
+                <span className="text-xs font-bold text-white">{unlocked ? FIGHTERS[id].name : '???'}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {custom && (
+        <div className="grid w-full gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm md:grid-cols-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-white/60">{mode === 'practice' ? 'Dummy' : 'Opponent (CPU)'}</span>
+            <select
+              value={p2}
+              onChange={(event) => setP2(event.target.value as FighterId | 'boss')}
+              className="rounded-lg border border-white/20 bg-ink px-2 py-1.5 text-white"
+            >
+              {opponents.map((id) => (
+                <option key={id} value={id}>
+                  {id === 'boss' ? 'THE BIG HEAD' : FIGHTERS[id].name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-white/60">Stage</span>
+            <select
+              value={p2 === 'boss' ? 'cosmic' : stageId}
+              disabled={p2 === 'boss'}
+              onChange={(event) => setStageId(event.target.value as StageId)}
+              className="rounded-lg border border-white/20 bg-ink px-2 py-1.5 text-white"
+            >
+              {STAGES.map((stage) => (
+                <option key={stage.id} value={stage.id}>
+                  {stage.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {mode === 'versus_ai' && (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-white/60">CPU difficulty</legend>
+              <div className="flex gap-1">
+                {(['easy', 'normal', 'hard'] as Difficulty[]).map((level) => (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => setDifficulty(level)}
+                    className={clsx(
+                      'flex-1 rounded-lg border px-2 py-1.5 capitalize',
+                      difficulty === level
+                        ? 'border-yellow-300 bg-yellow-300/20 text-yellow-200'
+                        : 'border-white/20',
+                    )}
+                  >
+                    {level}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </div>
+      )}
+
+      <div className="flex gap-3">
+        <MenuButton
+          primary
+          autoFocus
+          onClick={() =>
+            onStart({ p1, p2: custom ? p2 : p1, stageId: p2 === 'boss' ? 'cosmic' : stageId, difficulty })
+          }
+        >
+          {mode === 'arcade' ? 'Start run' : 'Fight!'}
+        </MenuButton>
+        <MenuButton onClick={onBack}>Back</MenuButton>
+      </div>
+    </main>
+  );
+}

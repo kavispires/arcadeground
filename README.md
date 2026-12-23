@@ -4,10 +4,11 @@ Solo remakes of arcade and action games, rebuilt with Copilot just for fun. A hu
 its own page in a single Vite multi-page app. Card and tabletop remakes live in the sibling
 [Replayground](https://www.kavispires.com/replayground/) project.
 
-| Game          | Folder                | Inspired by  |
-| ------------- | --------------------- | ------------ |
-| Pop Rush      | `games/pop-rush`      | Super Pang   |
-| Hotline Pizza | `games/hotline-pizza` | Pizza Frenzy |
+| Game          | Folder                | Inspired by                         |
+| ------------- | --------------------- | ----------------------------------- |
+| Pop Rush      | `games/pop-rush`      | Super Pang                          |
+| Hotline Pizza | `games/hotline-pizza` | Pizza Frenzy                        |
+| TD Fight      | `games/td-fight`      | Street Fighter II & Mortal Kombat 3 |
 
 ## Stack
 
@@ -23,6 +24,7 @@ yarn test                    # all vitest projects (one per game + hub)
 yarn check                   # Biome lint + format check
 yarn deploy                  # build with the /arcadeground/ base and publish to GitHub Pages
 yarn balance:hotline-pizza   # headless balance bot (REACTION=1.0 SEEDS=6 MODE=speed)
+yarn templates:td-fight      # regenerate TD Fight's humanoid_template_4x4.png sprite template
 ```
 
 ## Layout

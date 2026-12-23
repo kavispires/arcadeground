@@ -1,0 +1,231 @@
+import { type AiState, aiInput, createAi } from '../engine/ai';
+import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
+import { EMPTY_INPUT } from '../engine/inputBuffer';
+import { createMatch, drainEvents, setPaused, stepMatch } from '../engine/simulation';
+import type { GameEvent, InputFrame, MatchSetup, MatchState } from '../engine/types';
+
+export type Control = keyof InputFrame;
+export type DummyMode = 'stand' | 'crouch' | 'block' | 'crouch_block' | 'cpu';
+
+export const KEY_CONTROLS: Record<string, Control> = {
+  KeyA: 'left',
+  ArrowLeft: 'left',
+  KeyD: 'right',
+  ArrowRight: 'right',
+  KeyW: 'up',
+  ArrowUp: 'up',
+  KeyS: 'down',
+  ArrowDown: 'down',
+  KeyU: 'lp',
+  KeyI: 'hp',
+  KeyJ: 'lk',
+  KeyK: 'hk',
+  KeyO: 'block',
+  Space: 'block',
+  KeyL: 'run',
+  ShiftLeft: 'run',
+  ShiftRight: 'run',
+};
+const PAUSE_KEYS = new Set(['Enter', 'Escape']);
+
+/** SNES MK3 layout on the standard gamepad mapping. */
+const PAD_BUTTONS: [number, Control][] = [
+  [0, 'lk'],
+  [1, 'hk'],
+  [2, 'lp'],
+  [3, 'hp'],
+  [4, 'run'],
+  [5, 'block'],
+  [12, 'up'],
+  [13, 'down'],
+  [14, 'left'],
+  [15, 'right'],
+];
+const PAD_START = 9;
+const STICK_DEADZONE = 0.35;
+const CONTROLS: Control[] = ['left', 'right', 'up', 'down', 'lp', 'hp', 'lk', 'hk', 'block', 'run'];
+
+export interface SessionOptions {
+  setup: MatchSetup;
+  /** CPU difficulty 0..1. */
+  difficulty: number;
+  dummy?: DummyMode;
+}
+
+export interface HistoryEntry {
+  id: number;
+  dir: string;
+  buttons: string[];
+}
+
+const DIR_GLYPHS: Record<string, string> = {
+  '': '•',
+  u: '↑',
+  d: '↓',
+  f: '→',
+  b: '←',
+  uf: '↗',
+  ub: '↖',
+  df: '↘',
+  db: '↙',
+};
+
+/**
+ * Owns one match: the engine state, the player's controls (keyboard, gamepad, touch), the CPU opponent
+ * and the fixed-timestep accumulator. Presses shorter than a tick are latched so they always register.
+ */
+export class GameController {
+  state: MatchState;
+  dummy: DummyMode;
+  history: HistoryEntry[] = [];
+  private ai: AiState;
+  private keys = new Set<Control>();
+  private touch = new Set<Control>();
+  private pad = new Set<Control>();
+  private latched = new Set<Control>();
+  private pauseLatch = false;
+  private padStartHeld = false;
+  private accumulator = 0;
+  private lastHistoryKey = '';
+  private historyId = 0;
+
+  constructor(options: SessionOptions) {
+    this.state = createMatch(options.setup);
+    this.ai = createAi(options.setup.seed ^ 0x5bd1e995, options.difficulty);
+    this.dummy = options.dummy ?? 'cpu';
+  }
+
+  /** Returns true when the key is a game control (so the caller can prevent scrolling). */
+  keyDown(code: string, repeat: boolean): boolean {
+    if (PAUSE_KEYS.has(code)) {
+      if (!repeat) this.pauseLatch = true;
+      return true;
+    }
+    const control = KEY_CONTROLS[code];
+    if (!control) return false;
+    if (!this.keys.has(control)) this.latched.add(control);
+    this.keys.add(control);
+    return true;
+  }
+
+  keyUp(code: string): void {
+    const control = KEY_CONTROLS[code];
+    if (control) this.keys.delete(control);
+  }
+
+  setTouch(control: Control, down: boolean): void {
+    if (down) {
+      if (!this.touch.has(control)) this.latched.add(control);
+      this.touch.add(control);
+    } else {
+      this.touch.delete(control);
+    }
+  }
+
+  requestPause(): void {
+    this.pauseLatch = true;
+  }
+
+  releaseAll(): void {
+    this.keys.clear();
+    this.touch.clear();
+    this.pad.clear();
+    this.latched.clear();
+  }
+
+  pause(): void {
+    setPaused(this.state, true);
+    this.releaseAll();
+  }
+
+  resume(): void {
+    setPaused(this.state, false);
+  }
+
+  get paused(): boolean {
+    return this.state.paused;
+  }
+
+  private pollGamepad(): void {
+    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    const gp = Array.from(pads ?? []).find((p) => p?.connected);
+    const next = new Set<Control>();
+    if (gp) {
+      for (const [index, control] of PAD_BUTTONS) if (gp.buttons[index]?.pressed) next.add(control);
+      const [ax = 0, ay = 0] = gp.axes;
+      if (ax < -STICK_DEADZONE) next.add('left');
+      if (ax > STICK_DEADZONE) next.add('right');
+      if (ay < -STICK_DEADZONE) next.add('up');
+      if (ay > STICK_DEADZONE) next.add('down');
+      const start = !!gp.buttons[PAD_START]?.pressed;
+      if (start && !this.padStartHeld) this.pauseLatch = true;
+      this.padStartHeld = start;
+    }
+    for (const control of next) if (!this.pad.has(control)) this.latched.add(control);
+    this.pad = next;
+  }
+
+  private playerInput(): InputFrame {
+    const input = { ...EMPTY_INPUT };
+    for (const control of CONTROLS) {
+      input[control] =
+        this.keys.has(control) ||
+        this.touch.has(control) ||
+        this.pad.has(control) ||
+        this.latched.has(control);
+    }
+    return input;
+  }
+
+  private opponentInput(): InputFrame {
+    if (this.state.mode !== 'practice' || this.dummy === 'cpu') return aiInput(this.ai, this.state, 1);
+    switch (this.dummy) {
+      case 'crouch':
+        return { ...EMPTY_INPUT, down: true };
+      case 'block':
+        return { ...EMPTY_INPUT, block: true };
+      case 'crouch_block':
+        return { ...EMPTY_INPUT, down: true, block: true };
+      default:
+        return EMPTY_INPUT;
+    }
+  }
+
+  private recordHistory(input: InputFrame): void {
+    const facing = this.state.p1.facing;
+    const f = facing === 1 ? input.right : input.left;
+    const b = facing === 1 ? input.left : input.right;
+    const dir = `${input.up ? 'u' : input.down ? 'd' : ''}${f ? 'f' : b ? 'b' : ''}`;
+    const buttons = (['lp', 'hp', 'lk', 'hk', 'block', 'run'] as const)
+      .filter((k) => input[k])
+      .map((k) => k.toUpperCase());
+    const key = `${dir}|${buttons.join('+')}`;
+    if (key === this.lastHistoryKey) return;
+    this.lastHistoryKey = key;
+    if (!dir && buttons.length === 0) return;
+    this.history = [{ id: this.historyId++, dir: DIR_GLYPHS[dir] ?? '•', buttons }, ...this.history].slice(
+      0,
+      14,
+    );
+  }
+
+  /** Runs as many fixed ticks as `frameDt` allows; returns true when the pause key was pressed. */
+  advance(frameDt: number): boolean {
+    this.pollGamepad();
+    const pauseRequested = this.pauseLatch;
+    this.pauseLatch = false;
+    this.accumulator += Math.min(Math.max(frameDt, 0), MAX_FRAME_DT);
+    while (this.accumulator >= FIXED_DT) {
+      const input = this.playerInput();
+      this.recordHistory(input);
+      stepMatch(this.state, [input, this.opponentInput()]);
+      this.latched.clear();
+      this.accumulator -= FIXED_DT;
+    }
+    return pauseRequested;
+  }
+
+  drainEvents(): GameEvent[] {
+    return drainEvents(this.state);
+  }
+}

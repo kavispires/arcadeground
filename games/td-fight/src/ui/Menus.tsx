@@ -1,0 +1,600 @@
+import clsx from 'clsx';
+import { Gamepad2, HelpCircle, ScanEye, Swords, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
+import { getMove } from '../engine/moves';
+import type { LadderMatch } from '../engine/progression';
+import { stageName } from '../engine/progression';
+import type { FighterId } from '../engine/types';
+import type { SaveData } from '../state/useSaveStore';
+import { Portrait } from './Portrait';
+
+export function MenuButton({
+  children,
+  onClick,
+  primary,
+  className,
+  autoFocus,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  primary?: boolean;
+  className?: string;
+  autoFocus?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      // biome-ignore lint/a11y/noAutofocus: keyboard players start on the main action
+      autoFocus={autoFocus}
+      className={clsx(
+        'font-display rounded-xl border px-5 py-2.5 text-lg font-black tracking-wide uppercase transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300',
+        primary
+          ? 'border-yellow-200 bg-yellow-400 text-ink shadow-[0_4px_0_#a16207] hover:bg-yellow-300 active:translate-y-0.5 active:shadow-[0_2px_0_#a16207]'
+          : 'border-white/20 bg-white/10 text-white hover:bg-white/20',
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Screen({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <main
+      className={clsx(
+        'mx-auto flex min-h-dvh max-w-5xl flex-col items-center gap-5 px-4 py-8 pb-20',
+        className,
+      )}
+    >
+      {children}
+    </main>
+  );
+}
+
+export function Logo({ small }: { small?: boolean }) {
+  return (
+    <h1
+      className={clsx(
+        'arcade-title font-display text-center leading-none font-black text-yellow-300 italic',
+        small ? 'text-4xl' : 'text-6xl sm:text-8xl',
+      )}
+    >
+      TD FIGHT
+    </h1>
+  );
+}
+
+/** First launch: "Who are you?" picks the player and their only starting fighter. */
+export function NameSelect({ onPick }: { onPick: (id: FighterId) => void }) {
+  return (
+    <Screen>
+      <Logo />
+      <div className="text-center">
+        <h2 className="font-display text-3xl font-black text-white">Who are you?</h2>
+        <p className="mt-1 text-white/70">You start with yourself. Beat your friends to recruit them.</p>
+      </div>
+      <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
+        {FIGHTER_IDS.map((id) => {
+          const def = FIGHTERS[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onPick(id)}
+              className="group flex flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:-translate-y-1 hover:border-yellow-300/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-yellow-300"
+            >
+              <Portrait id={id} size={104} />
+              <span className="font-display text-xl font-black text-white">{def.name}</span>
+              <span className="text-xs tracking-wide text-white/60 uppercase">{def.archetype}</span>
+            </button>
+          );
+        })}
+      </div>
+    </Screen>
+  );
+}
+
+interface TitleProps {
+  save: SaveData;
+  onArcade: () => void;
+  onQuickMatch: () => void;
+  onPractice: () => void;
+  onInspector: () => void;
+  onHowTo: () => void;
+  onToggleMute: () => void;
+  onPartyMode: (on: boolean) => void;
+  onReset: () => void;
+}
+
+export function TitleScreen(props: TitleProps) {
+  const { save } = props;
+  const [confirmReset, setConfirmReset] = useState(false);
+  const player = save.playerId ? FIGHTERS[save.playerId] : null;
+  return (
+    <Screen className="justify-center">
+      <Logo />
+      <p className="-mt-2 text-sm tracking-[0.3em] text-white/60 uppercase">
+        Friends · Fists · One giant head
+      </p>
+      {player && (
+        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2">
+          <Portrait id={player.id} size={56} />
+          <div className="text-left">
+            <div className="text-xs text-white/60 uppercase">Player</div>
+            <div className="font-display text-xl font-black text-white">{player.name}</div>
+          </div>
+          <div className="ml-4 text-left text-sm text-white/70">
+            <div>Roster {save.unlockAllPartyMode ? '8 (all unlocked)' : save.unlockedIds.length} / 8</div>
+            <div>{save.bossDefeated ? `Big Head beaten ×${save.arcadeClears}` : 'Big Head undefeated'}</div>
+          </div>
+        </div>
+      )}
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        <MenuButton primary autoFocus onClick={props.onArcade}>
+          <span className="inline-flex items-center gap-2">
+            <Trophy className="size-5" aria-hidden="true" /> Arcade
+          </span>
+        </MenuButton>
+        <MenuButton onClick={props.onQuickMatch}>
+          <span className="inline-flex items-center gap-2">
+            <Swords className="size-5" aria-hidden="true" /> Quick Match vs CPU
+          </span>
+        </MenuButton>
+        <MenuButton onClick={props.onPractice}>
+          <span className="inline-flex items-center gap-2">
+            <Gamepad2 className="size-5" aria-hidden="true" /> Practice
+          </span>
+        </MenuButton>
+        <div className="grid grid-cols-2 gap-3">
+          <MenuButton onClick={props.onHowTo} className="text-sm">
+            <span className="inline-flex items-center gap-1.5">
+              <HelpCircle className="size-4" aria-hidden="true" /> How to play
+            </span>
+          </MenuButton>
+          <MenuButton onClick={props.onInspector} className="text-sm">
+            <span className="inline-flex items-center gap-1.5">
+              <ScanEye className="size-4" aria-hidden="true" /> Sprites
+            </span>
+          </MenuButton>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-sm text-white/70">
+        <button
+          type="button"
+          onClick={props.onToggleMute}
+          className="inline-flex items-center gap-1.5 hover:text-white"
+        >
+          {save.muted ? (
+            <VolumeX className="size-4" aria-hidden="true" />
+          ) : (
+            <Volume2 className="size-4" aria-hidden="true" />
+          )}
+          {save.muted ? 'Sound off' : 'Sound on'} (M)
+        </button>
+        <label className="inline-flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={save.unlockAllPartyMode}
+            onChange={(event) => props.onPartyMode(event.target.checked)}
+            className="accent-yellow-400"
+          />
+          Unlock all fighters
+        </label>
+        {confirmReset ? (
+          <span className="inline-flex items-center gap-2">
+            Erase progress?
+            <button
+              type="button"
+              className="font-bold text-rose-300 hover:text-rose-200"
+              onClick={props.onReset}
+            >
+              Yes, reset
+            </button>
+            <button type="button" className="hover:text-white" onClick={() => setConfirmReset(false)}>
+              Cancel
+            </button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setConfirmReset(true)} className="hover:text-white">
+            Change player / reset save
+          </button>
+        )}
+      </div>
+    </Screen>
+  );
+}
+
+/** Arcade VS card between ladder matches. */
+export function LadderIntro({
+  player,
+  ladder,
+  index,
+  available,
+  onChangePlayer,
+  onFight,
+  onQuit,
+}: {
+  player: FighterId;
+  ladder: LadderMatch[];
+  index: number;
+  /** Unlocked fighters the player may switch to between matches (after their first win). */
+  available: FighterId[];
+  onChangePlayer: (id: FighterId) => void;
+  onFight: () => void;
+  onQuit: () => void;
+}) {
+  const match = ladder[index];
+  const boss = match.opponent === 'boss';
+  const canSwitch = index > 0 && available.length > 1;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code === 'Enter' || event.code === 'Space' || event.code === 'KeyU') {
+        event.preventDefault();
+        onFight();
+      } else if (canSwitch && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(event.code)) {
+        event.preventDefault();
+        const step = event.code === 'ArrowLeft' || event.code === 'KeyA' ? -1 : 1;
+        const at = Math.max(0, available.indexOf(player));
+        onChangePlayer(available[(at + step + available.length) % available.length]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onFight, canSwitch, available, player, onChangePlayer]);
+  return (
+    <Screen className="justify-center">
+      <div className="text-sm tracking-[0.3em] text-white/60 uppercase">
+        {boss ? 'Final match' : `Match ${index + 1} of ${ladder.length}`}
+      </div>
+      <div className="flex w-full max-w-3xl items-center justify-between gap-4">
+        <div className="flex animate-[rise_0.4s_ease-out] flex-col items-center">
+          <Portrait id={player} size={160} breathe />
+          <span className="font-display text-3xl font-black text-white">{FIGHTERS[player].name}</span>
+        </div>
+        <span className="arcade-title font-display text-6xl font-black text-yellow-300 italic">VS</span>
+        <div className="flex animate-[rise_0.4s_ease-out] flex-col items-center">
+          {boss ? (
+            <div className="flex size-40 items-center justify-center text-8xl" aria-hidden="true">
+              🗿
+            </div>
+          ) : (
+            <Portrait id={match.opponent as FighterId} size={160} flip breathe />
+          )}
+          <span className="font-display text-3xl font-black text-white">
+            {boss ? 'THE BIG HEAD' : FIGHTERS[match.opponent as FighterId].name}
+          </span>
+        </div>
+      </div>
+      {canSwitch && (
+        <div className="flex flex-col items-center gap-2">
+          <div className="text-xs tracking-[0.25em] text-white/60 uppercase">Switch fighter (← →)</div>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {available.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-label={`Play as ${FIGHTERS[id].name}`}
+                aria-pressed={id === player}
+                onClick={() => onChangePlayer(id)}
+                className={clsx(
+                  'flex flex-col items-center rounded-xl border px-1 pt-1 transition',
+                  id === player
+                    ? 'border-yellow-300 bg-yellow-300/15'
+                    : 'border-white/10 bg-white/5 hover:border-yellow-200/70',
+                )}
+              >
+                <Portrait id={id} size={52} />
+                <span className="text-[10px] font-bold text-white">{FIGHTERS[id].name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="text-white/70">
+        {stageName(match.stageId)}
+        {boss && ' · Punches barely tickle. KICK IT!'}
+      </div>
+      <div className="flex gap-2">
+        {ladder.map((m, i) => (
+          <span
+            key={`${m.opponent}-${m.stageId}`}
+            className={clsx(
+              'size-3 rounded-full border border-white/30',
+              i < index ? 'bg-yellow-400' : i === index ? 'animate-pulse bg-white' : 'bg-white/10',
+            )}
+          />
+        ))}
+      </div>
+      <div className="flex gap-3">
+        <MenuButton primary autoFocus onClick={onFight}>
+          Fight!
+        </MenuButton>
+        <MenuButton onClick={onQuit}>Quit run</MenuButton>
+      </div>
+    </Screen>
+  );
+}
+
+/** Action, keyboard keys, gamepad / touch buttons. */
+export const CONTROL_ROWS: [string, string, string][] = [
+  ['Move · jump · crouch', 'WASD / Arrows', 'D-pad'],
+  ['Low · High punch', 'U · I', 'Y · X'],
+  ['Low · High kick', 'J · K', 'B · A'],
+  ['Block (hold)', 'O / Space', 'R'],
+  ['Run (hold + forward)', 'L / Shift', 'L'],
+  ['Pause', 'Enter / Esc', 'Start · ⏸'],
+  ['Mute', 'M', ''],
+];
+
+function tapTap(motion: string, button: string): string {
+  const arrows: Record<string, string> = { B: '←', F: '→', D: '↓' };
+  return `${motion
+    .split('')
+    .map((d) => arrows[d])
+    .join(' ')} + ${button.toUpperCase()}`;
+}
+
+/** Controls plus the fighter's own specials and combos, for the pause menu. */
+export function ControlsCard({ fighterId }: { fighterId: FighterId }) {
+  const def = FIGHTERS[fighterId];
+  return (
+    <div className="grid w-full gap-3 text-left text-xs sm:grid-cols-2">
+      <table className="w-full">
+        <thead>
+          <tr className="text-white/50">
+            <th className="pb-1 font-normal">Action</th>
+            <th className="pb-1 font-normal">Keys</th>
+            <th className="pb-1 font-normal">Pad</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CONTROL_ROWS.map(([action, keys, pad]) => (
+            <tr key={action} className="border-t border-white/10">
+              <td className="py-1 pr-2 text-white/70">{action}</td>
+              <td className="py-1 pr-2 font-mono">{keys}</td>
+              <td className="py-1 font-mono">{pad}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="flex flex-col gap-1.5">
+        <div className="font-display text-sm font-black text-yellow-300">{def.name}'s moves</div>
+        {def.specials.map((special) => (
+          <div key={special.moveId} className="flex justify-between gap-2 border-t border-white/10 pt-1">
+            <span className="text-white/80">{getMove(special.moveId).name}</span>
+            <span className="font-mono">{tapTap(special.motion, special.button)}</span>
+          </div>
+        ))}
+        <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
+          <span className="text-white/80">Signature combo</span>
+          <span className="font-mono">
+            {def.signatureCombo.inputs.map((b) => b.toUpperCase()).join(', ')}
+          </span>
+        </div>
+        <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
+          <span className="text-white/80">Triple Strike</span>
+          <span className="font-mono">HP, HP, HK</span>
+        </div>
+        <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
+          <span className="text-white/80">Uppercut · Sweep</span>
+          <span className="font-mono">↓+HP · ↓+HK</span>
+        </div>
+        <div className="flex justify-between gap-2 border-t border-white/10 pt-1">
+          <span className="text-white/80">Throw (close)</span>
+          <span className="font-mono">→ + LP</span>
+        </div>
+        <p className="text-white/50">
+          → means toward your opponent. Tap the two directions, then the button.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function Overlay({ children, wide }: { children: ReactNode; wide?: boolean }) {
+  return (
+    <div
+      className={clsx(
+        'z-30 flex items-center justify-center bg-black/60 p-3 backdrop-blur-[2px]',
+        // The wide (pause) card covers the whole screen so it fits on phones too.
+        wide ? 'fixed inset-0' : 'absolute inset-0 rounded-lg',
+      )}
+    >
+      <div
+        className={clsx(
+          'flex max-h-full flex-col items-center gap-3 overflow-auto rounded-2xl border border-white/10 bg-ink-soft/95 p-4 text-center shadow-2xl sm:p-5',
+          wide ? 'w-full max-w-2xl' : 'max-w-md',
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function PauseMenu({
+  fighterId,
+  onResume,
+  onRetry,
+  onQuit,
+  muted,
+  onToggleMute,
+}: {
+  fighterId: FighterId;
+  onResume: () => void;
+  onRetry: () => void;
+  onQuit: () => void;
+  muted: boolean;
+  onToggleMute: () => void;
+}) {
+  return (
+    <Overlay wide>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <h2 className="font-display mr-2 text-3xl font-black text-yellow-300">Paused</h2>
+        <MenuButton primary autoFocus onClick={onResume} className="px-4! py-1.5! text-base!">
+          Resume
+        </MenuButton>
+        <MenuButton onClick={onRetry} className="px-4! py-1.5! text-base!">
+          Restart
+        </MenuButton>
+        <MenuButton onClick={onQuit} className="px-4! py-1.5! text-base!">
+          Quit
+        </MenuButton>
+      </div>
+      <ControlsCard fighterId={fighterId} />
+      <button type="button" onClick={onToggleMute} className="text-sm text-white/70 hover:text-white">
+        {muted ? 'Sound off' : 'Sound on'} (M)
+      </button>
+    </Overlay>
+  );
+}
+
+export function MatchEnd({
+  won,
+  title,
+  quip,
+  primaryLabel,
+  onPrimary,
+  secondaryLabel,
+  onSecondary,
+}: {
+  won: boolean;
+  title: string;
+  quip?: string;
+  primaryLabel: string;
+  onPrimary: () => void;
+  secondaryLabel: string;
+  onSecondary: () => void;
+}) {
+  return (
+    <Overlay>
+      <h2 className={clsx('font-display text-3xl font-black', won ? 'text-yellow-300' : 'text-rose-300')}>
+        {title}
+      </h2>
+      {quip && <p className="text-white/80 italic">“{quip}”</p>}
+      <div className="flex flex-wrap justify-center gap-2">
+        <MenuButton primary autoFocus onClick={onPrimary}>
+          {primaryLabel}
+        </MenuButton>
+        <MenuButton onClick={onSecondary}>{secondaryLabel}</MenuButton>
+      </div>
+    </Overlay>
+  );
+}
+
+export function UnlockModal({ id, onContinue }: { id: FighterId; onContinue: () => void }) {
+  const def = FIGHTERS[id];
+  return (
+    <Overlay>
+      <div className="text-sm font-black tracking-[0.3em] text-pink-300 uppercase">New fighter joined!</div>
+      <div className="animate-[pop_0.4s_ease-out]">
+        <Portrait id={id} size={140} frame={13} />
+      </div>
+      <h2 className="font-display text-4xl font-black text-yellow-300">{def.name}</h2>
+      <p className="text-white/70">
+        {def.archetype} · {def.powerName}
+      </p>
+      <MenuButton primary autoFocus onClick={onContinue}>
+        Continue
+      </MenuButton>
+    </Overlay>
+  );
+}
+
+export function ArcadeVictory({ player, onDone }: { player: FighterId; onDone: () => void }) {
+  const def = FIGHTERS[player];
+  return (
+    <Screen className="justify-center">
+      <Logo small />
+      <h2 className="font-display animate-[pop_0.5s_ease-out] text-center text-5xl font-black text-white">
+        THE BIG HEAD IS DOWN!
+      </h2>
+      <Portrait id={player} size={180} frame={10} />
+      <p className="max-w-md text-center text-lg text-white/80">
+        {def.name} kicked the giant floating head into next week. “{def.victoryQuip}”
+      </p>
+      <p className="text-white/60">
+        Every fighter you beat stays on your roster. THE BIG HEAD is now in Quick Match.
+      </p>
+      <MenuButton primary autoFocus onClick={onDone}>
+        Back to title
+      </MenuButton>
+    </Screen>
+  );
+}
+
+export function HowToPlay({ onClose }: { onClose: () => void }) {
+  const rows = CONTROL_ROWS.map(([action, keys, pad]) => [action, pad ? `${keys} · ${pad}` : keys]);
+  return (
+    <div
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="max-h-full w-full max-w-xl overflow-auto rounded-2xl border border-white/10 bg-ink-soft p-6 text-white">
+        <h2 className="font-display mb-3 text-3xl font-black text-yellow-300">How to play</h2>
+        <table className="w-full text-sm">
+          <tbody>
+            {rows.map(([action, keys]) => (
+              <tr key={action} className="border-b border-white/10">
+                <td className="py-1.5 pr-3 text-white/70">{action}</td>
+                <td className="py-1.5 font-mono">{keys}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-white/80">
+          <li>
+            Specials are <b>tap-tap</b>: tap two directions, then a button (e.g. ← → + LP). F means toward
+            your opponent.
+          </li>
+          <li>
+            Standing block stops highs, mids and jump attacks; crouch-block stops lows. Blocked specials chip
+            15%.
+          </li>
+          <li>
+            <b>Down + HP</b> is the uppercut, <b>Down + HK</b> or <b>Back + LK</b> sweeps, <b>Forward + LP</b>{' '}
+            up close throws.
+          </li>
+          <li>
+            Dial-a-combos: press the next button as a hit lands. Everyone has <b>HP, HP, HK</b> plus a 4-hit
+            signature. Each link costs Run meter.
+          </li>
+          <li>
+            THE BIG HEAD only fears <b>kicks</b>. Jump kicks deal extra; punches just clink.
+          </li>
+        </ul>
+        <h3 className="font-display mt-4 mb-2 text-xl font-black">Specials</h3>
+        <div className="grid gap-1 text-sm sm:grid-cols-2">
+          {FIGHTER_IDS.map((id) => {
+            const def = FIGHTERS[id];
+            return (
+              <div key={id} className="rounded-lg bg-white/5 px-2 py-1">
+                <b>{def.name}</b>
+                <div className="text-white/70">
+                  {def.specials
+                    .map(
+                      (s) =>
+                        `${getMove(s.moveId).name}: ${s.motion.split('').join(',')} + ${s.button.toUpperCase()}`,
+                    )
+                    .join(' · ')}
+                </div>
+                <div className="text-white/50">
+                  Combo: {def.signatureCombo.inputs.map((b) => b.toUpperCase()).join(', ')}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-5 text-right">
+          <MenuButton primary autoFocus onClick={onClose}>
+            Got it
+          </MenuButton>
+        </div>
+      </div>
+    </div>
+  );
+}

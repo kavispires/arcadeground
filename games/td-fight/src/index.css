@@ -1,0 +1,83 @@
+@import "tailwindcss" source("./");
+
+@theme {
+  --font-sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+  --color-ink: #0d0a1a;
+  --color-ink-soft: #1c1633;
+  --color-fight: #facc15;
+  --color-blood: #ef4444;
+  --color-volt: #22d3ee;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 15% 0%, #7c2d1266, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, #1e3a8a66, transparent 60%), #0d0a1a;
+  color: #fef9ef;
+  overscroll-behavior: none;
+}
+
+body {
+  min-width: 320px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arcade-title {
+  text-shadow:
+    0 3px 0 #b91c1c,
+    0 6px 0 #450a0a,
+    0 0 24px #f59e0b88;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.015, 0.97) translateY(1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[breathe"] {
+    animation: none;
+  }
+}

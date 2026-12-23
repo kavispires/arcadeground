@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { aiInput, createAi, ladderDifficulty } from './ai';
+import { FIGHTER_IDS } from './fighters';
+import { buildLadder } from './progression';
+import { createMatch, stepMatch } from './simulation';
+import { p2Of } from './testUtils';
+
+describe('AI', () => {
+  it('scales reaction time from 0.55 s to 0.18 s across the ladder', () => {
+    expect(createAi(1, ladderDifficulty(0)).reactionFrames).toBe(33);
+    expect(createAi(1, ladderDifficulty(6)).reactionFrames).toBe(11);
+  });
+
+  it('finishes CPU-vs-CPU matches for every fighter without NaN', () => {
+    for (const [i, id] of FIGHTER_IDS.entries()) {
+      const opponent = FIGHTER_IDS[(i + 3) % FIGHTER_IDS.length];
+      const state = createMatch({
+        mode: 'versus_ai',
+        p1: id,
+        p2: opponent,
+        stageId: 'backyard',
+        seed: 100 + i,
+      });
+      const a = createAi(11 + i, 0.9);
+      const b = createAi(29 + i, 0.6);
+      let hits = 0;
+      for (let frame = 0; frame < 60 * 60 * 6 && state.phase !== 'match_end'; frame++) {
+        stepMatch(state, [aiInput(a, state, 0), aiInput(b, state, 1)]);
+        hits += state.events.filter((e) => e.type === 'hit').length;
+        state.events = [];
+        for (const f of [state.p1, p2Of(state)]) {
+          expect(Number.isFinite(f.x) && Number.isFinite(f.y) && Number.isFinite(f.hp)).toBe(true);
+        }
+      }
+      expect(state.phase).toBe('match_end');
+      expect(hits).toBeGreaterThan(5);
+    }
+  });
+});
+
+describe('arcade ladder', () => {
+  it('shuffles the other 7 friends and ends with the boss', () => {
+    const ladder = buildLadder('kavis', 42);
+    expect(ladder).toHaveLength(8);
+    expect(ladder[7]).toEqual({ opponent: 'boss', stageId: 'cosmic' });
+    const friends = ladder.slice(0, 7).map((m) => m.opponent);
+    expect(new Set(friends).size).toBe(7);
+    expect(friends).not.toContain('kavis');
+    expect(buildLadder('kavis', 42)).toEqual(ladder);
+    expect(buildLadder('kavis', 43).map((m) => m.opponent)).not.toEqual(friends);
+  });
+});

@@ -50,6 +50,10 @@ export default defineConfig({
           environment: 'node',
         },
       },
+      {
+        extends: true,
+        test: { name: 'td-fight', include: ['games/td-fight/src/**/*.test.{ts,tsx}'], environment: 'node' },
+      },
     ],
   },
 });

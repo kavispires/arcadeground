@@ -1,0 +1,469 @@
+import { HubLink } from '@shared/HubLink';
+import { Pause, RotateCcw, Smartphone } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SoundEngine } from './audio/soundEngine';
+import { ladderDifficulty } from './engine/ai';
+import { FIGHTERS } from './engine/fighters';
+import { buildLadder, type LadderMatch } from './engine/progression';
+import type { FighterId, GameMode, HudSnapshot } from './engine/types';
+import { availableFighters, useSaveStore } from './state/useSaveStore';
+import { CharacterSelect, DIFFICULTY_LEVEL, type SelectResult } from './ui/CharacterSelect';
+import { FightHud } from './ui/FightHud';
+import { GameCanvas } from './ui/GameCanvas';
+import { type DummyMode, GameController, type HistoryEntry } from './ui/gameController';
+import {
+  ArcadeVictory,
+  HowToPlay,
+  LadderIntro,
+  MatchEnd,
+  NameSelect,
+  PauseMenu,
+  TitleScreen,
+  UnlockModal,
+} from './ui/Menus';
+import { SpriteInspector } from './ui/SpriteInspector';
+import { TouchControls } from './ui/TouchControls';
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const update = () => setMatches(list.matches);
+    list.addEventListener('change', update);
+    update();
+    return () => list.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
+interface ArcadeRun {
+  player: FighterId;
+  ladder: LadderMatch[];
+  index: number;
+}
+
+interface Session {
+  id: number;
+  mode: GameMode;
+  p1: FighterId;
+  p2: FighterId | 'boss';
+  stageId: LadderMatch['stageId'];
+  difficulty: number;
+  seed: number;
+}
+
+type Screen =
+  | { kind: 'title' }
+  | { kind: 'select'; mode: GameMode }
+  | { kind: 'ladder' }
+  | { kind: 'fight' }
+  | { kind: 'victory' }
+  | { kind: 'inspector' };
+
+const noop = () => undefined;
+
+type Outcome = { kind: 'none' } | { kind: 'won' } | { kind: 'lost' } | { kind: 'unlock'; id: FighterId };
+
+const DUMMY_MODES: [DummyMode, string][] = [
+  ['stand', 'Stand'],
+  ['crouch', 'Crouch'],
+  ['block', 'Block'],
+  ['crouch_block', 'Crouch block'],
+  ['cpu', 'CPU'],
+];
+
+export function App() {
+  const save = useSaveStore();
+  const [screen, setScreen] = useState<Screen>({ kind: 'title' });
+  const [run, setRun] = useState<ArcadeRun | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [hud, setHud] = useState<HudSnapshot | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome>({ kind: 'none' });
+  const [showHowTo, setShowHowTo] = useState(false);
+  const [showHitboxes, setShowHitboxes] = useState(false);
+  const [dummy, setDummy] = useState<DummyMode>('stand');
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const sessionCount = useRef(0);
+
+  const sound = useMemo(() => new SoundEngine(), []);
+  sound.muted = save.muted;
+
+  const controller = useMemo(
+    () =>
+      session
+        ? new GameController({
+            setup: {
+              mode: session.mode,
+              p1: session.p1,
+              p2: session.p2,
+              stageId: session.stageId,
+              seed: session.seed,
+            },
+            difficulty: session.difficulty,
+          })
+        : null,
+    [session],
+  );
+  // The practice dummy mode is applied live so changing it never restarts the match.
+  if (controller) controller.dummy = dummy;
+
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
+  const shortLandscape = useMediaQuery('(orientation: landscape) and (max-height: 520px)');
+  const portrait = useMediaQuery('(orientation: portrait)');
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.target as HTMLElement | null)?.closest('input, textarea, select')) return;
+      if (event.code === 'KeyM' && !event.metaKey && !event.ctrlKey) {
+        sound.unlock();
+        useSaveStore.getState().toggleMute();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sound]);
+
+  const startSession = useCallback(
+    (next: Omit<Session, 'id' | 'seed'>) => {
+      sound.unlock();
+      sessionCount.current += 1;
+      setHud(null);
+      setPaused(false);
+      setOutcome({ kind: 'none' });
+      setHistory([]);
+      setSession({
+        ...next,
+        id: sessionCount.current,
+        seed: (Date.now() ^ (sessionCount.current * 2654435761)) >>> 0,
+      });
+      setScreen({ kind: 'fight' });
+    },
+    [sound],
+  );
+
+  const startLadderMatch = useCallback(
+    (current: ArcadeRun) => {
+      const match = current.ladder[current.index];
+      startSession({
+        mode: 'arcade',
+        p1: current.player,
+        p2: match.opponent,
+        stageId: match.stageId,
+        difficulty: ladderDifficulty(Math.min(current.index, 6)),
+      });
+    },
+    [startSession],
+  );
+
+  const onSelect = (mode: GameMode, result: SelectResult) => {
+    if (mode === 'arcade') {
+      const ladder = buildLadder(result.p1, (Date.now() >>> 0) ^ 0x9e3779b9);
+      setRun({ player: result.p1, ladder, index: 0 });
+      setScreen({ kind: 'ladder' });
+      return;
+    }
+    startSession({
+      mode,
+      p1: result.p1,
+      p2: result.p2,
+      stageId: result.stageId,
+      difficulty: mode === 'practice' ? 0.5 : DIFFICULTY_LEVEL[result.difficulty],
+    });
+  };
+
+  // Resolve the match once it ends: recruit unlocks, ladder progress and the boss clear.
+  const resolvedFor = useRef(0);
+  useEffect(() => {
+    if (!session || !controller || hud?.phase !== 'match_end' || resolvedFor.current === session.id) return;
+    resolvedFor.current = session.id;
+    const won = controller.state.matchWinner === 0;
+    if (!won) {
+      setOutcome({ kind: 'lost' });
+      return;
+    }
+    if (session.mode === 'arcade' && session.p2 !== 'boss') {
+      const isNew = useSaveStore.getState().unlock(session.p2);
+      if (isNew) sound.unlockJingle();
+      setOutcome(isNew ? { kind: 'unlock', id: session.p2 } : { kind: 'won' });
+      return;
+    }
+    if (session.mode === 'arcade' && session.p2 === 'boss') useSaveStore.getState().defeatBoss();
+    setOutcome({ kind: 'won' });
+  }, [hud?.phase, session, controller, sound]);
+
+  const practice = session?.mode === 'practice';
+  useEffect(() => {
+    if (!controller || !practice) return;
+    const timer = window.setInterval(() => setHistory(controller.history), 80);
+    return () => window.clearInterval(timer);
+  }, [controller, practice]);
+
+  const togglePause = useCallback(() => {
+    if (!controller || controller.state.phase === 'match_end') return;
+    if (controller.paused) {
+      controller.resume();
+      setPaused(false);
+    } else {
+      controller.pause();
+      setPaused(true);
+    }
+  }, [controller]);
+
+  const toTitle = () => {
+    setSession(null);
+    setRun(null);
+    setScreen({ kind: 'title' });
+  };
+
+  const retry = () => {
+    if (session) startSession({ ...session });
+  };
+
+  const nextLadder = () => {
+    if (!run || !session) return;
+    if (session.p2 === 'boss') {
+      setSession(null);
+      setScreen({ kind: 'victory' });
+      return;
+    }
+    const next = { ...run, index: run.index + 1 };
+    setRun(next);
+    setSession(null);
+    setScreen({ kind: 'ladder' });
+  };
+
+  if (!save.playerId) {
+    return (
+      <>
+        <NameSelect
+          onPick={(id) => {
+            sound.unlock();
+            save.choosePlayer(id);
+          }}
+        />
+        <HubLink />
+      </>
+    );
+  }
+
+  if (screen.kind === 'inspector') {
+    return (
+      <>
+        <SpriteInspector onClose={() => setScreen({ kind: 'title' })} />
+        <HubLink />
+      </>
+    );
+  }
+
+  if (screen.kind === 'select') {
+    return (
+      <>
+        <CharacterSelect
+          mode={screen.mode}
+          available={availableFighters(save)}
+          bossAvailable={save.bossDefeated}
+          initialFighter={save.playerId}
+          onStart={(result) => onSelect(screen.mode, result)}
+          onBack={() => setScreen({ kind: 'title' })}
+        />
+        <HubLink />
+      </>
+    );
+  }
+
+  if (screen.kind === 'ladder' && run) {
+    return (
+      <>
+        <LadderIntro
+          player={run.player}
+          ladder={run.ladder}
+          index={run.index}
+          available={availableFighters(save)}
+          onChangePlayer={(id) => setRun({ ...run, player: id })}
+          onFight={() => startLadderMatch(run)}
+          onQuit={toTitle}
+        />
+        <HubLink />
+      </>
+    );
+  }
+
+  if (screen.kind === 'victory' && run) {
+    return (
+      <>
+        <ArcadeVictory player={run.player} onDone={toTitle} />
+        <HubLink />
+      </>
+    );
+  }
+
+  if (screen.kind === 'fight' && session && controller) {
+    const opponentName = session.p2 === 'boss' ? 'THE BIG HEAD' : FIGHTERS[session.p2].name;
+    const arcade = session.mode === 'arcade';
+    const ended = hud?.phase === 'match_end';
+    const overlayPads = coarsePointer && shortLandscape;
+    return (
+      <main
+        className={`flex h-dvh flex-col items-center gap-2 overflow-hidden p-2 ${overlayPads ? 'pr-44! pl-40!' : ''}`}
+        onPointerDown={() => sound.unlock()}
+      >
+        <GameCanvas
+          key={session.id}
+          controller={controller}
+          sound={sound}
+          showHitboxes={session.mode === 'practice' && showHitboxes}
+          mirror={session.p1 === session.p2}
+          onHud={setHud}
+          onEvents={noop}
+          onPauseKey={togglePause}
+          hud={hud && <FightHud hud={hud} />}
+        >
+          {paused && !ended && (
+            <PauseMenu
+              fighterId={session.p1}
+              onResume={togglePause}
+              onRetry={retry}
+              onQuit={arcade ? () => setScreen({ kind: 'ladder' }) : toTitle}
+              muted={save.muted}
+              onToggleMute={save.toggleMute}
+            />
+          )}
+          {ended && outcome.kind === 'unlock' && (
+            <UnlockModal id={outcome.id} onContinue={() => setOutcome({ kind: 'won' })} />
+          )}
+          {ended && outcome.kind === 'won' && (
+            <MatchEnd
+              won
+              title={
+                arcade && session.p2 === 'boss' ? 'THE BIG HEAD FALLS!' : `${FIGHTERS[session.p1].name} wins!`
+              }
+              quip={FIGHTERS[session.p1].victoryQuip}
+              primaryLabel={arcade ? (session.p2 === 'boss' ? 'Victory!' : 'Next match') : 'Rematch'}
+              onPrimary={arcade ? nextLadder : retry}
+              secondaryLabel={arcade ? 'Quit run' : 'Menu'}
+              onSecondary={toTitle}
+            />
+          )}
+          {ended && outcome.kind === 'lost' && (
+            <MatchEnd
+              won={false}
+              title={`${opponentName} wins`}
+              quip={session.p2 === 'boss' ? 'The head floats on, smug.' : FIGHTERS[session.p2].victoryQuip}
+              primaryLabel="Retry match"
+              onPrimary={retry}
+              secondaryLabel={arcade ? 'Return to select' : 'Menu'}
+              onSecondary={arcade ? () => setScreen({ kind: 'select', mode: 'arcade' }) : toTitle}
+            />
+          )}
+        </GameCanvas>
+
+        {!coarsePointer && session.mode !== 'practice' && !ended && (
+          <button
+            type="button"
+            onClick={togglePause}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70 hover:bg-white/10 hover:text-white"
+          >
+            <Pause className="size-3.5" aria-hidden="true" /> Pause · controls (Esc / Enter)
+          </button>
+        )}
+
+        {session.mode === 'practice' && (
+          <div className="flex w-full max-w-4xl flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/80">
+            <label className="flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={showHitboxes}
+                onChange={(event) => setShowHitboxes(event.target.checked)}
+                className="accent-yellow-400"
+              />
+              Hitboxes
+            </label>
+            <span className="text-white/40">|</span>
+            <span>Dummy:</span>
+            {DUMMY_MODES.map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setDummy(mode)}
+                className={`rounded-md border px-2 py-0.5 ${dummy === mode ? 'border-yellow-300 bg-yellow-300/20 text-yellow-100' : 'border-white/15'}`}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={retry}
+              className="ml-auto inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-0.5"
+            >
+              <RotateCcw className="size-3" aria-hidden="true" /> Reset
+            </button>
+            <button
+              type="button"
+              onClick={togglePause}
+              className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-0.5"
+            >
+              <Pause className="size-3" aria-hidden="true" /> Pause (Esc)
+            </button>
+            <button type="button" onClick={toTitle} className="rounded-md border border-white/15 px-2 py-0.5">
+              Exit
+            </button>
+            <div
+              className="flex w-full gap-1 overflow-hidden font-mono"
+              role="log"
+              aria-label="Input history"
+            >
+              {history.map((entry) => (
+                <span key={entry.id} className="shrink-0 rounded bg-black/40 px-1.5 py-0.5">
+                  {entry.dir}
+                  {entry.buttons.length > 0 && (
+                    <span className="text-yellow-300"> {entry.buttons.join('+')}</span>
+                  )}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {coarsePointer && portrait && (
+          <div className="flex items-center gap-2 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs text-amber-100">
+            <Smartphone className="size-4 rotate-90" aria-hidden="true" /> Rotate to landscape for the best
+            fight.
+          </div>
+        )}
+        {coarsePointer && (
+          <TouchControls
+            controller={controller}
+            onPress={() => sound.unlock()}
+            onPause={togglePause}
+            overlay={overlayPads}
+          />
+        )}
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <TitleScreen
+        save={save}
+        onArcade={() => setScreen({ kind: 'select', mode: 'arcade' })}
+        onQuickMatch={() => setScreen({ kind: 'select', mode: 'versus_ai' })}
+        onPractice={() => setScreen({ kind: 'select', mode: 'practice' })}
+        onInspector={() => setScreen({ kind: 'inspector' })}
+        onHowTo={() => setShowHowTo(true)}
+        onToggleMute={() => {
+          sound.unlock();
+          save.toggleMute();
+        }}
+        onPartyMode={save.setPartyMode}
+        onReset={() => {
+          save.resetSave();
+          toTitle();
+        }}
+      />
+      {showHowTo && <HowToPlay onClose={() => setShowHowTo(false)} />}
+      <HubLink />
+    </>
+  );
+}
