@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import type { CSSProperties } from 'react';
 import { FIGHTER_IDS, FUSION_FIGHTER } from '../engine/fighters';
-import type { HudFighter, HudSnapshot } from '../engine/types';
+import { getMove } from '../engine/moves';
+import type { HudFighter, HudSnapshot, Slot } from '../engine/types';
 import { Portrait } from './Portrait';
 
 function Bar({ fighter, side, boss }: { fighter: HudFighter; side: 'left' | 'right'; boss?: boolean }) {
@@ -149,6 +150,67 @@ export function FightHud({ hud }: { hud: HudSnapshot }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+export interface SpecialCallout {
+  key: number;
+  slot: Slot;
+  moveId: string;
+}
+
+// Jagged comic-burst outline, stretched behind the move name.
+const SPLASH_POINTS =
+  '0,50 7,30 2,10 20,18 28,0 40,14 52,2 60,16 74,0 80,18 98,8 92,30 100,50 92,70 98,92 80,82 74,100 60,84 52,98 40,86 28,100 20,82 2,90 7,70';
+
+/** Special move names, splashed on the attacker's side just under the combo counter. */
+export function SpecialCallouts({
+  callouts,
+  paused,
+  onDone,
+}: {
+  callouts: SpecialCallout[];
+  paused: boolean;
+  onDone: (key: number) => void;
+}) {
+  return (
+    <div className="pointer-events-none absolute inset-0 select-none" data-paused={paused}>
+      {callouts.map(({ key, slot, moveId }) => {
+        const move = getMove(moveId);
+        const left = slot === 0;
+        return (
+          <div
+            key={key}
+            role="status"
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget) onDone(key);
+            }}
+            data-side={left ? 'left' : 'right'}
+            className={clsx('special-callout absolute top-[92px]', left ? 'left-[14px]' : 'right-[14px]')}
+          >
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute top-[-7px] left-[-6px] overflow-visible"
+              style={{ width: 'calc(100% + 12px)', height: 'calc(100% + 14px)' }}
+              aria-hidden="true"
+            >
+              <polygon
+                points={SPLASH_POINTS}
+                fill={move.vfxColor ?? '#fde047'}
+                stroke="#1a1022"
+                strokeWidth="3"
+                vectorEffect="non-scaling-stroke"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="font-display relative block px-[10px] py-[5px] text-[14px] leading-none font-black whitespace-nowrap text-white italic [-webkit-text-stroke:3px_#1a1022] [paint-order:stroke_fill]">
+              {move.name}!
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

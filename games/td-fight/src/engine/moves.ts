@@ -530,7 +530,7 @@ export const SPECIAL_MOVES = {
     vfxColor: '#fde68a',
   }),
 
-  // Mariana · Pure Evil: big damage, and she takes some of yours.
+  // Mariana · No Patience: big damage, and she takes some of yours.
   mariana_shadow_skull: move({
     id: 'mariana_shadow_skull',
     name: 'Shadow Skull',

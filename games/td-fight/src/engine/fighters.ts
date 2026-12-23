@@ -82,7 +82,7 @@ export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
     name: 'Mariana',
     skeletonType: 'humanoid',
     archetype: 'Aggressor',
-    powerName: 'Pure Evil',
+    powerName: 'No Patience',
     maxHp: 100,
     speedMult: 1.05,
     appearance: {

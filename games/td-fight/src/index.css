@@ -97,6 +97,48 @@ body {
   animation-play-state: paused;
 }
 
+/* Special move splash on the attacker's side, under the combo counter. */
+.special-callout {
+  --tilt: -4deg;
+  animation: special-callout 1.2s ease-out both;
+}
+
+.special-callout[data-side="right"] {
+  --tilt: 4deg;
+}
+
+.special-callout[data-side="left"] {
+  transform-origin: left center;
+}
+
+.special-callout[data-side="right"] {
+  transform-origin: right center;
+}
+
+[data-paused="true"] .special-callout {
+  animation-play-state: paused;
+}
+
+@keyframes special-callout {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(0.2);
+  }
+  10% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1.25);
+  }
+  18%,
+  78% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(0.85);
+  }
+}
+
 /* Combo dog cameo: pop in from the side, bark, duck out. */
 .dog-cameo {
   --dog-out: -110%;
@@ -186,6 +228,9 @@ body {
   }
   .dog-bark {
     animation: none;
+  }
+  .special-callout {
+    animation-name: dog-fade;
   }
   .fusion-echo {
     display: none;

@@ -11,7 +11,7 @@ import { availableFighters, useSaveStore } from './state/useSaveStore';
 import { CharacterSelect, DIFFICULTY_LEVEL, type SelectResult } from './ui/CharacterSelect';
 import { DogCameoView } from './ui/DogCameo';
 import { type Cameo, DogCameos } from './ui/dogCameos';
-import { FightHud } from './ui/FightHud';
+import { FightHud, type SpecialCallout, SpecialCallouts } from './ui/FightHud';
 import { GameCanvas } from './ui/GameCanvas';
 import { type DummyMode, GameController, type HistoryEntry } from './ui/gameController';
 import {
@@ -98,7 +98,9 @@ export function App() {
   const [dummy, setDummy] = useState<DummyMode>('stand');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const sessionCount = useRef(0);
+  const calloutCount = useRef(0);
   const [cameo, setCameo] = useState<Cameo | null>(null);
+  const [callouts, setCallouts] = useState<SpecialCallout[]>([]);
 
   const sound = useMemo(() => new SoundEngine(), []);
   useGamepadMenu(screen.kind !== 'fight' || paused || outcome.kind !== 'none', () => sound.ui('move'));
@@ -170,6 +172,21 @@ export function App() {
   const dogs = useMemo(() => (session ? new DogCameos() : null), [session]);
   const onFightEvents = useCallback(
     (events: GameEvent[]) => {
+      const specials = events.filter((e) => e.type === 'special');
+      if (specials.length) {
+        setCallouts((current) => {
+          let next = current;
+          for (const e of specials) {
+            // Projectile specials also report the spawn; keep the callout that is already showing.
+            if (next.some((c) => c.slot === e.slot && c.moveId === e.moveId)) continue;
+            next = [
+              ...next.filter((c) => c.slot !== e.slot),
+              { key: ++calloutCount.current, slot: e.slot, moveId: e.moveId },
+            ];
+          }
+          return next;
+        });
+      }
       const next = dogs?.handle(events, performance.now());
       if (!next) return;
       setCameo(next);
@@ -179,7 +196,10 @@ export function App() {
     [dogs, sound],
   );
   useEffect(() => {
-    if (dogs) setCameo(null);
+    if (dogs) {
+      setCameo(null);
+      setCallouts([]);
+    }
   }, [dogs]);
 
   // The practice dummy mode is applied live so changing it never restarts the match.
@@ -423,6 +443,13 @@ export function App() {
           hud={
             <>
               {hud && <FightHud hud={hud} />}
+              {hud && !hud.fusionReveal && (
+                <SpecialCallouts
+                  callouts={callouts}
+                  paused={paused}
+                  onDone={(key) => setCallouts((current) => current.filter((c) => c.key !== key))}
+                />
+              )}
               {cameo && (
                 <DogCameoView key={cameo.key} cameo={cameo} paused={paused} onDone={() => setCameo(null)} />
               )}
