@@ -1,0 +1,46 @@
+# Arcadeground
+
+Solo remakes of arcade and action games, rebuilt with Copilot just for fun. A hub page lists every game; each game is
+its own page in a single Vite multi-page app. Card and tabletop remakes live in the sibling
+[Replayground](https://www.kavispires.com/replayground/) project.
+
+| Game          | Folder                | Inspired by  |
+| ------------- | --------------------- | ------------ |
+| Pop Rush      | `games/pop-rush`      | Super Pang   |
+| Hotline Pizza | `games/hotline-pizza` | Pizza Frenzy |
+
+## Stack
+
+React 19 · TypeScript 6 (strict) · Vite 8 · Tailwind CSS 4 (plus plain CSS) · zustand · lucide-react · Biome ·
+Vitest · Yarn 4. Games render with SVG or Canvas 2D; add rendering, physics or audio libraries per game as needed.
+
+## Scripts
+
+```sh
+yarn dev                     # hub at http://localhost:5173/, games at /games/<id>/
+yarn build                   # typecheck + build every page into dist/
+yarn test                    # all vitest projects (one per game + hub)
+yarn check                   # Biome lint + format check
+yarn deploy                  # build with the /arcadeground/ base and publish to GitHub Pages
+yarn balance:hotline-pizza   # headless balance bot (REACTION=1.0 SEEDS=6 MODE=speed)
+```
+
+## Layout
+
+```
+index.html, src/      hub page and game registry (src/games.ts)
+shared/               code shared by games (e.g. the back-to-hub link)
+games/<id>/           one folder per game: index.html, src/, docs
+public/<id>/          static assets for a game (served at <base><id>/...)
+```
+
+## Adding a game
+
+1. Create `games/<id>/index.html` loading `./src/main.tsx`, and render `<HubLink />` from `shared/HubLink`.
+2. Start the game's CSS with `@import "tailwindcss" source("./");`.
+3. Add an entry to `src/games.ts` (the hub test fails if a folder is missing from the registry).
+4. If it has tests, add a project for it in `vite.config.ts`.
+5. Use a unique localStorage key. Games here share a browser origin with Replayground, so keys must be unique
+   across both projects.
+
+Pages are discovered automatically from `games/*/index.html` at build time.
