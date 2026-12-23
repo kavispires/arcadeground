@@ -31,6 +31,15 @@ TD Fliperama is a hub of solo arcade remakes starring the owner's real friends, 
 - **Pause is total.** Pausing freezes simulation, timers, and CSS animations (via `data-paused`); provide a `prefers-reduced-motion` alternative for large motion.
 - Use Tailwind and plain CSS. Keep Tailwind scanning scoped to each page; add an explicit `@source` for `shared/` if the page renders shared components with utility classes.
 
+## Menu and button style
+
+TD Fight's menus are the **house style** for every game: `MenuButton`, `Screen`, `Logo` and `SettingsModal` in `games/td-fight/src/ui/Menus.tsx`, plus the theme in `games/td-fight/src/index.css`. Build new menus from them and bring an older game's menus to the house style when you next change them. When a second game adopts them, move these components and the theme into `shared/` (see Shared code) and import them from both games.
+
+- **Buttons:** chunky, uppercase, display-font buttons. Each screen has one yellow `primary` button with a pressed-down drop shadow; other actions use translucent white secondary buttons. Put `lucide-react` icons beside the label.
+- **Screens:** a centered column on the dark ink background with its radial glows. Title screens show the game's logo in the display font with the `arcade-title` shadow, or the game's poster as a full-screen backdrop.
+- **Modals:** a native `<dialog>` opened with `showModal()`, styled as a rounded `bg-ink-soft` card over a dimmed backdrop. Give it a yellow display-font title and a primary **Done** button that is both the default and the back action.
+- **Type and accent:** Avenir Next for body text and Avenir Next Condensed for display text. Yellow (`--color-fight`) is the one accent, used for primary actions, titles, focus outlines and form controls.
+
 ## Saves and debug tools
 
 - Give each game a unique, versioned save key (TD Fight: `td-fight:v1`); pages share a browser origin with Replayground on the deployed domain.
