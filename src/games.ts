@@ -104,7 +104,6 @@ export const games: GameEntry[] = [
     },
     accent: '#ef4444',
     poster: 'td-kart/poster.jpg',
-    hidden: true,
   },
 ];
 
