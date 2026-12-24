@@ -68,7 +68,8 @@ describe('pause screen', () => {
 
     act(() => setControls('xbox'));
     expect(fireRow()).toBe('FireA/X');
-    expect(screen.getByText('D-pad / Left stick')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Xbox D-pad' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Xbox left stick' })).toBeTruthy();
     expect(screen.queryByText('Mute')).toBeNull();
 
     act(() => setControls('touch'));
@@ -89,7 +90,8 @@ describe('how to play', () => {
       this.removeAttribute('open');
     };
     render(<HowToPlay onClose={vi.fn()} />);
-    expect(screen.getByText(/^Use as setas na tela/)).toBeTruthy();
+    expect(screen.getByText('Setas na tela')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Tela de toque' })).toBeTruthy();
     expect(screen.queryByText(/Espaço/)).toBeNull();
   });
 });

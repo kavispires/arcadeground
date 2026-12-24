@@ -1,6 +1,5 @@
-import { type ControlScheme, useControls } from '@shared/controls';
 import { useLanguage, useTranslation } from '@shared/i18n';
-import { Bindings, Keys } from '@shared/ui/controls';
+import { type Binding, ControlsLine, ControlsTable } from '@shared/ui/controls';
 import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
 import { HelpCircle, Infinity as InfinityIcon, Play, RotateCcw, Trophy } from 'lucide-react';
@@ -74,7 +73,7 @@ function SkinPicker({ skin, onSkin }: { skin: BiaSkin; onSkin: (skin: BiaSkin) =
 }
 
 export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset, onSkin }: TitleProps) {
-  const scheme = useControls();
+  const controls = useBiaControls();
   const t = useTranslation(biaPopText).title;
   const language = useLanguage();
   const number = useNumber();
@@ -148,7 +147,11 @@ export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset, onSki
           </dd>
         </div>
       </dl>
-      <p className="text-center text-xs text-white/60 [text-shadow:0_1px_4px_#000]">{t.keys[scheme]}</p>
+      <ControlsLine
+        move={controls.move}
+        rows={controls.summary}
+        className="text-white/60 [text-shadow:0_1px_4px_#000]"
+      />
       <div className="text-xs text-white/60 [text-shadow:0_1px_4px_#000]">
         {confirmReset ? (
           <span className="inline-flex items-center gap-2">
@@ -307,7 +310,6 @@ export function PhaseOverlay({
 export function HowToPlay({ onClose }: { onClose: () => void }) {
   const t = useTranslation(biaPopText).howTo;
   const prizes = PRIZE_HELP[useLanguage()];
-  const scheme = useControls();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -332,7 +334,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
       <div className="mt-4 grid gap-4 text-sm text-white/80 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <h3 className="font-display text-lg font-bold text-white">{t.controls}</h3>
-          <p>{t.controlsText[scheme]}</p>
+          <ControlsCard />
           <h3 className="font-display text-lg font-bold text-white">{t.balloons}</h3>
           <p>{t.balloonsText}</p>
           <h3 className="font-display text-lg font-bold text-white">{t.scoring}</h3>
@@ -366,58 +368,35 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
   );
 }
 
-type Binding = Record<ControlScheme, readonly string[]>;
+type ControlAction = 'fire' | 'pause' | 'back' | 'mute';
 
 /** Touch bindings name the on-screen Fire button and the status bar's pause and speaker buttons. */
-function controlRows(fireLabel: string): ['fire' | 'pause' | 'mute', Binding][] {
-  return [
-    ['fire', { keyboard: ['Space', 'Z', 'J'], xbox: ['A', 'X'], touch: [fireLabel] }],
-    ['pause', { keyboard: ['P', 'Esc'], xbox: ['Menu'], touch: ['❚❚'] }],
-    ['mute', { keyboard: ['M'], xbox: [], touch: ['🔊'] }],
-  ];
+function controlBindings(fireLabel: string): Record<ControlAction, Binding> {
+  return {
+    fire: { keyboard: ['Space', 'Z', 'J'], xbox: ['A', 'X'], touch: [fireLabel] },
+    pause: { keyboard: ['P', 'Esc'], xbox: ['Menu'], touch: ['❚❚'] },
+    back: { keyboard: [], xbox: ['B'], touch: [] },
+    mute: { keyboard: ['M'], xbox: [], touch: ['🔊'] },
+  };
 }
 
-/** The selected controller's bindings, shown on the pause screen. */
-export function ControlsCard() {
+/** Bia Pop!'s bindings with the active language's labels, for the shared controls components. */
+function useBiaControls() {
   const text = useTranslation(biaPopText);
   const t = text.controls;
-  const scheme = useControls();
-  return (
-    <table className="w-full text-left text-xs">
-      <thead>
-        <tr className="text-white/50">
-          <th className="pb-1 font-normal">{t.action}</th>
-          <th className="pb-1 font-normal">{t[scheme]}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr className="border-t border-white/10">
-          <td className="py-1 pr-2 text-white/70">{t.move}</td>
-          <td className="py-1">
-            {scheme === 'keyboard' ? (
-              <div className="flex flex-wrap items-center gap-1">
-                <Keys keys={['W', 'A', 'S', 'D']} />
-                <span className="text-white/50">/</span>
-                <Keys keys={['↑', '←', '↓', '→']} />
-              </div>
-            ) : scheme === 'xbox' ? (
-              t.stick
-            ) : (
-              t.touchDpad
-            )}
-          </td>
-        </tr>
-        {controlRows(text.touch.fireLabel)
-          .filter(([, binding]) => binding[scheme].length > 0)
-          .map(([action, binding]) => (
-            <tr key={action} className="border-t border-white/10">
-              <td className="py-1 pr-2 text-white/70">{t[action]}</td>
-              <td className="py-1">
-                <Bindings scheme={scheme} bindings={binding[scheme]} />
-              </td>
-            </tr>
-          ))}
-      </tbody>
-    </table>
-  );
+  const bindings = controlBindings(text.touch.fireLabel);
+  const row = (action: ControlAction) => ({ label: t[action], binding: bindings[action] });
+  return {
+    headings: { action: t.action, scheme: { keyboard: t.keyboard, xbox: t.xbox, touch: t.touch } },
+    move: { label: t.move, touch: t.touchDpad },
+    rows: (Object.keys(bindings) as ControlAction[]).map(row),
+    /** The title screen's one-line summary skips menu-only and mute. */
+    summary: [row('fire'), row('pause')],
+  };
+}
+
+/** The selected controller's bindings, shown on the pause screen and in How to play. */
+export function ControlsCard() {
+  const { headings, move, rows } = useBiaControls();
+  return <ControlsTable headings={headings} move={move} rows={rows} />;
 }

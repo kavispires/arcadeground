@@ -1,6 +1,6 @@
-import { type ControlScheme, useControls } from '@shared/controls';
+import { useControls } from '@shared/controls';
 import { useLanguage, useTranslation } from '@shared/i18n';
-import { Bindings, ControlBadge, Keycap, Keys, XboxButton } from '@shared/ui/controls';
+import { type Binding, ControlBadge, ControlsTable, Keycap, XboxButton } from '@shared/ui/controls';
 import {
   type AudioPreferences,
   Logo as KitLogo,
@@ -354,8 +354,6 @@ export function LadderIntro({
   );
 }
 
-type Binding = Record<ControlScheme, readonly string[]>;
-
 /** Attack buttons per scheme; touch letters match the on-screen diamond in TouchControls. */
 const ATTACK_LABELS: Record<Button, Binding> = {
   lp: { keyboard: ['U'], xbox: ['X'], touch: ['Y'] },
@@ -383,45 +381,18 @@ function specialCommand(motion: Motion, button: Button): string {
   return `${motion.map((dir) => DIRECTION_ARROWS[dir]).join(' ')} + ${button.toUpperCase()}`;
 }
 
+/** The pause key per scheme, for the in-fight pause button. */
+export const PAUSE_BINDING: Binding = { keyboard: ['Esc'], xbox: ['Menu'], touch: [] };
+
 /** The selected controller's bindings, for Help and Pause. */
 export function ControlsCard() {
   const t = useTranslation(tdFightText).controls;
-  const scheme = useControls();
   return (
-    <table className="w-full text-left text-xs">
-      <thead>
-        <tr className="text-white/50">
-          <th className="pb-1 font-normal">{t.action}</th>
-          <th className="pb-1 font-normal">{t[scheme]}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr className="border-t border-white/10">
-          <td className="py-1 pr-2 text-white/70">{t.moveJumpCrouch}</td>
-          <td className="py-1">
-            {scheme === 'keyboard' ? (
-              <div className="flex flex-wrap items-center gap-1">
-                <Keys keys={['W', 'A', 'S', 'D']} />
-                <span className="text-white/50">/</span>
-                <Keys keys={['↑', '←', '↓', '→']} />
-              </div>
-            ) : scheme === 'xbox' ? (
-              t.stick
-            ) : (
-              t.touchDpad
-            )}
-          </td>
-        </tr>
-        {CONTROL_ROWS.filter(([, binding]) => binding[scheme].length > 0).map(([action, binding]) => (
-          <tr key={action} className="border-t border-white/10">
-            <td className="py-1 pr-2 text-white/70">{t[action]}</td>
-            <td className="py-1">
-              <Bindings scheme={scheme} bindings={binding[scheme]} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ControlsTable
+      headings={{ action: t.action, scheme: { keyboard: t.keyboard, xbox: t.xbox, touch: t.touch } }}
+      move={{ label: t.moveJumpCrouch, touch: t.touchDpad }}
+      rows={CONTROL_ROWS.map(([action, binding]) => ({ label: t[action], binding }))}
+    />
   );
 }
 

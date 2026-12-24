@@ -51,7 +51,6 @@ const en = {
     keyboard: 'Keyboard',
     xbox: 'Xbox',
     moveJumpCrouch: 'Move · jump · crouch',
-    stick: 'D-pad / Left stick',
     touch: 'Touch screen',
     touchDpad: 'On-screen D-pad',
     lowPunch: 'Low punch',
@@ -139,7 +138,7 @@ const en = {
   fight: {
     bossPhase: (phase: number) => `Phase ${phase} · kicks only!`,
     cpuDemo: 'CPU vs CPU demo',
-    pauseControls: 'Pause · controls (Esc / Enter)',
+    pauseControls: 'Pause · controls',
     hitboxes: 'Hitboxes',
     specials: 'Specials:',
     dummy: 'Dummy:',
@@ -245,7 +244,6 @@ export const tdFightText: Localized<TdFightText> = {
       keyboard: 'Teclado',
       xbox: 'Xbox',
       moveJumpCrouch: 'Andar · pular · agachar',
-      stick: 'Direcional / analógico esquerdo',
       touch: 'Tela de toque',
       touchDpad: 'Direcional na tela',
       lowPunch: 'Soco fraco',
@@ -334,7 +332,7 @@ export const tdFightText: Localized<TdFightText> = {
     fight: {
       bossPhase: (phase: number) => `Fase ${phase} · somente bicudos!`,
       cpuDemo: 'Demo CPU vs CPU',
-      pauseControls: 'Pausa · controles (Esc / Enter)',
+      pauseControls: 'Pausa · controles',
       hitboxes: 'Hitboxes',
       specials: 'Especiais:',
       dummy: 'Boneco:',

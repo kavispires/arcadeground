@@ -73,8 +73,8 @@ describe('PauseMenu', () => {
     expect(dialog.queryByRole('row', { name: /^Mute/ })).toBeNull();
 
     act(() => setControls('xbox'));
-    const punch = within(dialog.getByRole('row', { name: 'Low punch X' }));
-    expect(punch.getByText('X').classList.contains('rounded-full')).toBe(true);
+    const punch = within(dialog.getByRole('row', { name: 'Low punch Xbox X' }));
+    expect(punch.getByRole('img', { name: 'Xbox X' }).classList.contains('rounded-full')).toBe(true);
     expect(dialog.queryByText('U')).toBeNull();
   });
 

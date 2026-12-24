@@ -1,6 +1,7 @@
 import { isDebugMode } from '@shared/debug';
 import { HubLink } from '@shared/HubLink';
 import { useLanguage } from '@shared/i18n';
+import { ButtonPrompt } from '@shared/ui/controls';
 import { useGamepadMenu } from '@shared/useGamepadMenu';
 import { Pause, RotateCcw, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +26,7 @@ import {
   LadderIntro,
   MatchEnd,
   NameSelect,
+  PAUSE_BINDING,
   PauseMenu,
   SettingsModal,
   TitleScreen,
@@ -534,7 +536,8 @@ export function App() {
             onClick={togglePause}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70 hover:bg-white/10 hover:text-white"
           >
-            <Pause className="size-3.5" aria-hidden="true" /> {text.fight.pauseControls}
+            <Pause className="size-3.5" aria-hidden="true" />
+            <ButtonPrompt binding={PAUSE_BINDING}>{text.fight.pauseControls}</ButtonPrompt>
           </button>
         )}
 
