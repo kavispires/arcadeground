@@ -3721,6 +3721,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"husky@npm:^9.1.7":
+  version: 9.1.7
+  resolution: "husky@npm:9.1.7"
+  bin:
+    husky: bin.js
+  checksum: 10c0/35bb110a71086c48906aa7cd3ed4913fb913823715359d65e32e0b964cb1e255593b0ae8014a5005c66a68e6fa66c38dcfa8056dbbdfb8b0187c0ffe7ee3a58f
+  languageName: node
+  linkType: hard
+
 "idb@npm:^7.0.1":
   version: 7.1.1
   resolution: "idb@npm:7.1.1"
@@ -5454,6 +5463,7 @@ __metadata:
     "@vitejs/plugin-react": "npm:^6.3.1"
     clsx: "npm:^2.1.1"
     gh-pages: "npm:^6.3.0"
+    husky: "npm:^9.1.7"
     jsdom: "npm:^31.3.0"
     lucide-react: "npm:^1.94.0"
     react: "npm:^19.3.1"

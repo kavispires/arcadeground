@@ -1,8 +1,11 @@
 import { ControlsPicker } from '@shared/ControlsPicker';
+import { hardRefresh } from '@shared/hardRefresh';
 import { type Language, useLanguage } from '@shared/i18n';
 import { LanguagePicker } from '@shared/LanguagePicker';
 import { useGamepadMenu } from '@shared/useGamepadMenu';
-import { ArrowRight, Gamepad2 } from 'lucide-react';
+import clsx from 'clsx';
+import { ArrowRight, Gamepad2, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 import { type GameEntry, games, gameUrl } from './games';
 import { InstallButton } from './InstallButton';
 import { hubText } from './i18n';
@@ -47,6 +50,29 @@ function GameCard({ game, language }: { game: GameEntry; language: Language }) {
   );
 }
 
+/** The build's version, and a hard refresh that drops the PWA cache to load the newest deploy. */
+function VersionRow({ language }: { language: Language }) {
+  const t = hubText[language];
+  const [refreshing, setRefreshing] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span>TD Fliperama · {t.version(__APP_VERSION__)}</span>
+      <button
+        type="button"
+        disabled={refreshing}
+        onClick={() => {
+          setRefreshing(true);
+          void hardRefresh();
+        }}
+        className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white disabled:opacity-60"
+      >
+        <RefreshCw aria-hidden="true" className={clsx('size-3.5', refreshing && 'animate-spin')} />
+        {t.forceRefresh}
+      </button>
+    </div>
+  );
+}
+
 export function Hub() {
   const language = useLanguage();
   const t = hubText[language];
@@ -77,6 +103,7 @@ export function Hub() {
       </section>
       <footer className="mt-auto flex flex-col gap-2 text-sm text-white/40">
         <p>{t.disclaimer}</p>
+        <VersionRow language={language} />
       </footer>
     </main>
   );

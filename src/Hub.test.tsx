@@ -4,8 +4,11 @@ import { CONTROLS_STORAGE_KEY } from '@shared/controls';
 import { LANGUAGE_STORAGE_KEY } from '@shared/i18n';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import packageJson from '../package.json';
 import { games } from './games';
 import { Hub } from './Hub';
+
+vi.mock('@shared/hardRefresh', () => ({ hardRefresh: vi.fn(() => Promise.resolve()) }));
 
 afterEach(() => localStorage.clear());
 
@@ -125,5 +128,21 @@ describe('controls picker', () => {
     render(<Hub />);
     expect(screen.getByRole('button', { name: 'Controle de Xbox' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Tela de toque' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows the build version and hard-refreshes on demand', async () => {
+    const { hardRefresh } = await import('@shared/hardRefresh');
+    render(<Hub />);
+    expect(screen.getByText(`TD Fliperama · Version ${packageJson.version}`)).toBeVisible();
+    const button = screen.getByRole('button', { name: 'Force refresh' });
+    fireEvent.click(button);
+    expect(hardRefresh).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+  });
+
+  it('bumps the minor version once per game on the hub', () => {
+    // Adding (or unhiding) a game raises the minor: two games are 1.1.x, a third makes 1.2.0.
+    const [major, minor] = packageJson.version.split('.').map(Number);
+    expect([major, minor]).toEqual([1, games.filter((game) => !game.hidden).length - 1]);
   });
 });

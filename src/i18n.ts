@@ -14,6 +14,8 @@ const en = {
     iosAdd: 'Choose “Add to Home Screen”.',
     close: 'Close',
   },
+  version: (version: string) => `Version ${version}`,
+  forceRefresh: 'Force refresh',
   disclaimer:
     'Fan-made recreations for personal play. All original games belong to their designers and publishers.',
 };
@@ -34,6 +36,8 @@ export const hubText: Localized<typeof en> = {
       iosAdd: 'Escolha “Adicionar à Tela de Início”.',
       close: 'Fechar',
     },
+    version: (version) => `Versão ${version}`,
+    forceRefresh: 'Forçar atualização',
     disclaimer:
       'Recriações feitas por fã para jogar em casa. Todos os jogos originais pertencem aos seus criadores e editoras.',
   },

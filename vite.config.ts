@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -9,10 +9,15 @@ const root = import.meta.dirname;
 const gameIds = readdirSync(resolve(root, 'games'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
+const { version: appVersion } = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
+  version: string;
+};
 
 export default defineConfig({
   // GitHub Pages serves the site from its own domain, https://fliperama.kavispires.com/ (see public/CNAME).
   base: '/',
+  // Shown in the hub footer; the pre-commit hook bumps the patch on every commit (see README › Versioning).
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [
     react(),
     tailwindcss(),
