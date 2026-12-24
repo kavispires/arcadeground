@@ -1,7 +1,7 @@
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { stepMatch } from '../engine/runner';
-import { createMatch, drainEvents, nextRound, setPaused } from '../engine/simulation';
+import { cheatWin, createMatch, drainEvents, nextRound, setPaused } from '../engine/simulation';
 import type { GameEvent, GameState, InputState, MatchConfig } from '../engine/types';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
@@ -38,6 +38,28 @@ const PAD_BUTTONS: [number, Button][] = [
 ];
 const BUTTONS: Button[] = ['bomb', 'action', 'special', 'detonate'];
 const DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right'];
+
+/** Debug-only: pressing X Y B A X Y B A (pad face buttons, or those letter keys) wins the match. */
+export const CHEAT_CODE = 'XYBAXYBA';
+const PAD_FACE: [number, string][] = [
+  [0, 'A'],
+  [1, 'B'],
+  [2, 'X'],
+  [3, 'Y'],
+];
+const KEY_FACE: Record<string, string> = { KeyA: 'A', KeyB: 'B', KeyX: 'X', KeyY: 'Y' };
+
+/** The last few face-button presses; `push` returns true when they spell `CHEAT_CODE`. */
+export class CheatSequence {
+  private typed = '';
+
+  push(letter: string): boolean {
+    this.typed = (this.typed + letter).slice(-CHEAT_CODE.length);
+    if (this.typed !== CHEAT_CODE) return false;
+    this.typed = '';
+    return true;
+  }
+}
 
 export function keyControl(code: string): Control | undefined {
   return KEY_CONTROLS[code];
@@ -80,9 +102,12 @@ export class GameController {
   private suppressedPad = new Set<number>();
   private padStartHeld = false;
   private accumulator = 0;
+  private cheat: CheatSequence | null;
+  private padFaceHeld = new Set<number>();
 
-  constructor(config: MatchConfig) {
+  constructor(config: MatchConfig, { cheats = false }: { cheats?: boolean } = {}) {
     this.state = createMatch(config);
+    this.cheat = cheats ? new CheatSequence() : null;
   }
 
   get paused(): boolean {
@@ -95,6 +120,7 @@ export class GameController {
       if (!repeat) this.togglePause();
       return true;
     }
+    if (!repeat && code in KEY_FACE) this.faceButton(KEY_FACE[code]);
     const control = keyControl(code);
     if (!control) return false;
     if (!repeat && !this.keys.has(control)) this.press(control);
@@ -144,6 +170,10 @@ export class GameController {
     if (this.state.phase === 'round_end') nextRound(this.state);
   }
 
+  private faceButton(letter: string): void {
+    if (this.cheat && !this.paused && this.cheat.push(letter)) cheatWin(this.state);
+  }
+
   private press(control: Control): void {
     if (this.paused || DIRECTIONS.includes(control as Direction)) return;
     if (control === 'bomb' && this.state.phase === 'round_end') {
@@ -172,6 +202,13 @@ export class GameController {
     for (const button of BUTTONS) {
       if (next.has(button) && !this.pad.has(button) && !this.keys.has(button) && !this.touch.has(button)) {
         this.press(button);
+      }
+    }
+    for (const [index, letter] of PAD_FACE) {
+      if (!padPressed(pad, index)) this.padFaceHeld.delete(index);
+      else if (!this.padFaceHeld.has(index)) {
+        this.padFaceHeld.add(index);
+        if (!paused) this.faceButton(letter);
       }
     }
     const start = padPressed(pad, PAD_START);

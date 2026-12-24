@@ -88,7 +88,10 @@ export function App() {
   const sound = useMemo(() => new SoundEngine(), []);
   useEffect(() => () => sound.dispose(), [sound]);
 
-  const controller = useMemo(() => (session ? new GameController(session.config) : null), [session]);
+  const controller = useMemo(
+    () => (session ? new GameController(session.config, { cheats: debug }) : null),
+    [session, debug],
+  );
 
   const phase = hud?.phase;
   useGamepadMenu(!session || showSettings || phase === 'paused' || phase === 'match_end');

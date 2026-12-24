@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { testConfig } from '../engine/testkit';
+import { CHEAT_CODE, GameController } from './gameController';
+
+const type = (controller: GameController, letters: string) => {
+  for (const letter of letters) {
+    controller.keyDown(`Key${letter}`, false);
+    controller.keyUp(`Key${letter}`);
+  }
+};
+
+describe('XYBAXYBA cheat', () => {
+  it('wins the Battle match on the spot in debug mode', () => {
+    const controller = new GameController(testConfig({ trophiesToWin: 3 }), { cheats: true });
+    type(controller, `AB${CHEAT_CODE}`);
+    expect(controller.state.phase).toBe('round_end');
+    expect(controller.state.lastRound).toMatchObject({ winnerId: 'p1', guessed: false });
+    expect(controller.state.lastRound?.ranking[0]).toBe('p1');
+    expect(controller.state.matchWinnerId).toBe('p1');
+  });
+
+  it('puts the player ahead in Coin Rush', () => {
+    const controller = new GameController(testConfig({ mode: 'coin_rush' }), { cheats: true });
+    controller.state.bombers[1].coins = 7;
+    type(controller, CHEAT_CODE);
+    expect(controller.state.matchWinnerId).toBe('p1');
+    expect(controller.state.bombers[0].coins).toBeGreaterThan(7);
+  });
+
+  it('does nothing outside debug mode or with the wrong order', () => {
+    const off = new GameController(testConfig(), { cheats: false });
+    type(off, CHEAT_CODE);
+    expect(off.state.matchWinnerId).toBeNull();
+    const typo = new GameController(testConfig(), { cheats: true });
+    type(typo, 'XYBAXYAB');
+    expect(typo.state.matchWinnerId).toBeNull();
+  });
+});

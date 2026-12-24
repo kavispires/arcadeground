@@ -1507,12 +1507,21 @@ function roundRanking(state: GameState, winnerId: BomberId | null): BomberId[] {
   return [...top, ...rest.filter((id, i) => rest.indexOf(id) === i)];
 }
 
-function finishRound(state: GameState, winnerId: BomberId | null, guessed: BomberId[] | null = null): void {
+/** `top` (best first) followed by everyone else, latest KO first. */
+function rankingFrom(state: GameState, top: BomberId[]): BomberId[] {
+  const rest = state.bombers.map((b) => b.id).filter((id) => !top.includes(id));
+  const ko = [...state.koOrder].reverse().filter((id) => rest.includes(id));
+  return [...new Set([...top, ...rest.filter((id) => !ko.includes(id)), ...ko])];
+}
+
+function finishRound(
+  state: GameState,
+  winnerId: BomberId | null,
+  ranking = roundRanking(state, winnerId),
+  guessed = false,
+): void {
   const draw = winnerId === null;
-  const ranking = guessed
-    ? [...guessed, ...[...state.koOrder].reverse().filter((id) => !guessed.includes(id))]
-    : roundRanking(state, winnerId);
-  state.lastRound = { winnerId, draw, ranking, guessed: guessed !== null };
+  state.lastRound = { winnerId, draw, ranking, guessed };
   const winner = winnerId ? bomberById(state, winnerId) : undefined;
   if (winner) winner.trophies += 1;
   if (state.mode === 'coin_rush') {
@@ -1545,7 +1554,21 @@ function guessRound(state: GameState): void {
     state,
     state.bombers.filter((b) => b.alive).map((b) => b.id),
   );
-  finishRound(state, order[0], order);
+  finishRound(state, order[0], rankingFrom(state, order), true);
+}
+
+/**
+ * Test cheat (XYBAXYBA in debug mode): the human wins the round on the spot, and with it the match.
+ * Returns false outside a round in progress.
+ */
+export function cheatWin(state: GameState): boolean {
+  const human = state.bombers.find((b) => b.isHuman);
+  if (!human || (state.phase !== 'playing' && state.phase !== 'round_intro')) return false;
+  if (state.mode === 'battle') human.trophies = Math.max(human.trophies, state.config.trophiesToWin - 1);
+  else
+    human.coins = Math.max(human.coins, ...state.bombers.filter((b) => b !== human).map((b) => b.coins + 1));
+  finishRound(state, human.id, rankingFrom(state, [human.id]));
+  return true;
 }
 
 function resolveBattle(state: GameState, dt: number): void {
