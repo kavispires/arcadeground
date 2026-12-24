@@ -1,6 +1,7 @@
+import { CHEAT_CODE } from '@shared/cheat';
 import { describe, expect, it } from 'vitest';
 import { testConfig } from '../engine/testkit';
-import { CHEAT_CODE, GameController } from './gameController';
+import { GameController } from './gameController';
 
 const type = (controller: GameController, letters: string) => {
   for (const letter of letters) {

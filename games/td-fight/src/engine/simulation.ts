@@ -1000,6 +1000,22 @@ function advancePhase(state: MatchState): void {
 }
 
 /** Advances the match by one fixed 1/60 s tick. */
+/**
+ * Debug auto-win (XYBAXYBA): player 1 is one round from the match and the opponent drops to 0 HP, so the
+ * usual K.O. ends it. Returns false in practice or outside a round.
+ */
+export function cheatWin(state: MatchState): boolean {
+  const opponent = state.p2 ?? state.boss;
+  if (state.mode === 'practice' || !opponent || state.paused) return false;
+  if (state.phase !== 'fighting' && state.phase !== 'round_intro') return false;
+  state.p1.roundsWon = Math.max(state.p1.roundsWon, state.roundsToWin - 1);
+  state.suddenDeath = false;
+  opponent.hp = 0;
+  state.phase = 'fighting';
+  state.phaseTimer = 0;
+  return true;
+}
+
 export function stepMatch(state: MatchState, inputs: [InputFrame, InputFrame]): void {
   if (state.paused || state.phase === 'match_end') return;
   state.frame += 1;

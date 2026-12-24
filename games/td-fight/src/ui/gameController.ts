@@ -1,9 +1,10 @@
+import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
 import { type AiState, aiInput, createAi } from '../engine/ai';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { EMPTY_INPUT } from '../engine/inputBuffer';
 import { getMove } from '../engine/moves';
-import { createMatch, drainEvents, setPaused, stepMatch } from '../engine/simulation';
+import { cheatWin, createMatch, drainEvents, setPaused, stepMatch } from '../engine/simulation';
 import type { Button, GameEvent, InputFrame, MatchSetup, MatchState, Motion } from '../engine/types';
 
 export type Control = keyof InputFrame;
@@ -48,6 +49,8 @@ export interface SessionOptions {
   dummy?: DummyMode;
   /** Demo mode: the CPU also controls player 1. */
   cpuP1?: boolean;
+  /** Debug mode: XYBAXYBA wins the match. */
+  cheats?: boolean;
 }
 
 export interface HistoryEntry {
@@ -90,12 +93,14 @@ export class GameController {
   private lastHistoryKey = '';
   private historyId = 0;
   private script: InputFrame[] = [];
+  private cheat: CheatCode | null;
 
   constructor(options: SessionOptions) {
     this.state = createMatch(options.setup);
     this.ai = createAi(options.setup.seed ^ 0x5bd1e995, options.difficulty);
     this.dummy = options.dummy ?? 'cpu';
     this.p1Ai = options.cpuP1 ? createAi(options.setup.seed ^ 0x9e3779b9, options.difficulty) : null;
+    this.cheat = options.cheats ? new CheatCode(() => cheatWin(this.state)) : null;
   }
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
@@ -104,6 +109,7 @@ export class GameController {
       if (!repeat) this.pauseLatch = true;
       return true;
     }
+    this.cheat?.key(code, repeat, !this.paused);
     const control = KEY_CONTROLS[code];
     if (!control) return false;
     if (!this.keys.has(control)) this.latched.add(control);
@@ -153,6 +159,7 @@ export class GameController {
 
   private pollGamepad(): void {
     const gp = connectedGamepad();
+    this.cheat?.pad(gp, !this.paused);
     const next = new Set<Control>();
     for (const [index, control] of PAD_BUTTONS) {
       if (!padPressed(gp, index)) this.suppressedKicks.delete(index);

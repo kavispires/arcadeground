@@ -1,3 +1,4 @@
+import { isDebugMode } from '@shared/debug';
 import { HubLink } from '@shared/HubLink';
 import { getLanguage } from '@shared/i18n';
 import { SettingsModal } from '@shared/ui/kit';
@@ -46,7 +47,11 @@ export function App() {
   const sound = useMemo(() => new SoundEngine(), []);
   useEffect(() => () => sound.dispose(), [sound]);
 
-  const controller = useMemo(() => (session ? new GameController(session) : null), [session]);
+  const debug = useMemo(() => isDebugMode(), []);
+  const controller = useMemo(
+    () => (session ? new GameController({ ...session, cheats: debug }) : null),
+    [session, debug],
+  );
 
   const phase = hud?.phase;
   useGamepadMenu(

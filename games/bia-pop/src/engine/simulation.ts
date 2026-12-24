@@ -602,6 +602,18 @@ function clearStage(state: GameState): void {
   state.events.push({ type: 'stage_clear', bonus });
 }
 
+/**
+ * Debug auto-win (XYBAXYBA): clears the current Tour stage with its usual bonus (the last one leads to
+ * victory). Returns false in Panic, which never ends in a win, or outside a stage.
+ */
+export function cheatWin(state: GameState): boolean {
+  if (state.mode !== 'tour' || (state.phase !== 'playing' && state.phase !== 'ready')) return false;
+  state.balloons = [];
+  state.dynamiteWaves = 0;
+  clearStage(state);
+  return true;
+}
+
 function advanceStage(state: GameState): void {
   const next = state.stageIndex + 1;
   if (next >= STAGES.length) {

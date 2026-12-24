@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLOOR_Y, WALL_RIGHT } from './constants';
 import { EMPTY_INPUT, matchesMotion, newDirPresses, recordDirections } from './inputBuffer';
-import { createMatch, stepMatch } from './simulation';
+import { cheatWin, createMatch, stepMatch } from './simulation';
 import { eventsOf, fightingMatch, p2Of, press, run, script } from './testUtils';
 import type { DirPress } from './types';
 
@@ -229,5 +229,21 @@ describe('rounds', () => {
     const events = eventsOf(state, 120);
     expect(events.some((e) => e.type === 'fight')).toBe(true);
     expect(state.phase).toBe('fighting');
+  });
+});
+
+describe('debug auto-win', () => {
+  it('wins the match by K.O., against a friend or the boss', () => {
+    for (const opponent of ['mariana', 'boss'] as const) {
+      const state = fightingMatch('kavis', opponent, { mode: 'arcade' });
+      expect(cheatWin(state)).toBe(true);
+      run(state, 900);
+      expect(state.phase).toBe('match_end');
+      expect(state.matchWinner).toBe(0);
+    }
+  });
+
+  it('does nothing in practice', () => {
+    expect(cheatWin(fightingMatch('kavis', 'mariana', { mode: 'practice' }))).toBe(false);
   });
 });

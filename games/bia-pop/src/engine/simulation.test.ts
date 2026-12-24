@@ -14,6 +14,7 @@ import {
 } from './constants';
 import { createBalloon } from './physics';
 import {
+  cheatWin,
   createInitialState,
   drainEvents,
   EMPTY_INPUT,
@@ -425,5 +426,19 @@ describe('determinism', () => {
       return JSON.stringify({ ...state, events: [] });
     };
     expect(play()).toBe(play());
+  });
+});
+
+describe('debug auto-win', () => {
+  it('clears the Tour stage and moves on to the next', () => {
+    const state = createInitialState({ mode: 'tour', seed: 'test' });
+    expect(cheatWin(state)).toBe(true);
+    expect(state.phase).toBe('stage_clear');
+    for (let t = 0; t < STAGE_CLEAR_TIME + 0.5; t += FIXED_DT) stepSimulation(state, EMPTY_INPUT);
+    expect(state.stageIndex).toBe(1);
+  });
+
+  it('does nothing in Panic', () => {
+    expect(cheatWin(createInitialState({ mode: 'panic', seed: 'test' }))).toBe(false);
   });
 });

@@ -60,6 +60,7 @@ TD Fliperama speaks **English and Brazilian Portuguese**. The player picks a fla
 - Give each game a unique, versioned save key (TD Fight: `td-fight:v1`); pages share a browser origin with Replayground on the deployed domain.
 - **Backward-compatible saves.** Every new persisted field gets a safe default in the store's `merge`, so older saves load. Preferences such as volume and visual options survive a progress reset.
 - **Debug gate.** Show developer tools (sprite inspectors, unlock-all, test shortcuts) only when `isDebugMode()` from `@shared/debug` is true: on localhost or with `?debug=true`. It is a convenience gate, not authentication.
+- **XYBAXYBA auto-win.** In debug mode, every game wins on X Y B A X Y B A (pad face buttons, or those letter keys), so later stages and results are quick to test. The game controller takes a `cheats` option set from `isDebugMode()` and feeds keys and pad polls to `CheatCode` from `@shared/cheat`; the engine exports `cheatWin(state)`, which hands the player the current match or stage through the normal end-of-round flow (banners, results, saves) and returns false where there is nothing to win (practice, endless modes).
 
 ## Specs and docs
 

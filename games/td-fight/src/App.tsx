@@ -167,9 +167,10 @@ export function App() {
             },
             difficulty: session.difficulty,
             cpuP1: session.p1Cpu,
+            cheats: debugTools,
           })
         : null,
-    [session],
+    [session, debugTools],
   );
   const dogs = useMemo(() => (session ? new DogCameos() : null), [session]);
   const onFightEvents = useCallback(

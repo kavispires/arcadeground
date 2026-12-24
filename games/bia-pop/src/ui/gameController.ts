@@ -1,6 +1,7 @@
+import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
-import { createInitialState, drainEvents, setPaused, stepSimulation } from '../engine/simulation';
+import { cheatWin, createInitialState, drainEvents, setPaused, stepSimulation } from '../engine/simulation';
 import type { GameEvent, GameMode, GameState, InputState } from '../engine/types';
 
 export type Control = 'left' | 'right' | 'up' | 'down' | 'fire';
@@ -26,6 +27,8 @@ export interface SessionOptions {
   mode: GameMode;
   stageIndex: number;
   seed: string;
+  /** Debug mode: XYBAXYBA clears the stage. */
+  cheats?: boolean;
 }
 
 /**
@@ -43,9 +46,11 @@ export class GameController {
   private fireLatch = false;
   private pauseLatch = false;
   private accumulator = 0;
+  private cheat: CheatCode | null;
 
   constructor(options: SessionOptions) {
     this.state = createInitialState(options);
+    this.cheat = options.cheats ? new CheatCode(() => cheatWin(this.state)) : null;
   }
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
@@ -54,6 +59,7 @@ export class GameController {
       if (!repeat) this.pauseLatch = true;
       return true;
     }
+    this.cheat?.key(code, repeat, this.state.phase !== 'paused');
     const control = KEY_CONTROLS[code];
     if (!control) return false;
     if (control === 'fire' && !repeat && !this.keys.has('fire')) this.fireLatch = true;
@@ -109,6 +115,7 @@ export class GameController {
   pollGamepad(): void {
     const pad = connectedGamepad();
     const paused = this.state.phase === 'paused';
+    this.cheat?.pad(pad, !paused);
     const next = new Set<Control>();
     for (const index of PAD_FIRE) {
       if (!padPressed(pad, index)) this.suppressedPad.delete(index);
