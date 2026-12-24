@@ -76,7 +76,7 @@ describe('Hub', () => {
   it('keeps Hotline Pizza off the selection page', () => {
     render(<Hub />);
     expect(screen.queryByText('Hotline Pizza')).toBeNull();
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3);
   });
 });
 

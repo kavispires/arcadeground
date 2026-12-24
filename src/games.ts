@@ -74,7 +74,6 @@ export const games: GameEntry[] = [
     },
     accent: '#f97316',
     poster: 'kabum/poster.jpg',
-    hidden: true,
   },
 ];
 
