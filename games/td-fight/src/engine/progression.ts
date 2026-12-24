@@ -26,6 +26,7 @@ const HOME_NAMES: Record<FighterId, string> = {
   drica: 'Pumpkin Hollow',
   astephanie: '$1.99 Store',
   maris: 'Sunrise Pilates Loft',
+  bia: 'Floodlit Soccer Pitch',
 };
 
 export const HOME_STAGES: StageInfo[] = FIGHTER_IDS.map((id) => ({

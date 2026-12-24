@@ -205,6 +205,32 @@ export const FIGHTERS: Record<FighterId, FighterDefinition<FighterId>> = {
     signatureCombo: { inputs: ['lk', 'lk', 'lp', 'hk'], totalDamage: 27 },
     victoryQuip: "Breathe in... and you're out!",
   },
+  bia: {
+    id: 'bia',
+    name: 'Bia',
+    skeletonType: 'humanoid',
+    archetype: 'Speedster',
+    powerName: 'Hyper Striker',
+    maxHp: 90,
+    speedMult: 1.25,
+    appearance: {
+      skin: '#f2c9a6',
+      hair: '#4a2e1c',
+      hairStyle: 'shoulder',
+      outfitPrimary: '#ec4899',
+      outfitSecondary: '#1e3a8a',
+      expression: 'smile',
+      build: 'slim',
+    },
+    specials: [
+      { moveId: 'bia_hyper_sprint', motion: ['F', 'F'], button: 'lp' },
+      { moveId: 'bia_power_shot', motion: ['D', 'F'], button: 'lk' },
+      { moveId: 'bia_flying_header', motion: ['F', 'D'], button: 'hp' },
+      { moveId: 'bia_lightning_dribble', motion: ['B', 'F', 'F'], button: 'hk' },
+    ],
+    signatureCombo: { inputs: ['lk', 'lk', 'hk', 'lk'], totalDamage: 26 },
+    victoryQuip: 'Too fast? I was just warming up!',
+  },
 };
 
 export const FIGHTER_IDS = Object.keys(FIGHTERS) as FighterId[];

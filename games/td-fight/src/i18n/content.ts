@@ -42,6 +42,10 @@ const MOVE_NAMES_PT: Record<SpecialMoveId, string> = {
   maris_reformer_slide: 'Deslize do Pilates',
   maris_the_hundred: 'Vibração Pilatística',
   maris_jackknife: 'Canivete',
+  bia_power_shot: 'Chute Potente',
+  bia_hyper_sprint: 'Arrancada Turbo',
+  bia_flying_header: 'Cabeçada Voadora',
+  bia_lightning_dribble: 'Drible Relâmpago',
 };
 
 interface FighterText {
@@ -79,6 +83,11 @@ const FIGHTER_TEXT_PT: Record<CombatantId, FighterText> = {
     victoryQuip: 'Um pouquinho de roxo resolve tudo.',
   },
   maris: { archetype: 'Acrobata', powerName: 'Pilates Poderoso', victoryQuip: 'Inspira... e tá fora!' },
+  bia: {
+    archetype: 'Velocista',
+    powerName: 'Artilheira Turbo',
+    victoryQuip: 'Rápido demais? Eu tava só aquecendo!',
+  },
   fusion: { archetype: 'Fusão', powerName: 'Convergência Óctupla', victoryQuip: 'Oito vozes. Uma vitória.' },
 };
 
@@ -91,6 +100,7 @@ const HOME_STAGE_NAMES_PT: Record<FighterId, string> = {
   drica: 'Vale das Abóboras',
   astephanie: 'Loja de R$ 1,99',
   maris: 'Estúdio de Pilates ao Amanhecer',
+  bia: 'Campinho Iluminado',
 };
 
 const STAGE_NAMES_PT: Record<Exclude<StageId, FighterId>, string> = {

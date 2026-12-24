@@ -61,12 +61,12 @@ describe('arcade ladder', () => {
     expect(roster).toHaveLength(FIGHTER_IDS.length);
     expect(new Set(roster)).toEqual(new Set(FIGHTER_IDS));
     const ladder = buildLadder('drica', roster);
-    expect(ladder.slice(7)).toEqual([
+    expect(ladder.slice(8)).toEqual([
       { opponent: 'fusion', stageId: 'sanctum' },
       { opponent: 'boss', stageId: 'cosmic' },
     ]);
-    const friends = ladder.slice(0, 7).map((m) => m.opponent);
-    for (const match of ladder.slice(0, 7)) expect(match.stageId).toBe(match.opponent);
+    const friends = ladder.slice(0, 8).map((m) => m.opponent);
+    for (const match of ladder.slice(0, 8)) expect(match.stageId).toBe(match.opponent);
     expect(friends).toEqual(roster.filter((id) => id !== 'drica'));
   });
 
@@ -81,7 +81,7 @@ describe('arcade ladder', () => {
     expect(GENERIC_STAGES).toHaveLength(4);
     expect(EXTRA_STAGES).toHaveLength(4);
     const ids = STAGES.map((stage) => stage.id);
-    expect(ids).toHaveLength(17);
+    expect(ids).toHaveLength(18);
     expect(new Set(ids)).toEqual(
       new Set([
         ...GENERIC_STAGES.map((stage) => stage.id),

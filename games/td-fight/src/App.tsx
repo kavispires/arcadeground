@@ -172,6 +172,9 @@ export function App() {
         : null,
     [session, debugTools],
   );
+  useEffect(() => {
+    if (controller) controller.state.easySpecials = save.easySpecials;
+  }, [controller, save.easySpecials]);
   const dogs = useMemo(() => (session ? new DogCameos() : null), [session]);
   const onFightEvents = useCallback(
     (events: GameEvent[]) => {
@@ -367,6 +370,7 @@ export function App() {
       }}
       onVolume={save.setVolume}
       onExaggeratedBlood={save.setExaggeratedBlood}
+      onEasySpecials={save.setEasySpecials}
       onClose={() => setShowSettings(false)}
     />
   );

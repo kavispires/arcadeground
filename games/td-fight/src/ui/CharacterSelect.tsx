@@ -87,7 +87,7 @@ export function CharacterSelect({
           </div>
           <div className="mt-1 text-xs text-white/50">{t.stats(def.maxHp, def.speedMult.toFixed(2))}</div>
         </div>
-        <div className="grid flex-1 grid-cols-4 gap-2">
+        <div className="grid flex-1 grid-cols-3 gap-2">
           {rosterOrder.map((id) => {
             const unlocked = available.includes(id);
             return (

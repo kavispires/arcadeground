@@ -16,12 +16,13 @@ import clsx from 'clsx';
 import { Gamepad2, HelpCircle, ScanEye, Swords, Trophy } from 'lucide-react';
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from 'react';
 import { BOSS_NAME } from '../engine/boss';
+import { EASY_TAPS } from '../engine/constants';
 import { FIGHTER_IDS, FIGHTERS } from '../engine/fighters';
 import type { LadderMatch } from '../engine/progression';
 import type { Button, FighterId, Motion, MotionDir } from '../engine/types';
 import { fighterText, moveName, stageLabel } from '../i18n/content';
 import { type TdFightText, tdFightText } from '../i18n/text';
-import type { SaveData } from '../state/useSaveStore';
+import { type SaveData, useSaveStore } from '../state/useSaveStore';
 import { Portrait } from './Portrait';
 
 /** First launch: "Who are you?" picks the player and their only starting fighter. */
@@ -34,7 +35,7 @@ export function NameSelect({ onPick }: { onPick: (id: FighterId) => void }) {
         <h2 className="font-display text-3xl font-black text-white">{t.heading}</h2>
         <p className="mt-1 text-white/70">{t.intro}</p>
       </div>
-      <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid w-full max-w-2xl grid-cols-3 gap-3">
         {[...FIGHTER_IDS]
           .sort((a, b) =>
             FIGHTERS[a].name.localeCompare(FIGHTERS[b].name, undefined, { sensitivity: 'base' }),
@@ -54,21 +55,27 @@ export function NameSelect({ onPick }: { onPick: (id: FighterId) => void }) {
   );
 }
 
-/** The shared audio settings plus TD Fight's blood option. */
+/** The shared audio settings plus TD Fight's blood and easy-specials options. */
 export function SettingsModal({
   preferences,
   onToggleMute,
   onVolume,
   onExaggeratedBlood,
+  onEasySpecials,
   onClose,
 }: {
-  preferences: AudioPreferences & Pick<SaveData, 'exaggeratedBlood'>;
+  preferences: AudioPreferences & Pick<SaveData, 'exaggeratedBlood' | 'easySpecials' | 'playerId'>;
   onToggleMute: () => void;
   onVolume: (channel: VolumeChannel, value: number) => void;
   onExaggeratedBlood: (on: boolean) => void;
+  onEasySpecials: (on: boolean) => void;
   onClose: () => void;
 }) {
   const t = useTranslation(tdFightText).settings;
+  const language = useLanguage();
+  const scheme = useControls();
+  // The example uses the player's own fighter and their LP special, in the picked controller's glyphs.
+  const example = FIGHTERS[preferences.playerId ?? 'kavis'].specials.find(({ button }) => button === 'lp');
   return (
     <KitSettingsModal
       preferences={preferences}
@@ -93,6 +100,39 @@ export function SettingsModal({
         <p id="settings-blood-description" className="text-sm text-white/70">
           {t.bloodDescription}
         </p>
+      </section>
+      <section className="mt-4 grid gap-2 border-t border-white/15 pt-4" aria-labelledby="settings-gameplay">
+        <h3 id="settings-gameplay" className="font-display text-lg font-bold">
+          {t.gameplay}
+        </h3>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={preferences.easySpecials}
+            onChange={(event) => onEasySpecials(event.currentTarget.checked)}
+            aria-describedby="settings-easy-description"
+            className="accent-accent"
+          />
+          {t.easySpecials}
+        </label>
+        <p id="settings-easy-description" className="text-sm text-white/70">
+          {t.easySpecialsDescription}
+        </p>
+        {example && (
+          <p className="flex flex-wrap items-center gap-1.5 text-sm text-white/85">
+            <span className="text-white/60">{t.easySpecialsExample}</span>
+            {Array.from({ length: EASY_TAPS }, (_, i) => (
+              <ControlBadge key={i} scheme={scheme}>
+                {ATTACK_LABELS.lp[scheme][0]}
+              </ControlBadge>
+            ))}
+            <span aria-hidden="true">→</span>
+            <b>{moveName(example.moveId, language)}</b>
+            <span className="text-white/60">
+              ({t.easySpecialsInsteadOf(specialCommand(example.motion, 'lp', false))})
+            </span>
+          </p>
+        )}
       </section>
     </KitSettingsModal>
   );
@@ -377,8 +417,11 @@ const CONTROL_ROWS: [ControlLabel, Binding][] = [
 
 const DIRECTION_ARROWS: Record<MotionDir, string> = { B: '←', F: '→', D: '↓' };
 
-function specialCommand(motion: Motion, button: Button): string {
-  return `${motion.map((dir) => DIRECTION_ARROWS[dir]).join(' ')} + ${button.toUpperCase()}`;
+/** A special's input: its motion and button, or the button three times with easy specials on. */
+function specialCommand(motion: Motion, button: Button, easy: boolean): string {
+  const name = button.toUpperCase();
+  if (easy) return Array(EASY_TAPS).fill(name).join(' ');
+  return `${motion.map((dir) => DIRECTION_ARROWS[dir]).join(' ')} + ${name}`;
 }
 
 /** The pause key per scheme, for the in-fight pause button. */
@@ -401,6 +444,7 @@ export function MovesCard({ fighterId }: { fighterId: FighterId }) {
   const language = useLanguage();
   const scheme = useControls();
   const t = tdFightText[language].moves;
+  const easy = useSaveStore((state) => state.easySpecials);
   const def = FIGHTERS[fighterId];
   return (
     <div className="w-full text-left text-xs">
@@ -410,7 +454,7 @@ export function MovesCard({ fighterId }: { fighterId: FighterId }) {
           <div key={special.moveId} className="flex justify-between gap-2 border-t border-white/10 pt-1">
             <span className="text-white/80">{moveName(special.moveId, language)}</span>
             <span className="font-mono whitespace-nowrap">
-              {specialCommand(special.motion, special.button)}
+              {specialCommand(special.motion, special.button, easy)}
             </span>
           </div>
         ))}
@@ -432,7 +476,7 @@ export function MovesCard({ fighterId }: { fighterId: FighterId }) {
           <span className="text-white/80">{t.throw}</span>
           <span className="font-mono">→ + LP</span>
         </div>
-        <p className="text-white/50">{t.hint}</p>
+        <p className="text-white/50">{easy ? t.easyHint : t.hint}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/70">
           <span>{tdFightText[language].controls[scheme]}:</span>
           {(Object.keys(ATTACK_LABELS) as Button[]).map((button) => (
@@ -618,6 +662,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
   const language = useLanguage();
   const scheme = useControls();
   const t = tdFightText[language].howTo;
+  const easy = useSaveStore((state) => state.easySpecials);
   return (
     <div
       data-pad-modal
@@ -662,7 +707,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
                   {def.specials.map(({ moveId, motion, button }) => (
                     <div key={moveId}>
                       {moveName(moveId, language)}:{' '}
-                      <span className="whitespace-nowrap">{specialCommand(motion, button)}</span>
+                      <span className="whitespace-nowrap">{specialCommand(motion, button, easy)}</span>
                     </div>
                   ))}
                 </div>

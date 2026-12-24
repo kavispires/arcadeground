@@ -35,6 +35,12 @@ const en = {
     visuals: 'Visuals',
     blood: 'Exaggerated blood',
     bloodDescription: 'Adds graphic arcade-style sprays and floor splatters on landed hits.',
+    gameplay: 'Gameplay',
+    easySpecials: 'Easy specials',
+    easySpecialsDescription:
+      "Tap an attack button three times quickly to fire that button's special, no arrow motions needed. The motions still work.",
+    easySpecialsExample: 'Example:',
+    easySpecialsInsteadOf: (command: string) => `instead of ${command}`,
   },
   ladder: {
     finalMatch: 'Final match',
@@ -69,6 +75,7 @@ const en = {
     uppercutSweep: 'Uppercut · Sweep',
     throw: 'Throw (close)',
     hint: 'Tap the arrows in order, then press the attack button. → is toward your opponent; ← is away.',
+    easyHint: 'Easy specials are on: tap the attack button three times quickly.',
   },
   pause: {
     title: 'Paused',
@@ -228,6 +235,12 @@ export const tdFightText: Localized<TdFightText> = {
       visuals: 'Visual',
       blood: 'Sangue exagerado',
       bloodDescription: 'Adiciona jatos de sangue no estilo arcade e manchas no chão quando um golpe acerta.',
+      gameplay: 'Jogabilidade',
+      easySpecials: 'Especiais fáceis',
+      easySpecialsDescription:
+        'Aperte um botão de ataque três vezes rápido para soltar o especial desse botão, sem precisar das setas. As setas continuam funcionando.',
+      easySpecialsExample: 'Exemplo:',
+      easySpecialsInsteadOf: (command) => `em vez de ${command}`,
     },
     ladder: {
       finalMatch: 'Luta final',
@@ -262,6 +275,7 @@ export const tdFightText: Localized<TdFightText> = {
       uppercutSweep: 'Gancho · Rasteira',
       throw: 'Arremesso (de perto)',
       hint: 'Toque as setas em ordem e depois aperte o botão de ataque. → é na direção do oponente; ← é para longe.',
+      easyHint: 'Especiais fáceis ligados: aperte o botão de ataque três vezes rápido.',
     },
     pause: {
       title: 'Pausado',

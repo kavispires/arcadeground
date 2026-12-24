@@ -204,6 +204,7 @@ describe('Settings', () => {
     });
     const onVolume = vi.fn();
     const onExaggeratedBlood = vi.fn();
+    const onEasySpecials = vi.fn();
     const onToggleMute = vi.fn();
     const onClose = vi.fn();
     try {
@@ -212,6 +213,7 @@ describe('Settings', () => {
           preferences={initialSave}
           onVolume={onVolume}
           onExaggeratedBlood={onExaggeratedBlood}
+          onEasySpecials={onEasySpecials}
           onToggleMute={onToggleMute}
           onClose={onClose}
         />,
@@ -228,6 +230,10 @@ describe('Settings', () => {
         const blood = dialog.getByRole<HTMLInputElement>('checkbox', { name: 'Exaggerated blood' });
         expect(blood.checked).toBe(false);
         fireEvent.click(blood);
+        fireEvent.click(dialog.getByRole('checkbox', { name: 'Easy specials' }));
+        // The example: the player's LP special (Kavis by default) and the motion it replaces.
+        expect(dialog.getByText('Sound Wave')).toBeTruthy();
+        expect(dialog.getByText('(instead of ↓ ↓ → + LP)')).toBeTruthy();
         fireEvent.click(dialog.getByRole('button', { name: 'Done' }));
         expect(onVolume.mock.calls).toEqual([
           ['musicVolume', 35],
@@ -235,6 +241,7 @@ describe('Settings', () => {
         ]);
         expect(onToggleMute).toHaveBeenCalledOnce();
         expect(onExaggeratedBlood).toHaveBeenCalledWith(true);
+        expect(onEasySpecials).toHaveBeenCalledWith(true);
         expect(onClose).toHaveBeenCalledOnce();
       } finally {
         unmount();
@@ -245,19 +252,20 @@ describe('Settings', () => {
     }
   });
 
-  it('defaults old saves to no blood and retains the preference after reload and progress reset', async () => {
+  it('defaults old saves to no blood or easy specials and keeps both after reload and progress reset', async () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { playerId: 'marcelo' }, version: 1 }));
       await useSaveStore.persist.rehydrate();
-      expect(useSaveStore.getState().exaggeratedBlood).toBe(false);
+      expect(useSaveStore.getState()).toMatchObject({ exaggeratedBlood: false, easySpecials: false });
       useSaveStore.getState().setExaggeratedBlood(true);
+      useSaveStore.getState().setEasySpecials(true);
       const saved = localStorage.getItem(STORAGE_KEY) ?? '';
       useSaveStore.setState(initialSave);
       localStorage.setItem(STORAGE_KEY, saved);
       await useSaveStore.persist.rehydrate();
-      expect(useSaveStore.getState().exaggeratedBlood).toBe(true);
+      expect(useSaveStore.getState()).toMatchObject({ exaggeratedBlood: true, easySpecials: true });
       useSaveStore.getState().resetSave();
-      expect(useSaveStore.getState().exaggeratedBlood).toBe(true);
+      expect(useSaveStore.getState()).toMatchObject({ exaggeratedBlood: true, easySpecials: true });
     } finally {
       useSaveStore.setState(initialSave);
       localStorage.removeItem(STORAGE_KEY);

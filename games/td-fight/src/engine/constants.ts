@@ -38,6 +38,9 @@ export const COMBO_RUN_COST = 12;
 export const INPUT_BUFFER_FRAMES = 18;
 export const LONG_MOTION_BUFFER_FRAMES = 30;
 export const QUEUED_BUTTON_FRAMES = 6;
+/** Easy specials: taps of one button in a row, each within this many frames of the last. */
+export const EASY_TAPS = 3;
+export const EASY_TAP_GAP = 22;
 
 /** Combat feel. */
 export const HITSTOP = { light: 3, heavy: 5, big: 8 } as const;

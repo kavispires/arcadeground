@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAIN_DAMAGE_SCALE, FIGHT_BANNER_FRAMES, MAX_FIGHTER_DIST } from './constants';
+import { CHAIN_DAMAGE_SCALE, EASY_TAP_GAP, FIGHT_BANNER_FRAMES, MAX_FIGHTER_DIST } from './constants';
 import { FIGHTER_IDS, FIGHTERS, FUSION_FIGHTER, isFighterId } from './fighters';
 import { EMPTY_INPUT } from './inputBuffer';
 import { getMove, isSpecialKind, UNIVERSAL_COMBO } from './moves';
@@ -37,7 +37,7 @@ function command(fighter: FighterId, moveId: string, facing: Facing = 1) {
 
 describe('fighter roster', () => {
   it('gives every fighter three two-tap specials, one three-tap special, and a reachable signature combo', () => {
-    expect(FIGHTER_IDS).toHaveLength(8);
+    expect(FIGHTER_IDS).toHaveLength(9);
     const allMoves = new Set<string>();
     for (const id of FIGHTER_IDS) {
       const def = FIGHTERS[id];
@@ -58,7 +58,7 @@ describe('fighter roster', () => {
       );
       expect(chained).toBeLessThanOrEqual(def.signatureCombo.totalDamage);
     }
-    expect(allMoves.size).toBe(32);
+    expect(allMoves.size).toBe(36);
     expect(UNIVERSAL_COMBO.totalDamage).toBe(22);
   });
 
@@ -68,7 +68,8 @@ describe('fighter roster', () => {
 
     it('can perform a special from each of the eight fighters without joining the playable roster', () => {
       expect(isFighterId('fusion')).toBe(false);
-      for (const id of FIGHTER_IDS) {
+      // The fusion is the original eight; Bia joined later and isn't part of him.
+      for (const id of FIGHTER_IDS.filter((fighter) => fighter !== 'bia')) {
         const borrowed = FUSION_FIGHTER.specials.filter((special) =>
           FIGHTERS[id].specials.some(({ moveId }) => moveId === special.moveId),
         );
@@ -345,5 +346,40 @@ describe('specials', () => {
       steps.push([press(key), 1], [idle, wait]);
     for (const [input, frames] of steps) run(state, frames, input);
     expect(p2Of(state).maxHp - p2Of(state).hp).toBe(30);
+  });
+});
+
+describe('easy specials', () => {
+  const taps = (button: Button, gap: number): [InputFrame, number][] =>
+    [0, 1, 2].flatMap((): [InputFrame, number][] => [
+      [press(button), 1],
+      [idle, gap - 1],
+    ]);
+  const easyMatch = (on: boolean) => {
+    const state = fightingMatch('bia', 'kavis', { x1: 200, x2: 600 });
+    state.easySpecials = on;
+    return state;
+  };
+
+  it("fires a button's special on three quick taps, cancelling the jab in progress", () => {
+    for (const special of FIGHTERS.bia.specials) {
+      const state = easyMatch(true);
+      script(state, taps(special.button, 4).slice(0, 5));
+      expect(state.p1.currentMoveId, special.moveId).toBe(special.moveId);
+    }
+  });
+
+  it('leaves three taps as normals when off, too slow, or pressed by player 2', () => {
+    const off = easyMatch(false);
+    script(off, taps('lp', 4).slice(0, 5));
+    expect(off.p1.currentMoveId).toBe('lp');
+
+    const slow = easyMatch(true);
+    script(slow, taps('lp', EASY_TAP_GAP + 4));
+    expect(slow.p1.action).not.toBe('special');
+
+    const p2 = easyMatch(true);
+    for (const [input, frames] of taps('lp', 4).slice(0, 5)) run(p2, frames, idle, input);
+    expect(p2Of(p2).action).not.toBe('special');
   });
 });

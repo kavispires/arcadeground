@@ -158,6 +158,15 @@ export const THEMES: Record<TrackId, Theme> = {
     question: [0, 1, 4, 5, 7, null, 8, 7],
     answer: [5, 4, 1, null, 4, 1, 0, null],
   },
+  bia: {
+    bpm: 188,
+    root: 65,
+    wave: 'square',
+    program: 81,
+    chords: [0, 5, 7, 5],
+    question: [0, 4, 7, 12, null, 11, 9, 7],
+    answer: [9, 7, 4, null, 5, 4, 2, 0],
+  },
   astephanie: {
     bpm: 176,
     root: 67,
@@ -178,6 +187,7 @@ const MAJOR = new Set<TrackId>([
   'mariana',
   'astephanie',
   'maris',
+  'bia',
 ]);
 function rockMenuScore(): Note[] {
   const { root, chords, question, answer } = THEMES.menu;

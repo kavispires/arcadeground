@@ -14,7 +14,7 @@ export type Motion = readonly [MotionDir, MotionDir] | readonly [MotionDir, Moti
 export type Dir = MotionDir | 'U';
 
 export type FighterId =
-  'kavis' | 'flaviane' | 'marcelo' | 'mariana' | 'didigo' | 'drica' | 'astephanie' | 'maris';
+  'kavis' | 'flaviane' | 'marcelo' | 'mariana' | 'didigo' | 'drica' | 'astephanie' | 'maris' | 'bia';
 
 export type CombatantId = FighterId | 'fusion';
 export type OpponentId = CombatantId | 'boss';
@@ -85,7 +85,8 @@ export type ProjectileStyle =
   | 'cable'
   | 'shockwave'
   | 'beam'
-  | 'sneeze';
+  | 'sneeze'
+  | 'ball';
 
 export type SpecialEffect =
   | {
@@ -245,7 +246,10 @@ export interface FighterState {
   roundsWon: number;
   prevInput: InputFrame;
   buffer: DirPress[];
-  queued: { button: Button; frames: number } | null;
+  /** `easy`: this press completed an easy-specials triple tap. */
+  queued: { button: Button; frames: number; easy?: boolean } | null;
+  /** The run of same-button taps counted by easy specials. */
+  taps: { button: Button; count: number; frame: number } | null;
   lastHitFrame: number;
   flash: number;
 }
@@ -371,6 +375,8 @@ export interface MatchSetup {
   p2: OpponentId;
   stageId: StageId;
   seed: number;
+  /** Easy specials for player 1: three quick taps of a button fire that button's special. */
+  easySpecials?: boolean;
 }
 
 export interface MatchState {
@@ -381,6 +387,8 @@ export interface MatchState {
   phase: MatchPhase;
   phaseTimer: number;
   paused: boolean;
+  /** Easy specials for player 1 (see `MatchSetup`); the app can flip it mid-match. */
+  easySpecials: boolean;
   round: number;
   suddenDeath: boolean;
   timerFrames: number;

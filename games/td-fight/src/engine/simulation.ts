@@ -16,6 +16,8 @@ import {
   COMBO_DISPLAY_FRAMES,
   COMBO_RUN_COST,
   DIAL_CANCEL_WINDOW,
+  EASY_TAP_GAP,
+  EASY_TAPS,
   FIGHT_BANNER_FRAMES,
   FLOOR_Y,
   FUSION_INTRO_FRAMES,
@@ -118,6 +120,7 @@ export function createFighter(defId: CombatantId, slot: Slot): FighterState {
     prevInput: EMPTY_INPUT,
     buffer: [],
     queued: null,
+    taps: null,
     lastHitFrame: -9999,
     flash: 0,
   };
@@ -133,6 +136,7 @@ export function createMatch(setup: MatchSetup): MatchState {
     phase: 'round_intro',
     phaseTimer: setup.p2 === 'fusion' ? FUSION_INTRO_FRAMES : ROUND_INTRO_FRAMES,
     paused: false,
+    easySpecials: setup.easySpecials ?? false,
     round: 1,
     suddenDeath: false,
     timerFrames: (bossFight ? BOSS_ROUND_SECONDS : ROUND_SECONDS) * 60,
@@ -266,16 +270,21 @@ function canThrow(state: MatchState, f: FighterState): boolean {
   return Math.abs(opp.x - f.x) <= THROW_RANGE;
 }
 
-/** Picks the grounded move for a button press, honoring specials, throw and directional normals. */
+/**
+ * Picks the grounded move for a button press, honoring specials, throw and directional normals. `easy`
+ * (a completed easy-specials triple tap) fires the button's special without its motion.
+ */
 function groundedMoveFor(
   state: MatchState,
   f: FighterState,
   button: Button,
   input: InputFrame,
+  easy = false,
 ): { id: string; action: 'attack' | 'special' } {
   const def = getFighter(f.defId);
   for (const special of def.specials) {
-    if (special.button !== button || !matchesMotion(f.buffer, special.motion, state.frame)) continue;
+    if (special.button !== button) continue;
+    if (!easy && !matchesMotion(f.buffer, special.motion, state.frame)) continue;
     const move = getMove(special.moveId);
     if (move.effect?.type === 'projectile' && hasLiveProjectile(state, f)) continue;
     if (move.effect?.type === 'heal' && (f.runMeter < move.effect.meterCost || f.hp >= f.maxHp)) continue;
@@ -312,6 +321,14 @@ function moveDamage(f: FighterState, def: MoveDefinition): number {
   return f.dialSeq.length > 1 ? Math.round(def.damage * CHAIN_DAMAGE_SCALE) : def.damage;
 }
 
+/** Counts same-button taps for easy specials; true on the tap that completes a run of `EASY_TAPS`. */
+function countTap(state: MatchState, f: FighterState, button: Button): boolean {
+  const run = f.taps;
+  const count = run && run.button === button && state.frame - run.frame <= EASY_TAP_GAP ? run.count + 1 : 1;
+  f.taps = count >= EASY_TAPS ? null : { button, count, frame: state.frame };
+  return count >= EASY_TAPS;
+}
+
 /** One fixed tick of a fighter's controls, state machine and physics. */
 function updateFighter(state: MatchState, f: FighterState, rawInput: InputFrame): void {
   const canControl = state.phase === 'fighting' && f.hp > 0;
@@ -320,7 +337,10 @@ function updateFighter(state: MatchState, f: FighterState, rawInput: InputFrame)
   f.buffer = recordDirections(f.buffer, dirs, state.frame);
   const pressed = pressedButton(input, f.prevInput);
   f.prevInput = input;
-  if (pressed) f.queued = { button: pressed, frames: QUEUED_BUTTON_FRAMES };
+  if (pressed) {
+    const easy = state.easySpecials && f.slot === 0 && countTap(state, f, pressed);
+    f.queued = { button: pressed, frames: QUEUED_BUTTON_FRAMES, easy };
+  }
   if (f.flash > 0) f.flash -= 1;
 
   if (f.hitstop > 0) {
@@ -432,7 +452,7 @@ function recover(state: MatchState, f: FighterState, input: InputFrame): void {
 
 function neutral(state: MatchState, f: FighterState, input: InputFrame, speed: number): void {
   if (f.queued) {
-    const choice = groundedMoveFor(state, f, f.queued.button, input);
+    const choice = groundedMoveFor(state, f, f.queued.button, input, f.queued.easy);
     f.dialSeq = choice.action === 'attack' && DIAL_MOVES.includes(choice.id) ? [choice.id as Button] : [];
     f.dialAllHit = true;
     f.chainDamage = 0;
@@ -474,6 +494,18 @@ function updateMove(state: MatchState, f: FighterState, input: InputFrame): void
     return;
   }
   const def = getMove(id);
+
+  // Easy specials: the tap that completes a triple tap cancels a grounded normal into the special.
+  if (f.queued?.easy && f.action === 'attack' && id !== 'throw' && isGrounded(f)) {
+    const choice = groundedMoveFor(state, f, f.queued.button, input, true);
+    if (choice.action === 'special') {
+      f.dialSeq = [];
+      f.dialAllHit = true;
+      f.chainDamage = 0;
+      startMove(state, f, choice.id, 'special');
+      return;
+    }
+  }
 
   // Dial-a-combo cancel: a continuing button within the window after contact.
   if (f.queued && f.dialWindow > 0 && f.dialSeq.length > 0 && f.runMeter >= COMBO_RUN_COST) {

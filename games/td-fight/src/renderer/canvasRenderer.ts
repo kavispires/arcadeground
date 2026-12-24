@@ -425,6 +425,69 @@ function drawProjectile(ctx: Ctx, p: Projectile, frame: number) {
     return;
   }
   switch (p.style) {
+    case 'ball': {
+      ctx.shadowBlur = 0;
+      const r = p.radius;
+      // Speed streaks behind the ball.
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1.5;
+      for (const [dy, length, alpha] of [
+        [-r * 0.55, 16, 0.55],
+        [0, 22, 0.75],
+        [r * 0.55, 14, 0.5],
+      ] as const) {
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(-dir * (r + 3), dy);
+        ctx.lineTo(-dir * (r + 3 + length), dy);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.rotate(frame * 0.35 * dir);
+      const shade = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+      shade.addColorStop(0, '#ffffff');
+      shade.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      // Classic panels: a black pentagon in the middle, seams out to five half-hidden pentagons on the rim.
+      ctx.save();
+      ctx.clip();
+      const pentagon = (cx: number, cy: number, size: number, turn: number) => {
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = turn + (i / 5) * Math.PI * 2;
+          const x = cx + Math.cos(a) * size;
+          const y = cy + Math.sin(a) * size;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      };
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 0.9;
+      pentagon(0, 0, r * 0.36, -Math.PI / 2);
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36);
+        ctx.lineTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78);
+        ctx.stroke();
+        const b = a + Math.PI / 5;
+        pentagon(Math.cos(b) * r * 1.12, Math.sin(b) * r * 1.12, r * 0.36, b + Math.PI);
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
     case 'note': {
       // A bobbing music note with sound-wave arcs trailing behind it.
       ctx.strokeStyle = p.color;

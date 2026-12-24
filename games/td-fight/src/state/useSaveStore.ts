@@ -15,6 +15,8 @@ export interface SaveData {
   musicVolume: number;
   effectsVolume: number;
   exaggeratedBlood: boolean;
+  /** Three quick taps of a button fire that button's special, no motion needed. */
+  easySpecials: boolean;
 }
 
 export type VolumeChannel = 'musicVolume' | 'effectsVolume';
@@ -32,6 +34,7 @@ interface SaveStore extends SaveData {
   toggleMute: () => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
   setExaggeratedBlood: (on: boolean) => void;
+  setEasySpecials: (on: boolean) => void;
   resetSave: () => void;
 }
 
@@ -45,6 +48,7 @@ export const initialSave: SaveData = {
   musicVolume: 100,
   effectsVolume: 100,
   exaggeratedBlood: false,
+  easySpecials: false,
 };
 
 /** Fighters selectable right now (everyone in Unlock All mode). */
@@ -68,9 +72,10 @@ export const useSaveStore = create<SaveStore>()(
       toggleMute: () => set((state) => ({ muted: !state.muted })),
       setVolume: (channel, value) => set({ [channel]: volumePercent(value) }),
       setExaggeratedBlood: (on) => set({ exaggeratedBlood: on }),
+      setEasySpecials: (on) => set({ easySpecials: on }),
       resetSave: () => {
-        const { muted, musicVolume, effectsVolume, exaggeratedBlood } = get();
-        set({ ...initialSave, muted, musicVolume, effectsVolume, exaggeratedBlood });
+        const { muted, musicVolume, effectsVolume, exaggeratedBlood, easySpecials } = get();
+        set({ ...initialSave, muted, musicVolume, effectsVolume, exaggeratedBlood, easySpecials });
       },
     }),
     {
@@ -87,6 +92,7 @@ export const useSaveStore = create<SaveStore>()(
         musicVolume,
         effectsVolume,
         exaggeratedBlood,
+        easySpecials,
       }) => ({
         playerId,
         unlockedIds,
@@ -97,6 +103,7 @@ export const useSaveStore = create<SaveStore>()(
         musicVolume,
         effectsVolume,
         exaggeratedBlood,
+        easySpecials,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<SaveData>;
@@ -108,6 +115,7 @@ export const useSaveStore = create<SaveStore>()(
           musicVolume: volumePercent(saved.musicVolume),
           effectsVolume: volumePercent(saved.effectsVolume),
           exaggeratedBlood: saved.exaggeratedBlood === true,
+          easySpecials: saved.easySpecials === true,
         };
       },
     },

@@ -649,6 +649,32 @@ function buildStage(id: StageId): StageArt {
           ctx.strokeRect(x - 32, 181, 21, 10);
         },
       );
+    case 'bia':
+      return homeStage(
+        ['#38bdf8', '#1d4ed8', '#0f172a'],
+        ['#16a34a', '#15803d'],
+        '#14532d',
+        '#f9a8d4',
+        (ctx, x, frame) => {
+          // A goal with its net, and a floodlight blinking on above it.
+          ctx.fillRect(x - 46, 152, 4, 62);
+          ctx.fillRect(x + 42, 152, 4, 62);
+          ctx.fillRect(x - 46, 152, 92, 4);
+          ctx.strokeStyle = 'rgba(240,253,244,0.35)';
+          ctx.lineWidth = 1;
+          for (let i = 1; i < 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(x - 46 + i * 11.5, 156);
+            ctx.lineTo(x - 46 + i * 11.5, 214);
+            ctx.moveTo(x - 42, 156 + i * 7.5);
+            ctx.lineTo(x + 42, 156 + i * 7.5);
+            ctx.stroke();
+          }
+          ctx.fillRect(x + 70, 84, 4, 130);
+          ctx.fillStyle = frame % 240 < 200 ? '#fef9c3' : '#fde68a';
+          ctx.fillRect(x + 60, 76, 24, 10);
+        },
+      );
     case 'backyard': {
       const hills = skyline(11, 0.15, 170, 20, 50, ['#7c5a8c', '#8a6292']);
       const trees = skyline(12, 0.35, 190, 30, 70, ['#3f5a3a', '#4b6a40', '#36502f']);
