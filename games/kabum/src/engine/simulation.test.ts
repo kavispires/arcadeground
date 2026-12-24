@@ -42,6 +42,24 @@ describe('movement', () => {
     expect([p2.x, p2.y]).toEqual([4.05, 1.5]);
   });
 
+  it('holding two directions in open space walks a diagonal staircase instead of jittering', () => {
+    // Boxes Only has no pillars, so once cleared both directions stay open everywhere.
+    const state = playingMatch({ layout: 'boxes' }, { p1: [3, 3] });
+    const p1 = bomber(state, 'p1');
+    run(state, 90, { right: true, down: true });
+    expect(p1.x).toBeGreaterThan(5);
+    expect(p1.y).toBeGreaterThan(5);
+  });
+
+  it('holding a diagonal along a pillar row turns into the next gap', () => {
+    // Column 2 has a pillar below row 1; column 3 is the next opening.
+    const state = playingMatch({}, { p1: [2, 1] });
+    const p1 = bomber(state, 'p1');
+    run(state, 40, { right: true, down: true });
+    expect(p1.x).toBeCloseTo(3.5);
+    expect(p1.y).toBeGreaterThan(2.5);
+  });
+
   it('a bomber can walk off its fresh bomb but not back onto it', () => {
     const state = playingMatch({}, { p1: [1, 1] });
     const p1 = bomber(state, 'p1');

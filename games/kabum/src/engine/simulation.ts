@@ -328,7 +328,8 @@ function bombCanEnter(state: GameState, bomb: Bomb, x: number, y: number): boole
  * Moves a bomber up to `dist` tiles in `dir` on the grid. Bombers travel along lane centers; when they
  * press across a lane while misaligned by up to `CORNER_ASSIST`, they are nudged perpendicular into the
  * open lane first (corner-sliding assist), including the next lane over when they've just overshot a gap.
- * Returns the distance actually moved.
+ * `heldPerp` is the other direction held on a diagonal: the nudge never pulls against it, so a diagonal
+ * in open space walks a staircase instead of undoing its last step. Returns the distance actually moved.
  */
 export function moveBomber(
   state: GameState,
@@ -336,6 +337,7 @@ export function moveBomber(
   dir: Direction,
   dist: number,
   canKick: boolean,
+  heldPerp: Direction | null = null,
 ): number {
   const [dx, dy] = DIR_VEC[dir];
   const horizontal = dx !== 0;
@@ -362,6 +364,7 @@ export function moveBomber(
   const [aheadX, aheadY] = tile(lane, cell + sign);
   const aheadBlocked = blocksBomber(state, b, aheadX, aheadY);
   const offset = perp - laneCenter;
+  if (heldPerp && Math.abs(offset) > 1e-9 && Math.sign(offset) === perpSign(heldPerp)) return 0;
   const centerAhead = (cellCenter - along) * sign;
   let remaining = dist;
   let moved = 0;
@@ -412,6 +415,9 @@ export function moveBomber(
   return moved;
 }
 
+/** +1 for down/right, -1 for up/left: the sign a direction moves its axis by. */
+const perpSign = (dir: Direction) => (dir === 'down' || dir === 'right' ? 1 : -1);
+
 function directionOrder(b: Bomber, input: InputState): Direction[] {
   let { up, down, left, right } = input;
   if (b.curse?.type === 'reverse') {
@@ -434,14 +440,28 @@ function stepBomberMovement(state: GameState, b: Bomber, input: InputState, dt: 
   const dirs = b.stunTimer > 0 ? [] : directionOrder(b, input);
   const dist = effectiveSpeed(b) * dt;
   let movedDir: Direction | null = null;
-  for (const dir of dirs) {
-    const moved = moveBomber(state, b, dir, dist, true);
-    if (moved > 1e-9) {
-      movedDir = dir;
-      break;
+  // On a diagonal, first try without pulling against the other held direction; if neither can move that
+  // way (a corridor gap just overshot), fall back to the plain corner assist.
+  const passes = dirs.length === 2 ? [true, false] : [false];
+  const fromX = b.x;
+  const fromY = b.y;
+  for (const staircase of passes) {
+    for (const dir of dirs) {
+      const other = staircase ? (dirs.find((d) => d !== dir) ?? null) : null;
+      const moved = moveBomber(state, b, dir, dist, true, other);
+      if (moved > 1e-9) {
+        movedDir = dir;
+        break;
+      }
     }
+    if (movedDir) break;
   }
-  if (movedDir) b.facing = movedDir;
+  if (movedDir && dirs.length === 2) {
+    // A diagonal's turn may only have nudged us along the other axis: face the way we really travelled,
+    // so the next tile center offers the turn again and the staircase keeps alternating.
+    const travelledVertical = Math.abs(b.y - fromY) > Math.abs(b.x - fromX);
+    b.facing = dirs.find((d) => (d === 'up' || d === 'down') === travelledVertical) ?? movedDir;
+  } else if (movedDir) b.facing = movedDir;
   else if (dirs.length > 0) b.facing = dirs[0];
   b.moving = movedDir !== null;
 
