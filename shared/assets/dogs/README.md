@@ -1,6 +1,6 @@
 # Dogs
 
-The group's four dogs show up across games: in TD Fight one pops in when a combo reaches its third hit, in Bia Pop! dog-3 cheers Bia on after every stage, and in Kabum! a random dog cheers when you blow up a rival or grab a big coin.
+The group's four dogs show up across games: in TD Fight one pops in when a combo reaches its third hit, in Bia Pop! dog-3 cheers Bia on after every stage, in Kabum! a random dog cheers when you blow up a rival or grab a big coin, and in TD Kart the four dogs are race officials (until `games/td-kart/assets/officials/officials.png` replaces them with drawings).
 
 Drop one transparent PNG per dog here, named after its ID in `shared/dogs.tsx`:
 

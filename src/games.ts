@@ -90,6 +90,22 @@ export const games: GameEntry[] = [
     accent: '#eab308',
     hidden: true,
   },
+  {
+    id: 'td-kart',
+    title: 'TD Kart',
+    inspiredBy: 'Super Mario Kart',
+    tagline: {
+      en: 'Race your friends on retro courses, drift for mini-turbos and recruit every rival on their home track.',
+      pt: 'Corra contra seus amigos em pistas retrô, derrape para ganhar mini-turbos e recrute cada rival na pista dele.',
+    },
+    tags: {
+      en: ['Racing', 'Retro', 'Single player'],
+      pt: ['Corrida', 'Retrô', 'Um jogador'],
+    },
+    accent: '#ef4444',
+    poster: 'td-kart/poster.jpg',
+    hidden: true,
+  },
 ];
 
 export function gameUrl(id: string, base: string = import.meta.env.BASE_URL): string {

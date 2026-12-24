@@ -1,7 +1,7 @@
 {
   "name": "td-fliperama",
   "private": true,
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Solo remakes of arcade and action games, built with Copilot just for fun.",
   "type": "module",
   "packageManager": "yarn@4.18.0",
@@ -29,7 +29,9 @@
     "midi:kabum": "tsx games/kabum/scripts/export-midi.ts",
     "templates:josistas": "tsx games/josistas/scripts/generate-templates.ts",
     "midi:josistas": "tsx games/josistas/scripts/export-midi.ts",
-    "midi:bia-pop": "tsx games/bia-pop/scripts/export-midi.ts"
+    "midi:bia-pop": "tsx games/bia-pop/scripts/export-midi.ts",
+    "templates:td-kart": "tsx games/td-kart/scripts/generate-templates.ts",
+    "midi:td-kart": "tsx games/td-kart/scripts/export-midi.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

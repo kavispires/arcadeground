@@ -1,0 +1,164 @@
+@import "tailwindcss" source("./");
+@import "../../../shared/ui/theme.css";
+
+@theme {
+  --color-accent: #ef4444;
+  --color-accent-bright: #f87171;
+  --color-accent-edge: #fca5a5;
+  --color-accent-deep: #991b1b;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 15% 0%, #991b1b66, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, #1e3a8a66, transparent 60%), #0d0a1a;
+  color: #fef2f2;
+  overscroll-behavior: none;
+}
+
+body {
+  min-width: 320px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+.arcade-title {
+  text-shadow:
+    0 3px 0 #b91c1c,
+    0 6px 0 #450a0a,
+    0 0 24px #f59e0b88;
+}
+
+/* GO! / LAP 2/3 / FINAL LAP / FINISH!: pop, hold, fade (onAnimationEnd clears it). */
+.kart-callout {
+  animation: kart-callout 1.2s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  text-shadow:
+    0 0.4cqw 0 #991b1b,
+    0 0.8cqw 0 #000;
+}
+
+@keyframes kart-callout {
+  0% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.kart-warning {
+  animation: kart-blink 0.4s steps(2, jump-none) infinite;
+}
+
+@keyframes kart-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.kart-official {
+  animation: kart-official 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes kart-official {
+  from {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kart-flag {
+  animation: kart-flag 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes kart-flag {
+  from {
+    transform: rotate(-10deg) skewY(-4deg);
+  }
+  to {
+    transform: rotate(10deg) skewY(4deg);
+  }
+}
+
+.kart-banner {
+  animation: kart-official 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.kart-podium-bounce {
+  animation: kart-bounce 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes kart-bounce {
+  to {
+    transform: translateY(-8%);
+  }
+}
+
+/* Pause freezes every in-race animation. */
+[data-paused="true"] .kart-callout,
+[data-paused="true"] .kart-warning,
+[data-paused="true"] .kart-official,
+[data-paused="true"] .kart-flag {
+  animation-play-state: paused;
+}
+
+@keyframes kart-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes kart-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kart-callout {
+    animation-name: kart-fade;
+    animation-timing-function: linear;
+  }
+  .kart-official,
+  .kart-banner {
+    animation-name: kart-fade-in;
+  }
+  .kart-warning,
+  .kart-flag,
+  .kart-podium-bounce {
+    animation: none;
+  }
+}

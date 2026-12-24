@@ -93,6 +93,10 @@ export default defineConfig({
       },
       {
         extends: true,
+        test: { name: 'td-kart', include: ['games/td-kart/src/**/*.test.{ts,tsx}'], environment: 'node' },
+      },
+      {
+        extends: true,
         test: {
           name: 'hotline-pizza',
           include: ['games/hotline-pizza/src/**/*.test.{ts,tsx}'],

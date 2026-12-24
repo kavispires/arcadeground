@@ -1,0 +1,307 @@
+import type { GameEvent } from '../engine/types';
+import { createMusicPlayer } from './music';
+import type { SongId } from './soundtrack';
+
+type Wave = OscillatorType;
+
+/** A bright four-note cycle for the roulette ticks. */
+const ROULETTE_NOTES = [1319, 1568, 1760, 1568];
+
+/**
+ * Synthesized Web Audio effects for TD Kart (engine hum, drifts, items, callouts) plus the soundtrack, on
+ * separate music/effects gains under one master. No asset files; mute and both volumes apply live.
+ */
+export class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private effects: GainNode | null = null;
+  private effectsVolume = 1;
+  private noise: AudioBuffer | null = null;
+  private music = createMusicPlayer();
+  private song: SongId = 'menu';
+  private musicVolume = 0;
+  private musicRate = 1;
+  private nextRouletteTick = 0;
+  private rouletteStep = 0;
+  private engineOsc: OscillatorNode | null = null;
+  private engineGain: GainNode | null = null;
+  /** The id of the kart whose events get the louder, personal sounds. */
+  playerId = 'p1';
+  muted = false;
+
+  setEffectsVolume(volume: number): void {
+    this.effectsVolume = volume;
+    if (this.ctx && this.effects) this.effects.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.035);
+  }
+
+  setMusic(song: SongId, volume: number): void {
+    this.song = song;
+    this.musicVolume = volume;
+    if (this.ctx && this.master) this.music.play(this.ctx, this.master, song, volume);
+  }
+
+  setMusicRate(rate: number): void {
+    this.musicRate = rate;
+    if (this.ctx) this.music.setRate(this.ctx, rate);
+  }
+
+  /** Browsers only allow audio after a user gesture; call this from one. */
+  unlock(): void {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      return;
+    }
+    const AudioCtor =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtor) return;
+    this.ctx = new AudioCtor();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.35;
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.ratio.value = 12;
+    this.master.connect(limiter).connect(this.ctx.destination);
+    this.effects = this.ctx.createGain();
+    this.effects.gain.value = this.effectsVolume;
+    this.effects.connect(this.master);
+    const length = Math.floor(this.ctx.sampleRate * 0.6);
+    this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = this.noise.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    this.music.setRate(this.ctx, this.musicRate);
+    this.setMusic(this.song, this.musicVolume);
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  private get silent(): boolean {
+    return !this.ctx || !this.effects || this.muted || this.effectsVolume === 0;
+  }
+
+  /**
+   * The player's engine drone: pitch follows speed (0..1+), silent when `speed` is null (menus, pause).
+   */
+  setEngine(speed: number | null): void {
+    if (!this.ctx || !this.effects) return;
+    const t = this.ctx.currentTime;
+    if (speed === null || this.silent) {
+      this.engineGain?.gain.setTargetAtTime(0, t, 0.05);
+      return;
+    }
+    if (!this.engineOsc) {
+      this.engineOsc = this.ctx.createOscillator();
+      this.engineOsc.type = 'sawtooth';
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 600;
+      this.engineGain = this.ctx.createGain();
+      this.engineGain.gain.value = 0;
+      this.engineOsc.connect(filter).connect(this.engineGain).connect(this.effects);
+      this.engineOsc.start();
+    }
+    const s = Math.max(0, Math.min(1.4, speed));
+    this.engineOsc.frequency.setTargetAtTime(55 + s * 120, t, 0.06);
+    this.engineGain?.gain.setTargetAtTime(0.035 + s * 0.03, t, 0.08);
+  }
+
+  /**
+   * The item roulette's slot-machine ticking while the player's box spins. `left` is the share of the spin
+   * still to go (1 → 0): ticks start fast and slow down as it settles. Null stops it (no spin, pause).
+   */
+  setRoulette(left: number | null): void {
+    if (left === null || !this.ctx || this.silent) {
+      this.nextRouletteTick = 0;
+      this.rouletteStep = 0;
+      return;
+    }
+    const t = this.ctx.currentTime;
+    if (this.nextRouletteTick === 0) this.nextRouletteTick = t;
+    if (t < this.nextRouletteTick) return;
+    const note = ROULETTE_NOTES[this.rouletteStep % ROULETTE_NOTES.length];
+    this.tone(note, note * 0.98, 0.045, 'square', 0.07);
+    this.rouletteStep += 1;
+    this.nextRouletteTick =
+      Math.max(t, this.nextRouletteTick) + 0.05 + (1 - Math.max(0, Math.min(1, left))) * 0.09;
+  }
+
+  private tone(
+    freq: number,
+    endFreq: number,
+    duration: number,
+    wave: Wave = 'square',
+    volume = 0.2,
+    delay = 0,
+  ) {
+    if (this.silent || !this.ctx || !this.effects) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain).connect(this.effects);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
+  }
+
+  private hiss(
+    duration: number,
+    volume: number,
+    filterFreq: number,
+    delay = 0,
+    type: BiquadFilterType = 'bandpass',
+  ) {
+    if (this.silent || !this.ctx || !this.effects || !this.noise) return;
+    const t = this.ctx.currentTime + delay;
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.noise;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = filterFreq;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    source.connect(filter).connect(gain).connect(this.effects);
+    source.start(t);
+    source.stop(t + duration + 0.02);
+  }
+
+  private arpeggio(notes: number[], step: number, wave: Wave = 'square', volume = 0.12) {
+    notes.forEach((note, i) => {
+      this.tone(note, note, step * 1.6, wave, volume, i * step);
+    });
+  }
+
+  play(events: readonly GameEvent[]): void {
+    if (this.silent) return;
+    const me = this.playerId;
+    let coins = 0;
+    for (const e of events) {
+      const mine = 'kartId' in e && e.kartId === me;
+      switch (e.type) {
+        case 'countdown':
+          this.tone(440, 440, 0.18, 'square', 0.14);
+          break;
+        case 'go':
+          this.tone(880, 880, 0.5, 'square', 0.16);
+          break;
+        case 'lap':
+          if (!mine) break;
+          if (e.final) this.arpeggio([659, 784, 988, 1319, 988, 1319], 0.07, 'square', 0.12);
+          else this.arpeggio([784, 988, 1175], 0.07, 'square', 0.12);
+          break;
+        case 'finish':
+          if (mine) this.arpeggio([523, 659, 784, 1046, 1319], 0.09, 'square', 0.14);
+          break;
+        case 'hop':
+          if (mine) this.tone(300, 520, 0.08, 'square', 0.08);
+          break;
+        case 'drift_spark':
+          if (mine) this.tone(1400, 1800, 0.08, 'triangle', 0.08);
+          break;
+        case 'mini_turbo':
+          if (mine) {
+            this.hiss(0.3, 0.16, 1800);
+            this.tone(220, 660, 0.3, 'sawtooth', 0.1);
+          }
+          break;
+        case 'boost':
+          if (mine) {
+            this.hiss(0.35, 0.18, 1400);
+            this.tone(180, 520, 0.35, 'sawtooth', 0.1);
+          }
+          break;
+        case 'jump':
+          if (mine) this.tone(260, 700, 0.25, 'triangle', 0.12);
+          break;
+        case 'land':
+          if (mine) this.hiss(0.12, 0.12, 500, 0, 'lowpass');
+          break;
+        case 'item_box':
+          if (mine) this.hiss(0.08, 0.1, 3000);
+          break;
+        case 'item_got':
+          if (mine) this.arpeggio([988, 1319], 0.05, 'square', 0.1);
+          break;
+        case 'item_use':
+          if (!mine) break;
+          if (e.item === 'mushroom') this.tone(200, 600, 0.25, 'sawtooth', 0.12);
+          else if (e.item === 'star')
+            this.arpeggio([523, 659, 784, 1046, 784, 1046, 1319], 0.06, 'square', 0.1);
+          else if (e.item === 'lightning') {
+            this.hiss(0.5, 0.25, 900);
+            this.tone(1200, 60, 0.5, 'sawtooth', 0.12);
+          } else if (e.item === 'feather') this.tone(500, 1200, 0.3, 'triangle', 0.12);
+          else this.tone(700, 400, 0.1, 'square', 0.1);
+          break;
+        case 'shell_bounce':
+          this.tone(900, 700, 0.05, 'square', 0.06);
+          break;
+        case 'shell_break':
+          this.hiss(0.15, 0.12, 2400);
+          break;
+        case 'hit':
+          if (mine) {
+            this.hiss(0.25, 0.25, 1600);
+            this.tone(600, 120, 0.35, 'sawtooth', 0.14);
+          } else {
+            this.hiss(0.12, 0.08, 1600);
+          }
+          break;
+        case 'spin':
+          if (mine) this.arpeggio([900, 700, 900, 700], 0.06, 'triangle', 0.08);
+          break;
+        case 'bump':
+          if (mine) this.tone(160, 90, 0.1, 'square', 0.14);
+          break;
+        case 'wall':
+          if (mine) this.tone(120, 70, 0.1, 'square', 0.14);
+          break;
+        case 'coin':
+          if (mine && coins++ < 2) this.arpeggio([1319, 1976], 0.045, 'square', 0.1);
+          break;
+        case 'coins_lost':
+          if (mine) this.arpeggio([1319, 1175, 988], 0.04, 'square', 0.08);
+          break;
+        case 'rescue':
+          if (mine) this.tone(800, 200, 0.6, 'triangle', 0.12);
+          break;
+        case 'rescue_done':
+          if (mine) this.arpeggio([392, 523, 659], 0.06, 'triangle', 0.1);
+          break;
+        case 'wrong_way':
+          if (mine) this.arpeggio([440, 330, 440, 330], 0.1, 'square', 0.1);
+          break;
+        case 'boss_telegraph':
+          this.arpeggio([880, 1175, 880, 1175], 0.08, 'triangle', 0.1);
+          break;
+        case 'boss_attack':
+          this.hiss(0.3, 0.2, 800);
+          this.tone(300, 90, 0.4, 'sawtooth', 0.12);
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  /** A dog official barks: two quick yips. */
+  bark(pitch: number, start = 0): void {
+    if (this.silent) return;
+    [start, start + 0.17].forEach((delay, i) => {
+      const f = pitch * (i ? 0.92 : 1);
+      this.tone(f * 1.25, f * 0.7, 0.11, 'sawtooth', 0.14, delay);
+      this.hiss(0.08, 0.1, f * 3, delay);
+    });
+  }
+
+  dispose(): void {
+    this.music.stop();
+    this.engineOsc?.stop();
+    void this.ctx?.close();
+    this.ctx = null;
+    this.engineOsc = null;
+  }
+}
