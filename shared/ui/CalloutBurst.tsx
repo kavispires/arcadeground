@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { CSSProperties, ReactNode } from 'react';
 
 // Jagged comic-burst outline, stretched behind the text.
 const BURST_POINTS =
@@ -6,7 +7,7 @@ const BURST_POINTS =
 
 /**
  * Comic-burst splash that pops, holds and fades (`.callout-burst` in theme.css). Position it with
- * `className`; it tilts toward `side`. An ancestor with `data-paused="true"` freezes it.
+ * `className` (or `style`); it tilts toward `side`. An optional `icon` sits before the text. An ancestor with `data-paused="true"` freezes it.
  */
 export function CalloutBurst({
   text,
@@ -14,6 +15,8 @@ export function CalloutBurst({
   color,
   className,
   textClassName = 'text-[14px]',
+  icon,
+  style,
   onDone,
 }: {
   text: string;
@@ -21,6 +24,8 @@ export function CalloutBurst({
   color: string;
   className?: string;
   textClassName?: string;
+  icon?: ReactNode;
+  style?: CSSProperties;
   onDone: () => void;
 }) {
   return (
@@ -31,6 +36,7 @@ export function CalloutBurst({
       }}
       data-side={side}
       className={clsx('callout-burst absolute', className)}
+      style={style}
     >
       <svg
         viewBox="0 0 100 100"
@@ -50,10 +56,11 @@ export function CalloutBurst({
       </svg>
       <span
         className={clsx(
-          'font-display relative block px-[10px] py-[5px] leading-none font-black whitespace-nowrap text-white italic [-webkit-text-stroke:3px_#1a1022] [paint-order:stroke_fill]',
+          'font-display relative flex items-center gap-[0.3em] px-[10px] py-[5px] leading-none font-black whitespace-nowrap text-white italic [-webkit-text-stroke:3px_#1a1022] [paint-order:stroke_fill]',
           textClassName,
         )}
       >
+        {icon}
         {text.endsWith('!') ? text : `${text}!`}
       </span>
     </div>

@@ -8,6 +8,7 @@ its own page in a single Vite multi-page app. Card and tabletop remakes live in 
 | ------------- | --------------------- | ----------------------------------- |
 | Bia Pop!      | `games/bia-pop`       | Super Pang                          |
 | Hotline Pizza | `games/hotline-pizza` | Pizza Frenzy                        |
+| Kabum!        | `games/kabum`         | Super Bomberman                     |
 | TD Fight      | `games/td-fight`      | Street Fighter II & Mortal Kombat 3 |
 
 ## Stack
@@ -26,7 +27,8 @@ yarn deploy                  # build and publish to GitHub Pages (https://fliper
 yarn balance:hotline-pizza   # headless balance bot (REACTION=1.0 SEEDS=6 MODE=speed)
 yarn templates:td-fight      # regenerate TD Fight's humanoid_template_4x4.png sprite template
 yarn templates:bia-pop       # regenerate Bia's sprite-sheet template (and the poster placeholder if missing)
-yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also midi:bia-pop)
+yarn templates:kabum       # regenerate Kabum!'s labeled sprite-sheet templates (and the poster placeholder if missing)
+yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also midi:bia-pop, midi:kabum)
 ```
 
 ## Layout

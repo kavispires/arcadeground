@@ -23,6 +23,8 @@
     "templates:td-fight": "tsx games/td-fight/scripts/generate-templates.ts",
     "midi:td-fight": "tsx games/td-fight/scripts/export-midi.ts",
     "templates:bia-pop": "tsx games/bia-pop/scripts/generate-templates.ts",
+    "templates:kabum": "tsx games/kabum/scripts/generate-templates.ts",
+    "midi:kabum": "tsx games/kabum/scripts/export-midi.ts",
     "midi:bia-pop": "tsx games/bia-pop/scripts/export-midi.ts"
   },
   "dependencies": {

@@ -60,6 +60,22 @@ export const games: GameEntry[] = [
     accent: '#e8553d',
     hidden: true,
   },
+  {
+    id: 'kabum',
+    title: 'Kabum!',
+    inspiredBy: 'Super Bomberman',
+    tagline: {
+      en: 'Drop bombs, chain blasts and grab power-ups to be the last friend standing, or rush for the most coins.',
+      pt: 'Solte bombas, encadeie explosões e pegue itens para ser o último amigo de pé, ou corra atrás das moedas.',
+    },
+    tags: {
+      en: ['Arcade', 'Battle', 'Single player'],
+      pt: ['Arcade', 'Batalha', 'Um jogador'],
+    },
+    accent: '#f97316',
+    poster: 'kabum/poster.jpg',
+    hidden: true,
+  },
 ];
 
 export function gameUrl(id: string, base: string = import.meta.env.BASE_URL): string {
