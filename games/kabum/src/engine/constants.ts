@@ -135,6 +135,8 @@ export const BOSS_WARP_BOMB_FUSE = 2.4;
 // --- Rounds --------------------------------------------------------------------------------------------
 
 export const ROUND_INTRO_SEC = 2;
+/** The boss match opens with the eight friends fusing into Kafladidristemarmaris before Round 1's intro. */
+export const FUSION_INTRO_SEC = 3.8;
 export const ROUND_END_SEC = 3;
 /** After the second-to-last KO the round keeps running this long, so a near-simultaneous KO is a draw. */
 export const ROUND_SETTLE_SEC = 0.5;

@@ -21,6 +21,7 @@ import { CampaignMap, NameSelect, StageIntro } from './ui/Campaign';
 import { CharacterSelect } from './ui/CharacterSelect';
 import { DogCameoView } from './ui/DogCameo';
 import { type Cameo, DogCameos } from './ui/dogCameos';
+import { FusionReveal } from './ui/FusionReveal';
 import { GameCanvas } from './ui/GameCanvas';
 import { GameHud } from './ui/GameHud';
 import { GameController, type Session } from './ui/gameController';
@@ -97,17 +98,22 @@ export function App() {
   useGamepadMenu(!session || showSettings || phase === 'paused' || phase === 'match_end');
 
   const track: TrackId = session ? (session.config.boss ? 'boss' : session.config.arena) : 'menu';
+  const fusionReveal = hud?.fusionReveal === true;
   useEffect(() => {
     sound.muted = save.muted;
     sound.setEffectsVolume(save.muted ? 0 : save.effectsVolume / 100);
     const update = () => {
-      const level = !session ? 0.48 : phase === 'paused' || phase === 'match_end' ? 0.24 : 0.62;
+      const level = !session
+        ? 0.48
+        : phase === 'paused' || phase === 'match_end' || fusionReveal
+          ? 0.24
+          : 0.62;
       sound.setMusic(track, save.muted || document.hidden ? 0 : level * (save.musicVolume / 100));
     };
     update();
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
-  }, [sound, save.muted, save.effectsVolume, save.musicVolume, track, session, phase]);
+  }, [sound, save.muted, save.effectsVolume, save.musicVolume, track, session, phase, fusionReveal]);
 
   const rate = session ? musicRate(hud) : 1;
   useEffect(() => {
@@ -363,6 +369,7 @@ export function App() {
           )
         }
       >
+        {fusionReveal && <FusionReveal paused={phase === 'paused'} />}
         {hud && !(campaignStage !== null && phase === 'match_end' && !outcome) && (
           <PhaseOverlay
             hud={hud}

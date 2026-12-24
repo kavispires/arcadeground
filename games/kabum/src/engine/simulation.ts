@@ -30,6 +30,7 @@ import {
   FEVER_SECONDS,
   FIXED_DT,
   FLAME_SEC,
+  FUSION_INTRO_SEC,
   HEART_INVULN_SEC,
   ICE_DECEL,
   ICE_KICK_MULT,
@@ -211,6 +212,7 @@ export function createMatch(config: MatchConfig): GameState {
     phase: 'round_intro',
     phaseTimer: ROUND_INTRO_SEC,
     resumePhase: null,
+    fusionIntro: false,
     tick: 0,
     rngState: seedFrom(config.seed),
     round: 0,
@@ -277,8 +279,11 @@ function startRound(state: GameState): void {
     return b;
   });
   state.phase = 'round_intro';
-  state.phaseTimer = ROUND_INTRO_SEC;
-  state.events.push({ type: 'round_intro', round: state.round });
+  state.fusionIntro = state.config.boss === true && state.round === 1;
+  state.phaseTimer = ROUND_INTRO_SEC + (state.fusionIntro ? FUSION_INTRO_SEC : 0);
+  state.events.push(
+    state.fusionIntro ? { type: 'fusion_intro' } : { type: 'round_intro', round: state.round },
+  );
 }
 
 export function setPaused(state: GameState, paused: boolean): void {
@@ -1584,6 +1589,7 @@ function guessRound(state: GameState): void {
 export function cheatWin(state: GameState): boolean {
   const human = state.bombers.find((b) => b.isHuman);
   if (!human || (state.phase !== 'playing' && state.phase !== 'round_intro')) return false;
+  state.fusionIntro = false;
   if (state.mode === 'battle') human.trophies = Math.max(human.trophies, state.config.trophiesToWin - 1);
   else
     human.coins = Math.max(human.coins, ...state.bombers.filter((b) => b !== human).map((b) => b.coins + 1));
@@ -1681,6 +1687,10 @@ export function stepSimulation(state: GameState, inputs: BomberInputs = {}): Gam
   switch (state.phase) {
     case 'round_intro':
       state.phaseTimer -= dt;
+      if (state.fusionIntro && state.phaseTimer <= ROUND_INTRO_SEC + TIMER_EPSILON) {
+        state.fusionIntro = false;
+        state.events.push({ type: 'round_intro', round: state.round });
+      }
       if (state.phaseTimer <= TIMER_EPSILON) {
         state.phase = 'playing';
         state.phaseTimer = 0;
@@ -1740,5 +1750,8 @@ export function toHudSnapshot(state: GameState): HudSnapshot {
     lastRoundGuessed: state.lastRound?.guessed ?? false,
     matchWinnerId: state.matchWinnerId,
     matchDraw: state.matchDraw,
+    fusionReveal:
+      state.fusionIntro &&
+      (state.phase === 'round_intro' || (state.phase === 'paused' && state.resumePhase === 'round_intro')),
   };
 }

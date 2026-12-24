@@ -25,14 +25,30 @@ import {
   BOSS_WARP_MIN_DIST,
   BOSS_WARP_TELEGRAPH_SEC,
   FIXED_DT,
+  FUSION_INTRO_SEC,
+  ROUND_INTRO_SEC,
 } from './constants';
 import { idx, inInterior, isPillarCoord } from './grid';
 import { applyPowerUp, rollPowerUp } from './powerups';
-import { bossWarpTarget, createMatch, inBlastLine, placeBomb, specOf } from './simulation';
+import {
+  bossWarpTarget,
+  createMatch,
+  inBlastLine,
+  nextRound,
+  placeBomb,
+  specOf,
+  toHudSnapshot,
+} from './simulation';
 import { bomber, burn, eventsOf, place, playingMatch, run, setTile, testConfig } from './testkit';
 import type { GameState } from './types';
 
 const ticks = (sec: number) => Math.ceil(sec / FIXED_DT) + 1;
+
+/** Skips straight to the next round (nobody scores). */
+const nextRoundOf = (state: GameState) => {
+  state.phase = 'round_end';
+  nextRound(state);
+};
 
 describe('per-bomber equal stats', () => {
   it('normalizes only the listed bombers; the others keep their stats and perks', () => {
@@ -158,6 +174,25 @@ describe('boss', () => {
     const soft = state.tiles.filter((t) => t === 'soft').length;
     const normal = createMatch(testConfig({ arena: 'temple' })).tiles.filter((t) => t === 'soft').length;
     expect(soft).toBeLessThan(normal);
+  });
+
+  it('opens with the friends fusing into the boss before Round 1, and only once', () => {
+    const state = createMatch(stageConfig(16, 'kavis', 'boss'));
+    expect(eventsOf(state, 'fusion_intro')).toHaveLength(1);
+    expect(eventsOf(state, 'round_intro')).toHaveLength(0);
+    expect(toHudSnapshot(state).fusionReveal).toBe(true);
+
+    state.events = [];
+    run(state, ticks(FUSION_INTRO_SEC));
+    expect(toHudSnapshot(state)).toMatchObject({ fusionReveal: false, phase: 'round_intro' });
+    expect(eventsOf(state, 'round_intro')).toHaveLength(1);
+    run(state, ticks(ROUND_INTRO_SEC));
+    expect(state.phase).toBe('playing');
+
+    nextRoundOf(state);
+    expect([state.round, state.phase]).toEqual([2, 'round_intro']);
+    expect(toHudSnapshot(state).fusionReveal).toBe(false);
+    expect(toHudSnapshot(createMatch(testConfig())).fusionReveal).toBe(false);
   });
 
   it('shimmers before vanishing, then lands on a safe, reachable tile away from the player', () => {

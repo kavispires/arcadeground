@@ -312,6 +312,7 @@ export interface CpuBrain {
 
 export type GameEvent =
   | { type: 'round_intro'; round: number }
+  | { type: 'fusion_intro' }
   | { type: 'round_start'; round: number }
   | { type: 'hurry_up' }
   | { type: 'pressure_block'; x: number; y: number }
@@ -394,6 +395,8 @@ export interface GameState {
   phaseTimer: number;
   /** Phase to return to when unpausing. */
   resumePhase: MatchPhase | null;
+  /** The boss match's opening fusion reveal is still playing (it runs before Round 1's intro). */
+  fusionIntro: boolean;
   tick: number;
   rngState: number;
   round: number;
@@ -473,4 +476,6 @@ export interface HudSnapshot {
   lastRoundGuessed: boolean;
   matchWinnerId: BomberId | null;
   matchDraw: boolean;
+  /** The friends are fusing into the boss (the opening of the boss match). */
+  fusionReveal: boolean;
 }

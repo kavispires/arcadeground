@@ -226,6 +226,9 @@ export const CHARACTER_IDS: readonly FriendId[] = [
   'bia',
 ];
 
+/** Kafladidristemarmaris is the original eight friends fused (Bia joined the crew later). */
+export const FUSION_MEMBERS: readonly FriendId[] = CHARACTER_IDS.filter((id) => id !== 'bia');
+
 export function getCharacter(id: CharacterId): CharacterSpec {
   return CHARACTERS[id];
 }

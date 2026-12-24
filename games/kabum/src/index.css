@@ -130,3 +130,56 @@ body {
     animation: none;
   }
 }
+
+/* Boss match opening: the eight friends converge and fuse into Kafladidristemarmaris (as in TD Fight). */
+.fusion-echo {
+  animation: fusion-converge 1.65s both;
+}
+
+.fusion-arrival {
+  animation: fusion-rise 0.6s 1.25s both;
+}
+
+[data-paused="true"] :is(.fusion-echo, .fusion-arrival) {
+  animation-play-state: paused;
+}
+
+@keyframes fusion-converge {
+  0% {
+    opacity: 0;
+    transform: translate(var(--echo-x), var(--echo-y)) scale(0.7);
+  }
+  30%,
+  65% {
+    opacity: 0.9;
+    transform: translate(var(--echo-x), var(--echo-y)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.25);
+  }
+}
+
+@keyframes fusion-rise {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fusion-echo {
+    display: none;
+  }
+  .fusion-arrival {
+    animation: none;
+  }
+}
