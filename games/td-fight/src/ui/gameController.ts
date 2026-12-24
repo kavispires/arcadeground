@@ -49,7 +49,7 @@ export interface SessionOptions {
   dummy?: DummyMode;
   /** Demo mode: the CPU also controls player 1. */
   cpuP1?: boolean;
-  /** Debug mode: XYBAXYBA wins the match. */
+  /** Debug mode: SKIP (keyboard) or L R L R (bumpers) wins the match. */
   cheats?: boolean;
 }
 
@@ -105,11 +105,11 @@ export class GameController {
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
   keyDown(code: string, repeat: boolean): boolean {
+    if (this.cheat?.key(code, repeat, !this.paused)) return true;
     if (PAUSE_KEYS.has(code)) {
       if (!repeat) this.pauseLatch = true;
       return true;
     }
-    this.cheat?.key(code, repeat, !this.paused);
     const control = KEY_CONTROLS[code];
     if (!control) return false;
     if (!this.keys.has(control)) this.latched.add(control);

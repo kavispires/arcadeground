@@ -1578,7 +1578,7 @@ function guessRound(state: GameState): void {
 }
 
 /**
- * Test cheat (XYBAXYBA in debug mode): the human wins the round on the spot, and with it the match.
+ * Test cheat (SKIP / L R L R in debug mode): the human wins the round on the spot, and with it the match.
  * Returns false outside a round in progress.
  */
 export function cheatWin(state: GameState): boolean {

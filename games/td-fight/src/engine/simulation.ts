@@ -1033,7 +1033,7 @@ function advancePhase(state: MatchState): void {
 
 /** Advances the match by one fixed 1/60 s tick. */
 /**
- * Debug auto-win (XYBAXYBA): player 1 is one round from the match and the opponent drops to 0 HP, so the
+ * Debug auto-win (SKIP / L R L R): player 1 is one round from the match and the opponent drops to 0 HP, so the
  * usual K.O. ends it. Returns false in practice or outside a round.
  */
 export function cheatWin(state: MatchState): boolean {

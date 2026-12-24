@@ -27,7 +27,7 @@ export interface SessionOptions {
   mode: GameMode;
   stageIndex: number;
   seed: string;
-  /** Debug mode: XYBAXYBA clears the stage. */
+  /** Debug mode: SKIP (keyboard) or L R L R (bumpers) clears the stage. */
   cheats?: boolean;
 }
 
@@ -55,11 +55,11 @@ export class GameController {
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
   keyDown(code: string, repeat: boolean): boolean {
+    if (this.cheat?.key(code, repeat, this.state.phase !== 'paused')) return true;
     if (PAUSE_KEYS.has(code)) {
       if (!repeat) this.pauseLatch = true;
       return true;
     }
-    this.cheat?.key(code, repeat, this.state.phase !== 'paused');
     const control = KEY_CONTROLS[code];
     if (!control) return false;
     if (control === 'fire' && !repeat && !this.keys.has('fire')) this.fireLatch = true;

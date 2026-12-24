@@ -94,11 +94,11 @@ export class GameController {
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
   keyDown(code: string, repeat: boolean): boolean {
+    if (this.cheat?.key(code, repeat, !this.paused)) return true;
     if (isPauseKey(code)) {
       if (!repeat) this.togglePause();
       return true;
     }
-    this.cheat?.key(code, repeat, !this.paused);
     const control = keyControl(code);
     if (!control) return false;
     if (!repeat && !this.keys.has(control)) this.press(control);

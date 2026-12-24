@@ -1,32 +1,46 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CHEAT_CODE, CheatCode } from './cheat';
+import { CheatCode, KEY_CHEAT_CODE, PAD_CHEAT_CODE } from './cheat';
 
-const PAD_INDEX: Record<string, number> = { A: 0, B: 1, X: 2, Y: 3 };
+const BUMPER: Record<string, number> = { L: 4, R: 5 };
 const padWith = (letter: string | null) =>
   ({
-    buttons: [0, 1, 2, 3].map((i) => ({ pressed: letter !== null && PAD_INDEX[letter] === i })),
+    buttons: Array.from({ length: 6 }, (_, i) => ({ pressed: letter !== null && BUMPER[letter] === i })),
   }) as unknown as Gamepad;
 
+const typeKeys = (cheat: CheatCode, letters: string, repeat = false, active = true) =>
+  [...letters].map((letter) => cheat.key(`Key${letter}`, repeat, active));
+
 describe('CheatCode', () => {
-  it('fires once per completed XYBAXYBA, typed or pressed on the pad', () => {
+  it('fires on S K I P typed and reports the completing key', () => {
     const onEnter = vi.fn();
     const cheat = new CheatCode(onEnter);
-    for (const letter of `AB${CHEAT_CODE}`) cheat.key(`Key${letter}`);
+    const results = typeKeys(cheat, `AB${KEY_CHEAT_CODE}`);
     expect(onEnter).toHaveBeenCalledTimes(1);
-    for (const letter of CHEAT_CODE) {
+    expect(results.at(-1)).toBe(true);
+    expect(results.slice(0, -1).every((r) => !r)).toBe(true);
+  });
+
+  it('fires on L R L R pressed on the bumpers', () => {
+    const onEnter = vi.fn();
+    const cheat = new CheatCode(onEnter);
+    for (const letter of PAD_CHEAT_CODE) {
       cheat.pad(padWith(letter));
       cheat.pad(padWith(letter)); // still held: not a new press
       cheat.pad(padWith(null));
     }
-    expect(onEnter).toHaveBeenCalledTimes(2);
+    expect(onEnter).toHaveBeenCalledTimes(1);
   });
 
   it('ignores typos, key repeats and presses while inactive', () => {
     const onEnter = vi.fn();
     const cheat = new CheatCode(onEnter);
-    for (const letter of 'XYBAXYAB') cheat.key(`Key${letter}`);
-    for (const letter of CHEAT_CODE) cheat.key(`Key${letter}`, false, false);
-    for (const letter of CHEAT_CODE) cheat.key(`Key${letter}`, true);
+    typeKeys(cheat, 'SKIO');
+    typeKeys(cheat, KEY_CHEAT_CODE, false, false);
+    typeKeys(cheat, KEY_CHEAT_CODE, true);
+    for (const letter of 'LRRL') {
+      cheat.pad(padWith(letter));
+      cheat.pad(padWith(null));
+    }
     expect(onEnter).not.toHaveBeenCalled();
   });
 });

@@ -603,7 +603,7 @@ function clearStage(state: GameState): void {
 }
 
 /**
- * Debug auto-win (XYBAXYBA): clears the current Tour stage with its usual bonus (the last one leads to
+ * Debug auto-win (SKIP / L R L R): clears the current Tour stage with its usual bonus (the last one leads to
  * victory). Returns false in Panic, which never ends in a win, or outside a stage.
  */
 export function cheatWin(state: GameState): boolean {
