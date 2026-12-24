@@ -88,7 +88,7 @@ export const BOSS_DIZZY_Y = 188;
 export const BOSS_DIZZY_FRAMES = 108;
 export const BOSS_JUMP_KICK_RATE = 1.35;
 export const BOSS_KICK_HINTS = 3;
-/** How long Yvolanda wears her hurt face after a kick lands. */
+/** How long Yvolanda wears his hurt face after a kick lands. */
 export const BOSS_HURT_FRAMES = 24;
 /** A kick that lands on Yvolanda knocks a heart loose (one at a time, then a cooldown); grabbing it heals. */
 export const BOSS_HEART_HEAL = 6;
