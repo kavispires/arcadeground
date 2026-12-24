@@ -22,7 +22,15 @@ const ICON_BUTTON =
  * power-ups live on the canvas; a screen-reader summary of them is kept here.
  */
 export function GameHud({ hud, muted, onToggleMute, onPause }: Props) {
-  const t = useTranslation(kabumText).hud;
+  const text = useTranslation(kabumText);
+  const t = text.hud;
+  const matchLabel = hud.boss
+    ? text.campaign.boss
+    : hud.campaignStage
+      ? text.campaign.stage(hud.campaignStage)
+      : hud.mode === 'battle'
+        ? t.round(hud.round)
+        : null;
   const language = useLanguage();
   const standings = hud.bombers
     .map((b) => {
@@ -44,10 +52,10 @@ export function GameHud({ hud, muted, onToggleMute, onPause }: Props) {
         <span className="text-accent-bright">{modeText(hud.mode, language).name}</span>
         <span className="text-white/40"> · </span>
         <span className="text-white/85">{arenaText(hud.arena, language).name}</span>
-        {hud.mode === 'battle' && (
+        {matchLabel && (
           <>
             <span className="text-white/40"> · </span>
-            <span className="text-white/85">{t.round(hud.round)}</span>
+            <span className="text-white/85">{matchLabel}</span>
           </>
         )}
       </p>

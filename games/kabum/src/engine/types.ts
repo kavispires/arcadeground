@@ -92,6 +92,8 @@ export interface MatchConfig {
   layout?: ArenaLayoutKind;
   /** Campaign boss fight: `cpu1` is the boss and the arena is sealed (no gimmick floors, fewer boxes). */
   boss?: boolean;
+  /** The Campaign stage this match is (single-round), shown instead of a round number. */
+  campaignStage?: number;
 }
 
 /** One bomber's controls for a tick. Directions are held; `*Pressed` flags are edge-triggered. */
@@ -478,4 +480,7 @@ export interface HudSnapshot {
   matchDraw: boolean;
   /** The friends are fusing into the boss (the opening of the boss match). */
   fusionReveal: boolean;
+  /** Campaign stage number, or null in free play. */
+  campaignStage: number | null;
+  boss: boolean;
 }

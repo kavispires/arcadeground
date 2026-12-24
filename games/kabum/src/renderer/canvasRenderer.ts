@@ -78,6 +78,8 @@ const tileCenter = (v: number) => (Number.isInteger(v) ? v + 0.5 : v);
 /** Arcade callouts drawn on the board, read from the language setting when each one fires. */
 const CALLOUTS: Localized<{
   round: (n: number) => string;
+  stage: (n: number) => string;
+  boss: string;
   ready: string;
   go: string;
   hurry: string;
@@ -86,6 +88,8 @@ const CALLOUTS: Localized<{
 }> = {
   en: {
     round: (n) => `ROUND ${n}`,
+    stage: (n) => `STAGE ${n}`,
+    boss: 'BOSS',
     ready: 'READY?',
     go: 'GO!',
     hurry: 'HURRY UP!',
@@ -94,6 +98,8 @@ const CALLOUTS: Localized<{
   },
   pt: {
     round: (n) => `RODADA ${n}`,
+    stage: (n) => `FASE ${n}`,
+    boss: 'CHEFE',
     ready: 'PRONTOS?',
     go: 'JÁ!',
     hurry: 'CORRE!',
@@ -134,11 +140,23 @@ export class CanvasRenderer {
     const say = CALLOUTS[getLanguage()];
     for (const e of events) {
       switch (e.type) {
-        case 'round_intro':
+        case 'round_intro': {
+          // Campaign stages are single matches: name the stage; Coin Rush has no rounds at all.
+          const { boss, campaignStage } = state.config;
+          const title = boss
+            ? say.boss
+            : campaignStage
+              ? say.stage(campaignStage)
+              : state.mode === 'battle'
+                ? say.round(e.round)
+                : null;
           this.callouts = [
-            { text: say.round(e.round), sub: say.ready, color: '#fde047', t: 0, life: ROUND_INTRO_SEC },
+            title
+              ? { text: title, sub: say.ready, color: '#fde047', t: 0, life: ROUND_INTRO_SEC }
+              : { text: say.ready, color: '#fde047', t: 0, life: ROUND_INTRO_SEC },
           ];
           break;
+        }
         case 'round_start':
           this.callouts = [{ text: say.go, color: '#4ade80', t: 0, life: 0.8 }];
           break;

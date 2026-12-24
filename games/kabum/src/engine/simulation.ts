@@ -1750,6 +1750,8 @@ export function toHudSnapshot(state: GameState): HudSnapshot {
     lastRoundGuessed: state.lastRound?.guessed ?? false,
     matchWinnerId: state.matchWinnerId,
     matchDraw: state.matchDraw,
+    campaignStage: state.config.campaignStage ?? null,
+    boss: state.config.boss === true,
     fusionReveal:
       state.fusionIntro &&
       (state.phase === 'round_intro' || (state.phase === 'paused' && state.resumePhase === 'round_intro')),

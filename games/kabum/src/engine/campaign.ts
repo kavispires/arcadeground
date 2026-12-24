@@ -160,6 +160,7 @@ export function stageConfig(
     cursePool: cursePool(id),
     layout: def.layout,
     boss: def.boss,
+    campaignStage: id,
     seed,
   };
 }
