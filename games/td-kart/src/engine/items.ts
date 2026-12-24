@@ -415,15 +415,9 @@ export function stepPickups(state: RaceState, dt: number): void {
     const item = k.rouletteItem;
     k.rouletteItem = null;
     state.events.push({ type: 'item_got', kartId: k.id, item });
-    if (item === 'coin') {
-      // Coin is instant: +2 straight away.
-      k.coins = Math.min(COIN_MAX, k.coins + 2);
-      state.events.push({ type: 'coin', kartId: k.id });
-    } else {
-      k.heldItem = item;
-      k.itemCount = 0;
-      k.aiItemTimer = 0;
-    }
+    k.heldItem = item;
+    k.itemCount = 0;
+    k.aiItemTimer = 0;
   }
 }
 

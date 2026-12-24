@@ -92,25 +92,31 @@ export function ChooseRacer({ onPick }: { onPick: (id: RacerId) => void }) {
         <p className="mt-1 text-white/70">{t.intro}</p>
       </div>
       <div className="grid w-full max-w-2xl grid-cols-3 gap-3">
-        {[...PLAYABLE_IDS]
-          .sort((a, b) => RACERS[a].name.localeCompare(RACERS[b].name, undefined, { sensitivity: 'base' }))
-          .map((id, index) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onPick(id)}
-              data-pad-default={index === 0 ? '' : undefined}
-              className="rounded-2xl border border-white/10 bg-white/5 px-3 py-5 font-display text-xl font-black text-white transition hover:-translate-y-1 hover:border-accent-bright/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-accent-bright"
-            >
-              {RACERS[id].name}
-            </button>
-          ))}
+        {[...PLAYABLE_IDS].sort(byName).map((id, index) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onPick(id)}
+            data-pad-default={index === 0 ? '' : undefined}
+            className="rounded-2xl border border-white/10 bg-white/5 px-3 py-5 font-display text-xl font-black text-white transition hover:-translate-y-1 hover:border-accent-bright/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-accent-bright"
+          >
+            {RACERS[id].name}
+          </button>
+        ))}
       </div>
     </Screen>
   );
 }
 
 /** The roster row on setup screens: every racer, locked ones as silhouettes. */
+const byName = (a: RacerId, b: RacerId) =>
+  RACERS[a].name.localeCompare(RACERS[b].name, undefined, { sensitivity: 'base' });
+
+/** Unlocked racers first, then locked ones, each group alphabetical by name. */
+export function pickerOrder(ids: readonly RacerId[], isUnlocked: (id: RacerId) => boolean): RacerId[] {
+  return [...ids].sort((a, b) => Number(!isUnlocked(a)) - Number(!isUnlocked(b)) || byName(a, b));
+}
+
 export function RacerPicker({
   value,
   isUnlocked,
@@ -120,7 +126,10 @@ export function RacerPicker({
   isUnlocked: (id: RacerId) => boolean;
   onPick: (id: RacerId) => void;
 }) {
-  const ids = RACER_IDS.filter((id) => id !== BOSS_ID || isUnlocked(id));
+  const ids = pickerOrder(
+    RACER_IDS.filter((id) => id !== BOSS_ID || isUnlocked(id)),
+    isUnlocked,
+  );
   return (
     <div className="grid w-full grid-cols-5 gap-2 sm:grid-cols-10">
       {ids.map((id) => (

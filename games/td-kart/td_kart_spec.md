@@ -9,7 +9,6 @@
 > - **Dog officials:** the four dogs have their own replaceable sheet, `assets/officials/officials.png` (2×2 of 256 px cells: `starter` dog-1 with a traffic light, `wrong_way` dog-2, `rescue` dog-3 whose hook bottom sits at `RESCUE_LINE_START`, `finish_flag` dog-4), drawn as overlays above the race; with the sheet, the starter shows the live 3-2-1 digits beside its drawn light. Without it, the shared dog photos appear with drawn props.
 > - **Brazilian items and props (cosmetic reskin, same rules):** Coin → Coxinha (also the coins on the road), Mushroom → Guaraná, Green Shell → Coconut (Coco), Red Shell → Flip-Flop (Chinelo), Feather → Kite (Pipa), Super Star → Super Brigadeiro (its own frenetic song replaces the course song while your star lasts), Lightning Bolt → Electric Shower (Chuveiro Elétrico); the Banana Peel stays. Item boxes are rainbow gift boxes, and the lantern post, traffic cone, pine tree and lava rock props are drawn as a tangled utility pole, a gas cylinder, an araucária and a barbecue grill. Code ids are unchanged.
 > - **Progression:** cups 1–3 are always open in Grand Prix; a course is selectable in Single Race and Time Trial once its owner is on your roster (or cleared); Fliperama Prism opens after the boss win. Top 4 advance, 5th–8th retry the race (standings revert); top 3 on a friend's course recruits them. The Rainbow Showdown is the fourth cup card and opens with all 9 friends. Beating Kafladidristemarmaris unlocks him and adds a "Full 8-kart race" toggle to the Showdown screen (a Single Race on Fliperama Prism). "Unlock everything" is a checkbox on the title screen in debug mode only (localhost or `?debug=true`).
-> - **Items:** the Coin item adds its coins instantly when picked rather than being held.
 > - **Music:** original loops via `shared/music/`: a menu theme, one song per course theme, a boss song and a podium song (`yarn midi:td-kart <dir>` exports them as MIDI). The final lap speeds the course song up instead of switching songs.
 > - **Art:** racers, items, objects and effects are procedural (`renderer/proceduralFallback.ts`) until a PNG lands in `assets/` (see each folder's README; `yarn templates:td-kart` writes labeled `#FF00FF` guides and each course's floor guide).
 
@@ -226,7 +225,7 @@ Stats use a `1`–`5` scale (`Speed`, `Accel`, `Handling`, `Weight`), balanced a
 
 Item boxes (`?`) respawn `4 s` after pickup and spin a `1.2 s` HUD roulette weighted by current rank:
 
-- **Coin (`+2`):** Instant `+2` coins _(1st–2nd)_.
+- **Coin (`+2`):** Held like the other items; using it adds `+2` coins _(1st–2nd)_.
 - **Banana Peel:** Drops behind (hold `Up` to toss slightly forward); spin-out on hit _(1st–5th)_.
 - **Green Shell:** Fires straight, bounces off walls up to `5` times _(2nd–6th)_.
 - **Red Shell:** Homes in on the racer ahead along track waypoints _(3rd–7th)_.

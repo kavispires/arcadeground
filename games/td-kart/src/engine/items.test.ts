@@ -90,7 +90,17 @@ describe('roulette', () => {
 });
 
 describe('the 8 items', () => {
-  it('Coin: +2 coins instantly, capped at 10', () => {
+  it('Coin: the roulette leaves it in the slot instead of paying out on the spot', () => {
+    const { state, me } = setup();
+    me.coins = 3;
+    me.rouletteItem = 'coin';
+    me.rouletteTimer = FIXED_DT;
+    stepPickups(state, FIXED_DT);
+    expect(me.heldItem).toBe('coin');
+    expect(me.coins).toBe(3);
+  });
+
+  it('Coin: using it adds +2 coins, capped at 10', () => {
     const { state, track, me } = setup();
     me.coins = 9;
     give(me, 'coin');
