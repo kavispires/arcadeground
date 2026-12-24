@@ -33,6 +33,8 @@ export interface SaveStats {
 export interface CampaignSave {
   /** Who the player is (asked on first launch); null until chosen. */
   playerId: FriendId | null;
+  /** Who the player last chose to fight as from stage 2 on; null means the starting character. */
+  fighter: FriendId | null;
   /** Stages cleared in a row (0–16); the boss is the last. */
   cleared: number;
   /** Arenas started in the Campaign (free play offers them). */
@@ -54,6 +56,7 @@ export interface SaveData {
 interface SaveStore extends SaveData {
   /** First launch: "Who are you?". Also makes them the free-play pick. */
   setPlayer: (id: FriendId) => void;
+  setFighter: (id: FriendId) => void;
   /** Records a stage win; returns true the first time it is cleared. */
   clearStage: (stage: number) => boolean;
   markArenaPlayed: (arena: ArenaTheme) => void;
@@ -85,6 +88,7 @@ const emptyBest = (): Record<ArenaTheme, number> =>
 
 export const initialCampaign: CampaignSave = {
   playerId: null,
+  fighter: null,
   cleared: 0,
   playedArenas: [],
   unlockAll: false,
@@ -140,6 +144,7 @@ export function sanitizeCampaign(raw: unknown): CampaignSave {
   const arenas = Array.isArray(saved.playedArenas) ? saved.playedArenas : [];
   return {
     playerId: oneOf(saved.playerId, CHARACTER_IDS, null),
+    fighter: oneOf(saved.fighter, CHARACTER_IDS, null),
     cleared: Math.min(count(saved.cleared), STAGE_COUNT),
     playedArenas: ARENA_IDS.filter((id) => arenas.includes(id)),
     unlockAll: saved.unlockAll === true,
@@ -163,7 +168,8 @@ export const useSaveStore = create<SaveStore>()(
     (set, get) => ({
       ...initialSave,
       setPlayer: (playerId) =>
-        set({ campaign: { ...get().campaign, playerId }, preferredCharacter: playerId }),
+        set({ campaign: { ...get().campaign, playerId, fighter: null }, preferredCharacter: playerId }),
+      setFighter: (fighter) => set({ campaign: { ...get().campaign, fighter } }),
       clearStage: (stage) => {
         const { campaign } = get();
         if (stage !== campaign.cleared + 1) return false;

@@ -16,7 +16,15 @@ import {
 import { CHARACTER_IDS, CHARACTERS } from '../engine/characters';
 import { CURSE_TYPES } from '../engine/powerups';
 import type { CurseType, FriendId, MatchConfig } from '../engine/types';
-import { arenaLabel, arenaText, boxesText, curseText, modeText, powerUpText } from '../i18n/content';
+import {
+  arenaLabel,
+  arenaText,
+  boxesText,
+  curseText,
+  modeText,
+  perkText,
+  powerUpText,
+} from '../i18n/content';
 import { kabumText } from '../i18n/text';
 import { Portrait, PowerUpIcon, SpriteFrame } from './SpriteFrame';
 
@@ -190,12 +198,79 @@ interface IntroProps {
   player: FriendId;
   /** True until the stage is first cleared (the newcomer is still a rival, not a recruit). */
   firstTime: boolean;
+  /** Who the player may fight as (stage 2 on): the starting character plus recruits. */
+  fighters: readonly FriendId[];
+  onFighter: (id: FriendId) => void;
   onPlay: () => void;
   onBack: () => void;
 }
 
+/** Stage 1 notes the standard stats; later stages let the player pick who to fight as. */
+function FighterPick({
+  stage,
+  current,
+  fighters,
+  onFighter,
+}: {
+  stage: number;
+  current: FriendId;
+  fighters: readonly FriendId[];
+  onFighter: (id: FriendId) => void;
+}) {
+  const t = useTranslation(kabumText).campaign;
+  const language = useLanguage();
+  if (stage === 1) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-white/85">
+        <Portrait id={current} size={30} className="shrink-0 rounded-md bg-black/30" />
+        {t.standardStats}
+      </p>
+    );
+  }
+  if (fighters.length < 2) return null;
+  const perk = perkText(current, language);
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1.5 rounded-xl border-0 bg-black/25 p-2.5">
+      <legend className="float-left mb-1.5 text-xs tracking-widest text-white/55 uppercase">
+        {t.playAs}
+      </legend>
+      <div className="clear-left flex flex-wrap gap-1.5">
+        {fighters.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === current}
+            aria-label={CHARACTERS[id].name}
+            title={CHARACTERS[id].name}
+            onClick={() => onFighter(id)}
+            className={clsx(
+              'rounded-lg p-0.5 focus-visible:outline-2 focus-visible:outline-accent-bright',
+              id === current ? 'bg-accent/40 ring-2 ring-accent' : 'bg-black/30 opacity-70 hover:opacity-100',
+            )}
+          >
+            <Portrait id={id} size={36} className="rounded-md" />
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-white/85">
+        <b className="text-white">{CHARACTERS[current].name}</b> ·{' '}
+        <b className="text-accent-bright">{perk.perkName}.</b> {perk.perkSummary}
+      </p>
+    </fieldset>
+  );
+}
+
 /** The card before a stage: goal, rivals, NEW! power-ups and curses, arena trick or the boss's taunt. */
-export function StageIntro({ stage, config, player, firstTime, onPlay, onBack }: IntroProps) {
+export function StageIntro({
+  stage,
+  config,
+  player,
+  firstTime,
+  fighters,
+  onFighter,
+  onPlay,
+  onBack,
+}: IntroProps) {
   const t = useTranslation(kabumText).campaign;
   const language = useLanguage();
   const def = stageDef(stage);
@@ -252,6 +327,12 @@ export function StageIntro({ stage, config, player, firstTime, onPlay, onBack }:
               : t.objectiveCoins(config.roundSeconds)}
         </p>
         {def.boss && <p className="text-sm text-fuchsia-200">{t.bossTip}</p>}
+        <FighterPick
+          stage={stage}
+          current={config.characters[0] as FriendId}
+          fighters={fighters}
+          onFighter={onFighter}
+        />
         {!def.boss && (
           <div className={section}>
             <span className={label}>{t.rivals}</span>

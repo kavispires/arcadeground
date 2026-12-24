@@ -18,7 +18,7 @@ const POWERUPS_PT: Record<PowerUpType, NamedText> = {
   bomb_up: { name: 'Mais Bomba', summary: '+1 bomba ao mesmo tempo.' },
   fire_up: { name: 'Mais Fogo', summary: '+1 de alcance da explosão.' },
   full_fire: { name: 'Fogo Total', summary: 'Alcance máximo da explosão.' },
-  speed_up: { name: 'Patins', summary: '+0,35 casas/s.' },
+  speed_up: { name: 'Mais Velocidade', summary: '+0,35 casas/s.' },
   slow_down: { name: 'Lerdeza', summary: '-0,35 casas/s (armadilha).' },
   bomb_kick: { name: 'Chute', summary: 'Ande contra uma bomba para chutá-la; Ação a faz parar.' },
   power_glove: {

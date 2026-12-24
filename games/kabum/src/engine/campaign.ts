@@ -128,18 +128,34 @@ export function firstArenaStage(arena: ArenaTheme): number {
   return STAGES.find((s) => s.arena === arena && !s.boss)?.id ?? 0;
 }
 
-/** Builds the engine config for a stage. Only the player is normalized (baseline stats, no perk). */
-export function stageConfig(id: number, player: FriendId, seed: string | number): MatchConfig {
+/** Who the player may fight as: their starting character, plus every friend recruited so far. */
+export function campaignFighters(player: FriendId, cleared: number): FriendId[] {
+  return [player, ...recruitedFriends(player, cleared)];
+}
+
+/**
+ * Builds the engine config for a stage. Stage 1 is always the starting character, normalized (baseline
+ * stats, no perk); later stages use `fighter` with their real stats. A fighter who would have been one of
+ * the stage's rivals swaps places with the starting character.
+ */
+export function stageConfig(
+  id: number,
+  player: FriendId,
+  seed: string | number,
+  fighter: FriendId = player,
+): MatchConfig {
   const def = stageDef(id);
+  const me = id === 1 ? player : fighter;
+  const rivals = stageRivals(id, player, seed).map((rival) => (rival === me ? player : rival));
   return {
     mode: def.mode,
     arena: def.arena,
-    characters: [player, ...stageRivals(id, player, seed)],
+    characters: [me, ...rivals],
     cpuDifficulty: def.difficulty,
     trophiesToWin: 1,
     roundSeconds: def.mode === 'coin_rush' ? 90 : def.boss ? 180 : 120,
     equalStats: false,
-    normalizedIds: ['p1'],
+    normalizedIds: id === 1 ? ['p1'] : [],
     powerUpPool: powerUpPool(id),
     cursePool: cursePool(id),
     layout: def.layout,

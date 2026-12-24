@@ -170,7 +170,7 @@ export const TIEBREAK_SECONDS = 15;
 
 export const AI_TUNING = {
   easy: {
-    thinkInterval: 0.35,
+    thinkInterval: 0.45,
     /** How many links of a chain reaction the danger grid follows (Infinity = full chains). */
     chainDepth: 0,
     suddenDeathLookahead: false,
@@ -182,7 +182,11 @@ export const AI_TUNING = {
     wanderChance: 0.35,
     avoidBadPickups: false,
     /** Hunting weight: how strongly the CPU walks toward rivals once blocks run out. */
-    huntWeight: 0.2,
+    huntWeight: 0,
+    /** Seconds a rival's fresh bomb goes unnoticed, so a player can still trap this CPU. */
+    reactionSec: 1.0,
+    /** Most of its own bombs this CPU keeps on the board at once, whatever its Bomb Up count. */
+    bombsOut: 1,
   },
   normal: {
     thinkInterval: 0.18,
@@ -193,6 +197,8 @@ export const AI_TUNING = {
     wanderChance: 0.1,
     avoidBadPickups: true,
     huntWeight: 0.6,
+    reactionSec: 0,
+    bombsOut: Number.POSITIVE_INFINITY,
   },
   hard: {
     thinkInterval: 0.08,
@@ -203,6 +209,8 @@ export const AI_TUNING = {
     wanderChance: 0,
     avoidBadPickups: true,
     huntWeight: 1,
+    reactionSec: 0,
+    bombsOut: Number.POSITIVE_INFINITY,
   },
 } as const;
 /** Extra seconds of margin the AI keeps between itself and a flame. */

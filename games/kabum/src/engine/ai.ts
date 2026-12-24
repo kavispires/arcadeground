@@ -140,9 +140,16 @@ function lingerOf(state: GameState, ownerId: BomberId): number {
   return FLAME_SEC * (owner ? specOf(state, owner).flameLingerMult : 1);
 }
 
-function bombSource(state: GameState, me: Bomber, bomb: Bomb, override?: { bombId: number; time: number }) {
+function bombSource(
+  state: GameState,
+  me: Bomber,
+  bomb: Bomb,
+  override?: { bombId: number; time: number },
+  reactionSec = 0,
+) {
   const m = bomb.motion;
   if (m?.type === 'carried') return null;
+  if (bomb.ownerId !== me.id && bomb.age < reactionSec && bomb.chainTimer === null) return null;
   let tile = idx(bomb.tx, bomb.ty);
   let delay = 0;
   if (m?.type === 'flight') {
@@ -178,6 +185,7 @@ export function computeDanger(
   pressureLookahead: boolean,
   extra: readonly BlastSource[] = [],
   override?: { bombId: number; time: number },
+  reactionSec = 0,
 ): DangerGrid {
   const pressure =
     pressureLookahead &&
@@ -193,7 +201,7 @@ export function computeDanger(
 
   const sources: BlastSource[] = [];
   for (const bomb of state.bombs) {
-    const source = bombSource(state, me, bomb, override);
+    const source = bombSource(state, me, bomb, override, reactionSec);
     if (source) sources.push(source);
   }
   for (const e of extra) sources.push({ ...e });
@@ -249,10 +257,12 @@ let dangerCacheTick = -1;
  * tick. The key includes a board fingerprint so tests that edit the state mid-tick never read stale data.
  */
 function baseDanger(state: GameState, me: Bomber, tune: Tuning): DangerGrid {
+  // While its own bomb is out the CPU stays alert, so a slow reaction never turns into a self-KO by chain.
+  const reactionSec = me.activeBombs > 0 ? 0 : tune.reactionSec;
   const ownsRemote = state.bombs.some((b) => b.ownerId === me.id && !Number.isFinite(b.fuse));
   let fingerprint = state.flames.length * 7919 + state.pickups.length * 131 + state.timeRemaining;
   for (const b of state.bombs) fingerprint += b.id * 31 + b.tx * 17 + b.ty * 13 + (b.chainTimer ?? b.fuse);
-  const key = `${state.tick}|${ownsRemote ? me.id : ''}|${tune.chainDepth}|${tune.suddenDeathLookahead}|${fingerprint}`;
+  const key = `${state.tick}|${ownsRemote || reactionSec > 0 ? me.id : ''}|${tune.chainDepth}|${tune.suddenDeathLookahead}|${reactionSec}|${fingerprint}`;
   let byKey = dangerCache.get(state);
   if (!byKey || dangerCacheTick !== state.tick) {
     byKey = new Map();
@@ -261,7 +271,7 @@ function baseDanger(state: GameState, me: Bomber, tune: Tuning): DangerGrid {
   }
   let grid = byKey.get(key);
   if (!grid) {
-    grid = computeDanger(state, me, tune.chainDepth, tune.suddenDeathLookahead);
+    grid = computeDanger(state, me, tune.chainDepth, tune.suddenDeathLookahead, [], undefined, reactionSec);
     byKey.set(key, grid);
   }
   return grid;
@@ -597,7 +607,12 @@ function ownBombSource(state: GameState, me: Bomber, tile: number): BlastSource 
 
 /** Drops a bomb on the current tile if the CPU can still get away afterwards. Returns true if it did. */
 function tryBomb(state: GameState, me: Bomber, brain: CpuBrain, tune: Tuning, out: InputState): boolean {
-  if (!canDropBombs(me) || me.activeBombs >= me.maxBombs || me.carryingBombId !== null) return false;
+  if (
+    !canDropBombs(me) ||
+    me.activeBombs >= Math.min(me.maxBombs, tune.bombsOut) ||
+    me.carryingBombId !== null
+  )
+    return false;
   const tile = idx(bomberTileX(me), bomberTileY(me));
   if (bombAt(state, idxX(tile), idxY(tile))) return false;
   const hd = computeDanger(state, me, Number.POSITIVE_INFINITY, tune.suddenDeathLookahead, [

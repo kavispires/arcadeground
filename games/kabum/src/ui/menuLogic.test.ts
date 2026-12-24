@@ -78,8 +78,15 @@ describe('campaign save', () => {
         cleared: 99,
         playedArenas: ['frost', 'moon', 'courtyard'],
         unlockAll: 'yes',
+        fighter: 'kafladidristemarmaris',
       }),
-    ).toEqual({ playerId: null, cleared: 16, playedArenas: ['courtyard', 'frost'], unlockAll: false });
+    ).toEqual({
+      playerId: null,
+      fighter: null,
+      cleared: 16,
+      playedArenas: ['courtyard', 'frost'],
+      unlockAll: false,
+    });
     expect(sanitizeCampaign({ playerId: 'maris', cleared: 4 })).toMatchObject({
       playerId: 'maris',
       cleared: 4,

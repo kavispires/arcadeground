@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundEngine } from './audio/sound';
 import { musicRate, type TrackId } from './audio/soundtrack';
 import {
+  campaignFighters,
   campaignUnlocks,
   firstArenaStage,
   newUnlocks,
@@ -14,7 +15,7 @@ import {
   stageConfig,
   stageDef,
 } from './engine/campaign';
-import type { GameEvent, GameMode, HudSnapshot, MatchConfig } from './engine/types';
+import type { FriendId, GameEvent, GameMode, HudSnapshot, MatchConfig } from './engine/types';
 import { type CampaignSave, useSaveStore } from './state/useSaveStore';
 import { CampaignMap, NameSelect, StageIntro } from './ui/Campaign';
 import { CharacterSelect } from './ui/CharacterSelect';
@@ -63,7 +64,7 @@ export function App() {
   const [cameo, setCameo] = useState<Cameo | null>(null);
   const [splash, setSplash] = useState<PowerUpSplash | null>(null);
   const splashCount = useRef(0);
-  const [intro, setIntro] = useState<{ stage: number; config: MatchConfig } | null>(null);
+  const [intro, setIntro] = useState<{ stage: number; seed: string; config: MatchConfig } | null>(null);
   /** The Campaign stage being played (null in free play). */
   const [campaignStage, setCampaignStage] = useState<number | null>(null);
   const [outcome, setOutcome] = useState<Pick<CampaignOutcome, 'won' | 'news'> | null>(null);
@@ -77,6 +78,12 @@ export function App() {
     () => campaignUnlocks(player ?? 'kavis', save.campaign.cleared, save.campaign.playedArenas, unlockAll),
     [player, save.campaign.cleared, save.campaign.playedArenas, unlockAll],
   );
+  const fighters = player ? campaignFighters(player, unlockAll ? STAGE_COUNT : save.campaign.cleared) : [];
+  /** The last fighter picked, while still on offer; otherwise the starting character. */
+  const fighterFor = (id: FriendId) => {
+    const last = save.campaign.fighter;
+    return last && fighters.includes(last) ? last : id;
+  };
 
   const sound = useMemo(() => new SoundEngine(), []);
   useEffect(() => () => sound.dispose(), [sound]);
@@ -157,7 +164,8 @@ export function App() {
   const openStage = (stage: number) => {
     if (!player) return;
     setSession(null);
-    setIntro({ stage, config: stageConfig(stage, player, `${Date.now()}`) });
+    const seed = `${Date.now()}`;
+    setIntro({ stage, seed, config: stageConfig(stage, player, seed, fighterFor(player)) });
     setScreen('intro');
   };
 
@@ -263,6 +271,11 @@ export function App() {
           config={intro.config}
           player={player}
           firstTime={intro.stage > save.campaign.cleared}
+          fighters={fighters}
+          onFighter={(id) => {
+            save.setFighter(id);
+            setIntro({ ...intro, config: stageConfig(intro.stage, player, intro.seed, id) });
+          }}
           onPlay={playStage}
           onBack={() => setScreen('map')}
         />

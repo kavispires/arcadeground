@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildArena, isSafeZone, SPAWN_TILES, spiralOrder } from './arenas';
 import {
+  campaignFighters,
   campaignUnlocks,
   cursePool,
   GENTLE_CURSES,
@@ -49,8 +50,26 @@ describe('per-bomber equal stats', () => {
     expect(cpu.powers.bomb_kick).toBe(true);
   });
 
-  it('a campaign stage normalizes just the player', () => {
-    expect(stageConfig(1, 'kavis', 's')).toMatchObject({ equalStats: false, normalizedIds: ['p1'] });
+  it('stage 1 is always the starting character, normalized; later stages use the fighter at full stats', () => {
+    expect(stageConfig(1, 'kavis', 's', 'flaviane')).toMatchObject({
+      characters: ['kavis', expect.anything()],
+      equalStats: false,
+      normalizedIds: ['p1'],
+    });
+    expect(stageConfig(2, 'kavis', 's', 'flaviane')).toMatchObject({ normalizedIds: [] });
+    expect(stageConfig(2, 'kavis', 's', 'flaviane').characters[0]).toBe('flaviane');
+  });
+
+  it('offers the starting character plus recruits, who swap with the player when they would be a rival', () => {
+    expect(campaignFighters('kavis', 0)).toEqual(['kavis']);
+    expect(campaignFighters('kavis', 2)).toEqual(['kavis', ...recruitedFriends('kavis', 2)]);
+    const recruit = recruitedFriends('kavis', 1)[0];
+    for (let seed = 0; seed < 20; seed++) {
+      const { characters } = stageConfig(5, 'kavis', seed, recruit);
+      expect(characters[0]).toBe(recruit);
+      expect(new Set(characters).size).toBe(characters.length);
+      if (stageRivals(5, 'kavis', seed).includes(recruit)) expect(characters).toContain('kavis');
+    }
   });
 });
 

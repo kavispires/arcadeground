@@ -65,6 +65,20 @@ describe('CPU decisions', () => {
     }
   });
 
+  it("Easy reacts late to a rival's fresh bomb; Normal flees at once", () => {
+    const goalAfter = (difficulty: CpuDifficulty, ticks: number) => {
+      const state = playingMatch(
+        { cpuDifficulty: difficulty, characters: ['kavis', 'kavis'] },
+        { p1: [1, 11], cpu1: [7, 5] },
+      );
+      placeBomb(state, bomber(state, 'p1'), 7, 5);
+      for (let i = 0; i < ticks; i++) stepSimulation(state, { cpu1: cpuInput(state, 'cpu1') });
+      return state.brains.cpu1?.goal;
+    };
+    expect(goalAfter('normal', 1)).toBe('escape');
+    expect(goalAfter('easy', 1)).not.toBe('escape');
+  });
+
   it('is deterministic for a given state', () => {
     const state = playingMatch({ cpuDifficulty: 'hard' });
     const copy = structuredClone(state);
