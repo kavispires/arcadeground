@@ -10,7 +10,7 @@ its own page in a single Vite multi-page app. Card and tabletop remakes live in 
 | Hotline Pizza                  | `games/hotline-pizza` | Pizza Frenzy                                           |
 | Escravos de Jó National League | `games/josistas`      | Escravos de Jó (Brazilian circle game) & Rhythm Heaven |
 | Kabum!                         | `games/kabum`         | Super Bomberman                                        |
-| TD Fight                       | `games/td-fight`      | Street Fighter II & Mortal Kombat 3                    |
+| TD Fight                       | `games/td-fight`      | Street Fighter II                                      |
 | TD Kart                        | `games/td-kart`       | Super Mario Kart                                       |
 
 ## Stack

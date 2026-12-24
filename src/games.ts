@@ -13,12 +13,15 @@ export interface GameEntry {
   hidden?: boolean;
 }
 
-/** Every folder in `games/` needs an entry here; it shows up on the hub unless `hidden`. */
+/**
+ * Every folder in `games/` needs an entry here; it shows up on the hub unless `hidden`.
+ * Keep entries in release order (append new games): the hub lists them newest first.
+ */
 export const games: GameEntry[] = [
   {
     id: 'td-fight',
     title: 'TD Fight',
-    inspiredBy: 'Street Fighter II & Mortal Kombat 3',
+    inspiredBy: 'Street Fighter II',
     tagline: {
       en: 'A single-player fighting ladder: recruit your friends one KO at a time, then kick a giant floating head into next week.',
       pt: 'Uma escalada de luta para um jogador: recrute seus amigos um nocaute por vez e depois chute uma cabeça gigante flutuante pra bem longe.',
