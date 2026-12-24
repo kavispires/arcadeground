@@ -97,6 +97,7 @@ export function Hub() {
       <section aria-label={t.games} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {games
           .filter((game) => !game.hidden)
+          .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
           .map((game) => (
             <GameCard key={game.id} game={game} language={language} />
           ))}

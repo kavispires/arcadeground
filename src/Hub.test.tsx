@@ -53,9 +53,10 @@ describe('Hub', () => {
     expect(within(tdFight).queryByText('Local 2P')).toBeNull();
   });
 
-  it('lists TD Fight first', () => {
+  it('lists the games alphabetically', () => {
     render(<Hub />);
-    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('TD Fight');
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titles).toEqual(['Bia Pop!', 'Kabum!', 'TD Fight', 'TD Kart']);
   });
 
   it('registers every game folder and links each visible one', () => {
