@@ -89,6 +89,10 @@ export default defineConfig({
       },
       {
         extends: true,
+        test: { name: 'josistas', include: ['games/josistas/src/**/*.test.{ts,tsx}'], environment: 'node' },
+      },
+      {
+        extends: true,
         test: {
           name: 'hotline-pizza',
           include: ['games/hotline-pizza/src/**/*.test.{ts,tsx}'],

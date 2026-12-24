@@ -4,12 +4,13 @@ Solo remakes of arcade and action games, rebuilt with Copilot just for fun. A hu
 its own page in a single Vite multi-page app. Card and tabletop remakes live in the sibling
 [Replayground](https://www.kavispires.com/replayground/) project.
 
-| Game          | Folder                | Inspired by                         |
-| ------------- | --------------------- | ----------------------------------- |
-| Bia Pop!      | `games/bia-pop`       | Super Pang                          |
-| Hotline Pizza | `games/hotline-pizza` | Pizza Frenzy                        |
-| Kabum!        | `games/kabum`         | Super Bomberman                     |
-| TD Fight      | `games/td-fight`      | Street Fighter II & Mortal Kombat 3 |
+| Game                           | Folder                | Inspired by                                            |
+| ------------------------------ | --------------------- | ------------------------------------------------------ |
+| Bia Pop!                       | `games/bia-pop`       | Super Pang                                             |
+| Hotline Pizza                  | `games/hotline-pizza` | Pizza Frenzy                                           |
+| Escravos de Jó National League | `games/josistas`      | Escravos de Jó (Brazilian circle game) & Rhythm Heaven |
+| Kabum!                         | `games/kabum`         | Super Bomberman                                        |
+| TD Fight                       | `games/td-fight`      | Street Fighter II & Mortal Kombat 3                    |
 
 ## Stack
 
@@ -28,7 +29,8 @@ yarn balance:hotline-pizza   # headless balance bot (REACTION=1.0 SEEDS=6 MODE=s
 yarn templates:td-fight      # regenerate TD Fight's humanoid_template_4x4.png sprite template
 yarn templates:bia-pop       # regenerate Bia's sprite-sheet template (and the poster placeholder if missing)
 yarn templates:kabum       # regenerate Kabum!'s labeled sprite-sheet templates (and the poster placeholder if missing)
-yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also midi:bia-pop, midi:kabum)
+yarn templates:josistas     # regenerate Escravos de Jó National League's labeled #FF00FF sprite-sheet templates
+yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also midi:bia-pop, midi:kabum, midi:josistas)
 ```
 
 ## Layout

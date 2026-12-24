@@ -74,16 +74,17 @@ function mixNote(
 
 /**
  * Renders one loop to mono samples; soft-clipped so dense sections never distort. `rock` swaps the lead
- * and harmony synths for an overdriven guitar.
+ * and harmony synths for an overdriven guitar; `loopBeats` sets the loop length (default `LOOP_BEATS`).
  */
 export function renderScore(
   notes: readonly Note[],
   bpm: number,
   leadWave: OscillatorType,
   rock = false,
+  loopBeats = LOOP_BEATS,
 ): Float32Array<ArrayBuffer> {
   const beat = 60 / bpm;
-  const samples = new Float32Array(Math.round(LOOP_BEATS * beat * SAMPLE_RATE));
+  const samples = new Float32Array(Math.round(loopBeats * beat * SAMPLE_RATE));
   for (const note of notes) mixNote(samples, note, beat, leadWave, rock);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.tanh(samples[i]);
   return samples;

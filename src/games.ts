@@ -75,6 +75,21 @@ export const games: GameEntry[] = [
     accent: '#f97316',
     poster: 'kabum/poster.jpg',
   },
+  {
+    id: 'josistas',
+    title: 'Escravos de Jó National League',
+    inspiredBy: 'the Brazilian circle game Escravos de Jó & Rhythm Heaven',
+    tagline: {
+      en: 'Pass, lift and zig-zag the balls around the table to the beat of the folk song, through ten tempo-twisting stages.',
+      pt: 'Passe, tire, ponha e faça zigue-zigue-zá com as bolinhas no ritmo da cantiga, em dez fases de tempo maluco.',
+    },
+    tags: {
+      en: ['Rhythm', 'Music', 'Single player'],
+      pt: ['Ritmo', 'Música', 'Um jogador'],
+    },
+    accent: '#eab308',
+    hidden: true,
+  },
 ];
 
 export function gameUrl(id: string, base: string = import.meta.env.BASE_URL): string {
