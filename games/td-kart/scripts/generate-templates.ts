@@ -110,7 +110,7 @@ async function officialsTemplate(): Promise<Buffer> {
   return canvas.toBuffer('image/png');
 }
 
-/** The baked floor of a course: paint over it and save as `tracks/<id>/visual.png`. */
+/** The baked floor of a course: paint over it and save as `tracks/<id>/visual.png` (or `.jpg`). */
 function trackGuide(id: (typeof TRACK_IDS)[number]): Buffer {
   const tex = buildTexture(getTrack(id));
   const canvas = createCanvas(tex.size, tex.size);

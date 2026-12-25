@@ -41,7 +41,7 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
   const entry = ENTRIES[index];
   const custom = 'sheet' in entry ? bank.get(entry.sheet).custom : floorTexture(entry.track).custom;
   const procedural = 'sheet' in entry ? bank.get(entry.sheet).proceduralFrames : 0;
-  const path = 'sheet' in entry ? sheetPath(entry.sheet) : trackVisualPath(entry.track);
+  const path = 'sheet' in entry ? sheetPath(entry.sheet) : `${trackVisualPath(entry.track)}.png/.jpg`;
 
   useEffect(() => {
     const c = ref.current;

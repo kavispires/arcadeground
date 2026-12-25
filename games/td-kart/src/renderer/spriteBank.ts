@@ -22,11 +22,15 @@ import {
   trackVisualPath,
 } from './sheets';
 
-const URLS = import.meta.glob(['../../assets/**/*.png', '!../../assets/**/_template/**'], {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>;
+// Track floors are opaque, so they may also be JPEGs; sprite sheets need PNG transparency.
+const URLS = import.meta.glob(
+  ['../../assets/**/*.png', '../../assets/tracks/*/visual.jpg', '!../../assets/**/_template/**'],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+) as Record<string, string>;
 
 /** Every finished image (templates are excluded from the glob), fetched behind the loading screen. */
 export const SPRITE_SHEET_URLS: readonly string[] = Object.values(URLS);
@@ -36,7 +40,8 @@ export function customSheetUrl(key: SheetKey): string | undefined {
 }
 
 export function trackVisualUrl(id: TrackId): string | undefined {
-  return URLS[`../../assets/${trackVisualPath(id)}`];
+  const path = trackVisualPath(id);
+  return URLS[`../../assets/${path}.png`] ?? URLS[`../../assets/${path}.jpg`];
 }
 
 export interface LoadedSheet {

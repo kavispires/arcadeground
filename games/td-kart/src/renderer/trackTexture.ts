@@ -1,5 +1,5 @@
 /**
- * Floor textures per course, cached. A custom `assets/tracks/<id>/visual.png` replaces the baked art.
+ * Floor textures per course, cached. A custom `assets/tracks/<id>/visual.png` (or `.jpg`) replaces the baked art.
  */
 import { loadedImage } from '@shared/preload';
 import { WORLD_SIZE } from '../engine/constants';

@@ -130,7 +130,7 @@ export function sheetName(key: SheetKey): string {
 }
 
 export function trackVisualPath(id: TrackId): string {
-  return `tracks/${id}/visual.png`;
+  return `tracks/${id}/visual`;
 }
 
 /** Cell (column, row) of a frame in its sheet. */
