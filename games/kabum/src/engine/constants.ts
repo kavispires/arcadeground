@@ -170,48 +170,49 @@ export const TIEBREAK_SECONDS = 15;
 
 // --- CPU AI --------------------------------------------------------------------------------------------
 
+/** Every tier was made about 15% weaker (slower thinking and reactions, less aggression, more wandering). */
 export const AI_TUNING = {
   easy: {
-    thinkInterval: 0.45,
+    thinkInterval: 0.52,
     /** How many links of a chain reaction the danger grid follows (Infinity = full chains). */
     chainDepth: 0,
     suddenDeathLookahead: false,
     /** Chance to drop a bomb when a good opportunity shows up on a think. */
-    aggression: 0.35,
+    aggression: 0.3,
     /** Chance to use Kick/Throw/Punch/Line/Remote tricks when available. */
     trickChance: 0,
     /** Chance to wander to a random tile instead of picking the best goal. */
-    wanderChance: 0.35,
+    wanderChance: 0.4,
     avoidBadPickups: false,
     /** Hunting weight: how strongly the CPU walks toward rivals once blocks run out. */
     huntWeight: 0,
     /** Seconds a rival's fresh bomb goes unnoticed, so a player can still trap this CPU. */
-    reactionSec: 1.0,
+    reactionSec: 1.15,
     /** Most of its own bombs this CPU keeps on the board at once, whatever its Bomb Up count. */
     bombsOut: 1,
   },
   normal: {
-    thinkInterval: 0.18,
+    thinkInterval: 0.21,
     chainDepth: 1,
     suddenDeathLookahead: false,
-    aggression: 0.7,
-    trickChance: 0.25,
-    wanderChance: 0.1,
+    aggression: 0.6,
+    trickChance: 0.21,
+    wanderChance: 0.15,
     avoidBadPickups: true,
-    huntWeight: 0.6,
-    reactionSec: 0,
+    huntWeight: 0.51,
+    reactionSec: 0.15,
     bombsOut: Number.POSITIVE_INFINITY,
   },
   hard: {
-    thinkInterval: 0.08,
+    thinkInterval: 0.1,
     chainDepth: Number.POSITIVE_INFINITY,
     suddenDeathLookahead: true,
-    aggression: 1,
-    trickChance: 0.9,
-    wanderChance: 0,
+    aggression: 0.85,
+    trickChance: 0.77,
+    wanderChance: 0.05,
     avoidBadPickups: true,
-    huntWeight: 1,
-    reactionSec: 0,
+    huntWeight: 0.85,
+    reactionSec: 0.18,
     bombsOut: Number.POSITIVE_INFINITY,
   },
 } as const;
