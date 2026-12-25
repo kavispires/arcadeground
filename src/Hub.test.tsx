@@ -56,7 +56,7 @@ describe('Hub', () => {
   it('lists the newest game first', () => {
     render(<Hub />);
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titles).toEqual(['TD Kart', 'Kabum!', 'Bia Pop!', 'TD Fight']);
+    expect(titles).toEqual(['Boss Battles', 'TD Kart', 'Kabum!', 'Bia Pop!', 'TD Fight']);
   });
 
   it('registers every game folder and links each visible one', () => {
@@ -77,7 +77,7 @@ describe('Hub', () => {
   it('keeps Hotline Pizza off the selection page', () => {
     render(<Hub />);
     expect(screen.queryByText('Hotline Pizza')).toBeNull();
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(4);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(5);
   });
 });
 

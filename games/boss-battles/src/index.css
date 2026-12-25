@@ -1,0 +1,198 @@
+@import "tailwindcss" source("./");
+@import "../../../shared/ui/theme.css";
+
+@theme {
+  --color-accent: #8b5cf6;
+  --color-accent-bright: #a78bfa;
+  --color-accent-edge: #c4b5fd;
+  --color-accent-deep: #5b21b6;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 15% 0%, #5b21b666, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, #be185d55, transparent 60%), #0d0a1a;
+  color: #f5f3ff;
+  overscroll-behavior: none;
+}
+
+body {
+  min-width: 320px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+.arcade-title {
+  text-shadow:
+    0 3px 0 #6d28d9,
+    0 6px 0 #2e1065,
+    0 0 24px #f59e0b88;
+}
+
+/* VS banner, PHASE 2 — HEATING UP!, K.O.: slam in, hold, fade (onAnimationEnd clears it). */
+.bb-banner {
+  animation: bb-slam 1.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  text-shadow:
+    0 0.4cqw 0 #5b21b6,
+    0 0.8cqw 0 #000;
+}
+
+@keyframes bb-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+/* The final pod pulses red (or rainbow for the final boss). */
+.bb-pulse {
+  animation: bb-pulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes bb-pulse {
+  to {
+    filter: brightness(1.6);
+  }
+}
+
+.bb-rainbow {
+  background: linear-gradient(90deg, #ef4444, #f59e0b, #facc15, #22c55e, #3b82f6, #a855f7);
+  background-size: 300% 100%;
+  animation: bb-rainbow 1.2s linear infinite;
+}
+
+@keyframes bb-rainbow {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+.bb-shatter {
+  animation: bb-shatter 0.5s ease-out both;
+}
+
+@keyframes bb-shatter {
+  to {
+    opacity: 0;
+    transform: scale(1.8) rotate(12deg);
+  }
+}
+
+.bb-bounce {
+  animation: bb-bounce 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes bb-bounce {
+  to {
+    transform: translateY(-10%);
+  }
+}
+
+.bb-pop {
+  animation: bb-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes bb-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes bb-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bb-corrupted {
+  filter: drop-shadow(0 0 6px #dc2626) saturate(1.3) brightness(0.9);
+  animation: bb-corrupted 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes bb-corrupted {
+  to {
+    filter: drop-shadow(0 0 12px #7c3aed) saturate(1.5) brightness(0.8);
+  }
+}
+
+.bb-freed {
+  filter: drop-shadow(0 0 8px #fde68a);
+}
+
+/* Pause freezes every in-fight animation. */
+[data-paused="true"] :is(.bb-banner, .bb-pulse, .bb-rainbow, .bb-shatter, .bb-bounce, .bb-pop, .bb-tip) {
+  animation-play-state: paused;
+}
+
+/* The power-up tip under the splash: fades in after the burst lands, holds, then fades with it. */
+.bb-tip {
+  animation: bb-tip 2.8s ease-out both;
+}
+
+@keyframes bb-tip {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  16%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-banner {
+    animation-name: bb-fade;
+    animation-timing-function: linear;
+  }
+  .bb-pop {
+    animation-name: bb-fade-in;
+  }
+  .bb-shatter {
+    animation: bb-fade-in 0.3s reverse both;
+  }
+  .bb-corrupted,
+  .bb-pulse,
+  .bb-rainbow,
+  .bb-bounce {
+    animation: none;
+  }
+}

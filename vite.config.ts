@@ -107,6 +107,14 @@ export default defineConfig({
         extends: true,
         test: { name: 'td-fight', include: ['games/td-fight/src/**/*.test.{ts,tsx}'], environment: 'node' },
       },
+      {
+        extends: true,
+        test: {
+          name: 'boss-battles',
+          include: ['games/boss-battles/src/**/*.test.{ts,tsx}'],
+          environment: 'node',
+        },
+      },
     ],
   },
 });

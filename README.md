@@ -7,6 +7,7 @@ its own page in a single Vite multi-page app. Card and tabletop remakes live in 
 | Game                           | Folder                | Inspired by                                            |
 | ------------------------------ | --------------------- | ------------------------------------------------------ |
 | Bia Pop!                       | `games/bia-pop`       | Super Pang                                             |
+| Boss Battles                   | `games/boss-battles`  | Super Mario World                                      |
 | Hotline Pizza                  | `games/hotline-pizza` | Pizza Frenzy                                           |
 | Escravos de Jó National League | `games/josistas`      | Escravos de Jó (Brazilian circle game) & Rhythm Heaven |
 | Kabum!                         | `games/kabum`         | Super Bomberman                                        |
@@ -32,7 +33,8 @@ yarn templates:bia-pop       # regenerate Bia's sprite-sheet template (and the p
 yarn templates:kabum       # regenerate Kabum!'s labeled sprite-sheet templates (and the poster placeholder if missing)
 yarn templates:josistas     # regenerate Escravos de Jó National League's labeled #FF00FF sprite-sheet templates
 yarn templates:td-kart      # regenerate TD Kart's labeled #FF00FF sprite-sheet templates and course floor guides
-yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also midi:bia-pop, midi:kabum, midi:josistas, midi:td-kart)
+yarn templates:boss-battles # regenerate Boss Battles' labeled #FF00FF hero, boss and item/FX sheet templates
+yarn midi:td-fight <dir>     # export a game's soundtrack as MIDI files (also midi:bia-pop, midi:kabum, midi:josistas, midi:td-kart, midi:boss-battles)
 ```
 
 ## Layout

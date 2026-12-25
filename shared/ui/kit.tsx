@@ -102,13 +102,20 @@ export function Overlay({ children, wide }: { children: ReactNode; wide?: boolea
  * The key art fills the screen behind the title menu, cropped so its logo sits above the controls.
  * Portrait screens show the whole poster over a blurred copy instead of cropping the logo.
  */
-export function TitleBackdrop({ src }: { src: string }) {
+export function TitleBackdrop({
+  src,
+  crop = 'object-[50%_45%] [@media(max-height:520px)]:object-[50%_30%]',
+}: {
+  src: string;
+  /** Object-position classes for the landscape crop (where the poster's logo should land). */
+  crop?: string;
+}) {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <img
         src={src}
         alt=""
-        className="size-full object-cover object-[50%_45%] portrait:scale-110 portrait:blur-xl [@media(max-height:520px)]:object-[50%_30%]"
+        className={clsx('size-full object-cover portrait:scale-110 portrait:blur-xl', crop)}
       />
       <img
         src={src}

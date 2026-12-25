@@ -108,6 +108,21 @@ export const games: GameEntry[] = [
     accent: '#22c55e',
     poster: 'td-kart/poster.jpg',
   },
+  {
+    id: 'boss-battles',
+    title: 'Boss Battles',
+    inspiredBy: 'Super Mario World',
+    tagline: {
+      en: 'Stomp, spin and shoot through three-phase boss fights against your friends, then storm the Chaos Castle.',
+      pt: 'Pule, gire e atire em lutas de chefe de três fases contra seus amigos, e depois invada o Castelo do Caos.',
+    },
+    tags: {
+      en: ['Platformer', 'Boss rush', 'Single player'],
+      pt: ['Plataforma', 'Chefões', 'Um jogador'],
+    },
+    accent: '#8b5cf6',
+    poster: 'boss-battles/poster.jpg',
+  },
 ];
 
 export function gameUrl(id: string, base: string = import.meta.env.BASE_URL): string {
