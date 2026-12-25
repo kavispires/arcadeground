@@ -9,6 +9,7 @@ import {
   Coins,
   Crown,
   HelpCircle,
+  Home,
   Image,
   Lock,
   Map as MapIcon,
@@ -345,7 +346,9 @@ export function PhaseOverlay(props: OverlayProps) {
               </span>
             </MenuButton>
             <MenuButton back onClick={onMenu}>
-              {t.menu}
+              <span className="inline-flex items-center gap-2">
+                <Home className="size-4" aria-hidden="true" /> {t.menu}
+              </span>
             </MenuButton>
           </div>
         </Overlay>

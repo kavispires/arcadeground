@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Crown,
   HelpCircle,
+  Home,
   Image,
   Infinity as InfinityIcon,
   Map as MapIcon,
@@ -441,7 +442,15 @@ export function ResultOverlay({
           </MenuButton>
         )}
         <MenuButton primary={mapPrimary} autoFocus={mapPrimary} back onClick={onMap} className={SMALL_BUTTON}>
-          {endless ? t.menu : inCup ? t.quitCup : t.map}
+          {endless ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Home className="size-4" aria-hidden="true" /> {t.menu}
+            </span>
+          ) : inCup ? (
+            t.quitCup
+          ) : (
+            t.map
+          )}
         </MenuButton>
       </div>
     </Overlay>

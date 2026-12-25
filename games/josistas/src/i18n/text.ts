@@ -196,7 +196,7 @@ const en = {
     next: 'Next stage',
     quitCup: 'Quit cup',
     map: 'Cup select',
-    menu: 'Title',
+    menu: 'Home',
   },
   recruit: {
     heading: 'New Josista recruited!',

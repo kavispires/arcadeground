@@ -3,7 +3,15 @@ import { useLanguage, useTranslation } from '@shared/i18n';
 import { type Binding, ControlsLine, ControlsTable } from '@shared/ui/controls';
 import { MenuButton, Overlay, PauseMenu, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
-import { HelpCircle, Infinity as InfinityIcon, MonitorPlay, Play, RotateCcw, Trophy } from 'lucide-react';
+import {
+  HelpCircle,
+  Home,
+  Infinity as InfinityIcon,
+  MonitorPlay,
+  Play,
+  RotateCcw,
+  Trophy,
+} from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { STAGES } from '../engine/stages';
 import type { GameMode, GameSpeed, HudSnapshot } from '../engine/types';
@@ -288,7 +296,9 @@ export function PhaseOverlay({
               </span>
             </MenuButton>
             <MenuButton back onClick={onMenu}>
-              {t.menu}
+              <span className="inline-flex items-center gap-2">
+                <Home className="size-4" aria-hidden="true" /> {t.menu}
+              </span>
             </MenuButton>
           </div>
         </Overlay>

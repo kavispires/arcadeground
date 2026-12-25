@@ -1,5 +1,7 @@
+import { useControls } from '@shared/controls';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
 import { useLanguage, useTranslation } from '@shared/i18n';
+import { type Binding, ControlBadge } from '@shared/ui/controls';
 import { MenuButton } from '@shared/ui/kit';
 import { Home, Star, Swords, Users } from 'lucide-react';
 import { type MouseEvent, useEffect, useRef } from 'react';
@@ -24,6 +26,18 @@ const HOP_TIME = 0.32;
 const PAD_A = 0;
 const PAD_B = 1;
 const PAD_VIEW = 8;
+
+/** The map's shortcuts, shown on its buttons in the picked controller's glyphs. */
+const FIGHT_BINDING: Binding = { keyboard: ['Enter'], xbox: ['A'], touch: [] };
+const SWAP_BINDING: Binding = { keyboard: ['Tab'], xbox: ['View'], touch: [] };
+const TITLE_BINDING: Binding = { keyboard: ['Esc'], xbox: ['B'], touch: [] };
+
+/** The shortcut for a map button, drawn inside it after the label (nothing on touch). */
+function PadHint({ binding }: { binding: Binding }) {
+  const scheme = useControls();
+  const first = binding[scheme][0];
+  return first ? <ControlBadge scheme={scheme}>{first}</ControlBadge> : null;
+}
 
 /**
  * The island map (spec §5): hop between unlocked nodes (←/→, D-pad, or tap a node), fight with
@@ -272,16 +286,19 @@ export function OverworldView({
         <MenuButton primary autoFocus disabled={!unlocked} onClick={() => onFight(node)}>
           <span className="inline-flex items-center gap-2">
             <Swords className="size-5" aria-hidden="true" /> {t.enter}
+            <PadHint binding={FIGHT_BINDING} />
           </span>
         </MenuButton>
         <MenuButton onClick={onSwap}>
           <span className="inline-flex items-center gap-2">
             <Users className="size-4" aria-hidden="true" /> {t.swapHero}
+            <PadHint binding={SWAP_BINDING} />
           </span>
         </MenuButton>
         <MenuButton back onClick={onTitle}>
           <span className="inline-flex items-center gap-2">
             <Home className="size-4" aria-hidden="true" /> {t.title}
+            <PadHint binding={TITLE_BINDING} />
           </span>
         </MenuButton>
       </nav>
