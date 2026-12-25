@@ -10,6 +10,7 @@ import {
   STAR_TIME,
   STOMP_BOUNCE_HIGH,
   STOMP_BOUNCE_MEDIUM,
+  STOMP_LEAP_DISTANCE,
   STOMP_PROTECT_TIME,
 } from './constants';
 import { bossBox, cheatWin, damageBoss, drainEvents, hurtPlayer, stepBattle } from './simulation';
@@ -140,6 +141,45 @@ describe('stomps', () => {
     s.player.y = s.boss.y - 5;
     stepBattle(s, input());
     expect(s.player.tier).toBe('big');
+  });
+
+  it('a stomp sends the boss leaping away, immune and harmless until it lands, then it resumes', () => {
+    const s = makeBattle();
+    overBoss(s, 120);
+    s.player.x = s.boss.x + 4;
+    const startX = s.boss.x;
+    stepBattle(s, input());
+    expect(s.boss.hp).toBe(40);
+    expect(s.boss.state).toBe('recoil');
+    runUntil(s, (st) => st.boss.y < FLOOR_Y - 30, 1);
+    // Mid-leap: a touch neither hurts the hero nor the boss.
+    Object.assign(s.player, { x: s.boss.x, y: s.boss.y - 4, vy: 0, grounded: false, stompProtectTimer: 0 });
+    s.player.invulnTimer = 0;
+    stepBattle(s, input());
+    expect(s.player.tier).toBe('big');
+    expect(damageBoss(s, 5, 'shot')).toBe(false);
+    expect(s.boss.hp).toBe(40);
+    Object.assign(s.player, { x: 40, y: FLOOR_Y, vy: 0, grounded: true });
+    runUntil(s, (st) => st.boss.state !== 'recoil', 2);
+    expect(s.boss.y).toBe(FLOOR_Y);
+    expect(startX - s.boss.x).toBeGreaterThan(STOMP_LEAP_DISTANCE * 0.8);
+    runUntil(s, (st) => st.boss.state === 'telegraph' || st.boss.state === 'move', 3);
+    expect(['telegraph', 'move']).toContain(s.boss.state);
+  });
+
+  it('leaps over the hero when a wall is in the way; shots only get the short recoil hop', () => {
+    const s = makeBattle();
+    overBoss(s, 120);
+    s.boss.x = 60;
+    s.player.x = 64;
+    stepBattle(s, input());
+    expect(s.boss.hop?.toX).toBeGreaterThan(64 + STOMP_LEAP_DISTANCE / 2);
+    const shot = fighting(makeBattle());
+    shot.boss.state = 'opening';
+    const x = shot.boss.x;
+    for (let i = 0; i < 5; i++) damageBoss(shot, 1, 'shot');
+    expect(shot.boss.state).toBe('recoil');
+    expect(Math.abs((shot.boss.hop?.toX ?? x) - x)).toBeLessThanOrEqual(26);
   });
 });
 

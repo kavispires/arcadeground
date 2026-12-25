@@ -61,6 +61,12 @@ export const REGULAR_MAX_HP = REGULAR_PHASES * HITS_PER_PHASE * SUB_HP_PER_HIT; 
 export const FINAL_MAX_HP = FINAL_PHASES * BOSS_FINAL_HITS_PER_PHASE * SUB_HP_PER_HIT; // 75
 export const RECOIL_TIME = 0.9;
 export const FINAL_RECOIL_TIME = 0.85;
+/** A head stomp sends the boss leaping this far from the hero (immune and harmless until it lands). */
+export const STOMP_LEAP_DISTANCE = 120;
+export const STOMP_LEAP_PEAK = 56;
+export const STOMP_LEAP_TIME = 0.6;
+/** Beat after the stomp leap lands before the boss picks its next move. */
+export const STOMP_LEAP_SETTLE = 0.15;
 export const PHASE_SHIFT_TIME = 1.5;
 export const HITSTOP_TIME = 0.12;
 export const STUN_TIME = 0.6;

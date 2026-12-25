@@ -29,6 +29,10 @@
 > - **Dogs:** the shared dog photos are the parachute `?` block crew and the victory cheerleaders.
 > - **Lava:** the Phase 5 lava strip hurts (one tier, with i-frames) and bounces the hero out instead of killing
 >   outright.
+> - **Stomp leap:** a head stomp sends the boss leaping about 120 px away from the hero (over them when a wall is in
+>   the way; flyers swoop at their own height) instead of the short recoil hop. It stays in `recoil` until it lands
+>   (plus 0.15 s): immune to hits and harmless to touch, then it picks its next move. Shots and the Brigadeiro touch
+>   keep the short hop.
 > - **Brigadeiro (new power-up):** when you're already Powered, the `?` block gives a **Brigadeiro** instead of +500 (and
 >   +500 while one is running). It makes the hero invincible for 10 s (rainbow flicker, orbiting sparkles, faster
 >   music, a HUD countdown): boss hazards break on contact and tremors don't stun. The first touch on the boss always

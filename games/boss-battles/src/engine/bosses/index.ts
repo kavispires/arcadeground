@@ -15,6 +15,10 @@ import {
   RECOIL_TIME,
   REGULAR_MAX_HP,
   REGULAR_PHASES,
+  STOMP_LEAP_DISTANCE,
+  STOMP_LEAP_PEAK,
+  STOMP_LEAP_SETTLE,
+  STOMP_LEAP_TIME,
   SUB_HP_PER_HIT,
 } from '../constants';
 import { rankScaling } from '../scaling';
@@ -23,11 +27,13 @@ import { FINAL_BOSS } from './finalBoss';
 import {
   type BossScript,
   type Ctx,
+  clampX,
   floorTarget,
   type MoveDef,
   platformAt,
   startHop,
   stepHop,
+  type Target,
   zone,
 } from './kit';
 import { REGULAR_BOSSES } from './regularBosses';
@@ -122,8 +128,11 @@ export function ctxOf(s: BattleState): Ctx {
   return { s, b: s.boss, p: s.player };
 }
 
-/** Puts the boss into its hit recoil (0.9 s regular, 0.85 s final). */
-export function startRecoil(s: BattleState): void {
+/**
+ * Puts the boss into its hit recoil (0.9 s regular, 0.85 s final). A head stomp (`leap`) instead sends it
+ * leaping away from the hero; it stays in `recoil` (immune, harmless to touch) until it lands, then resumes.
+ */
+export function startRecoil(s: BattleState, leap = false): void {
   const c = ctxOf(s);
   const b = s.boss;
   const time = b.isFinal ? FINAL_RECOIL_TIME : RECOIL_TIME;
@@ -133,13 +142,27 @@ export function startRecoil(s: BattleState): void {
   b.shell = b.id === 'astephanie';
   b.hop = null;
   currentMoves.delete(b);
-  if (!b.memo.fly && b.y >= FLOOR_Y - 0.5) {
+  if (leap) {
+    startHop(c, leapTarget(s));
+    const landed = STOMP_LEAP_TIME / b.scaling.speedMult + STOMP_LEAP_SETTLE;
+    b.stateTimer = landed;
+    b.invulnTimer = landed;
+  } else if (!b.memo.fly && b.y >= FLOOR_Y - 0.5) {
     const away = s.player.x >= b.x ? -1 : 1;
     startHop(c, { x: b.x + away * 26, y: FLOOR_Y, peak: 16, time: 0.35 / b.scaling.speedMult });
   } else if (!b.memo.fly && !platformAt(s, b.x, b.y)) {
     b.memo.air = 1;
   }
   s.events.push({ type: 'recoil' });
+}
+
+/** Where a stomped boss leaps: away from the hero, or over them when a wall is in the way. Flyers keep their height. */
+function leapTarget(s: BattleState): Target {
+  const b = s.boss;
+  const away = s.player.x >= b.x ? -1 : 1;
+  const far = clampX(b.x + away * STOMP_LEAP_DISTANCE);
+  const x = Math.abs(far - b.x) >= STOMP_LEAP_DISTANCE / 2 ? far : clampX(b.x - away * STOMP_LEAP_DISTANCE);
+  return { x, y: b.memo.fly ? b.y : FLOOR_Y, peak: STOMP_LEAP_PEAK, time: STOMP_LEAP_TIME };
 }
 
 /** Starts the 1.5 s invincible phase shift; the next phase begins in `finishPhaseShift`. */

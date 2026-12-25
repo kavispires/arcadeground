@@ -388,8 +388,16 @@ function land(s: BattleState, y: number, platformId: number | null): void {
 
 // --- Boss damage ------------------------------------------------------------------------------------
 
-/** Applies boss damage and runs recoil / phase shift / defeat. Returns false when it clinked off. */
-export function damageBoss(s: BattleState, amount: number, source: 'stomp' | 'shot'): boolean {
+/**
+ * Applies boss damage and runs recoil / phase shift / defeat. Returns false when it clinked off. A head stomp's
+ * recoil is a leap away (`leap`); shots and the Star touch keep the short recoil hop.
+ */
+export function damageBoss(
+  s: BattleState,
+  amount: number,
+  source: 'stomp' | 'shot',
+  leap = source === 'stomp',
+): boolean {
   const b = s.boss;
   const result = applyBossDamage(b, amount);
   const hitY = b.y - b.height;
@@ -399,7 +407,7 @@ export function damageBoss(s: BattleState, amount: number, source: 'stomp' | 'sh
   }
   s.score += source === 'stomp' ? STOMP_POINTS : SHOT_POINTS * amount;
   s.events.push({ type: 'boss_hit', damage: amount, x: b.x, y: hitY, source });
-  if (result === 'recoil') startRecoil(s);
+  if (result === 'recoil') startRecoil(s, leap);
   else if (result === 'phase') {
     s.score += PHASE_POINTS;
     startPhaseShift(s);
@@ -599,7 +607,7 @@ function starTouch(s: BattleState, bossTop: number): void {
   b.invulnTimer = 0;
   if (b.state === 'recoil') b.state = 'idle';
   s.events.push({ type: 'stomp', x: b.x, y: bossTop, spin: false }, { type: 'star_end', touched: true });
-  damageBoss(s, STOMP_DAMAGE, 'stomp');
+  damageBoss(s, STOMP_DAMAGE, 'stomp', false);
 }
 
 function interactions(s: BattleState): void {
