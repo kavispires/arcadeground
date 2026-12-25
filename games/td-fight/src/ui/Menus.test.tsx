@@ -160,6 +160,7 @@ describe('Settings', () => {
         save={initialSave}
         onArcade={vi.fn()}
         onHowTo={vi.fn()}
+        onDemo={vi.fn()}
         onSettings={open}
         onReset={vi.fn()}
       />,
@@ -283,6 +284,7 @@ describe('Portuguese', () => {
         save={initialSave}
         onArcade={vi.fn()}
         onHowTo={vi.fn()}
+        onDemo={vi.fn()}
         onSettings={vi.fn()}
         onReset={vi.fn()}
       />,

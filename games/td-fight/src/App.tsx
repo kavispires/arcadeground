@@ -1,4 +1,5 @@
 import { isDebugMode } from '@shared/debug';
+import { DemoBadge, useDemoExit } from '@shared/demo';
 import { HubLink } from '@shared/HubLink';
 import { useLanguage } from '@shared/i18n';
 import { ButtonPrompt } from '@shared/ui/controls';
@@ -9,7 +10,7 @@ import { SoundEngine } from './audio/soundEngine';
 import { ladderDifficulty } from './engine/ai';
 import { BOSS_NAME } from './engine/boss';
 import { FIGHTERS, getFighter, isFighterId } from './engine/fighters';
-import { buildLadder, fighterUnlockOrder, type LadderMatch } from './engine/progression';
+import { buildLadder, fighterUnlockOrder, GENERIC_STAGES, type LadderMatch } from './engine/progression';
 import type { FighterId, GameEvent, GameMode, HudSnapshot, OpponentId } from './engine/types';
 import { fighterText, moveName } from './i18n/content';
 import { tdFightText } from './i18n/text';
@@ -63,6 +64,8 @@ interface Session {
   seed: number;
   /** CPU vs CPU demo. */
   p1Cpu?: boolean;
+  /** Started from the title's Demo button: any input (or the match ending) returns to the title. */
+  demo?: boolean;
 }
 
 type Screen =
@@ -296,9 +299,17 @@ export function App() {
 
   // Resolve the match once it ends: recruit unlocks, ladder progress and the boss clear.
   const resolvedFor = useRef(0);
+  const demoEnd = useRef(0);
   useEffect(() => {
     if (!session || !controller || hud?.phase !== 'match_end' || resolvedFor.current === session.id) return;
     resolvedFor.current = session.id;
+    if (session.demo) {
+      demoEnd.current = window.setTimeout(() => {
+        setSession(null);
+        setScreen({ kind: 'title' });
+      }, 3000);
+      return;
+    }
     const won = controller.state.matchWinner === 0;
     if (!won) {
       setOutcome({ kind: 'lost' });
@@ -339,9 +350,27 @@ export function App() {
   }, [controller, showSettings, sound]);
 
   const toTitle = () => {
+    window.clearTimeout(demoEnd.current);
     setSession(null);
     setRun(null);
     setScreen({ kind: 'title' });
+  };
+
+  useDemoExit(!!session?.demo, toTitle);
+
+  const startDemo = () => {
+    const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+    const p1 = pick(available);
+    const rivals = available.filter((id) => id !== p1);
+    startSession({
+      mode: 'versus_ai',
+      p1,
+      p2: rivals.length ? pick(rivals) : p1,
+      stageId: pick(GENERIC_STAGES).id,
+      difficulty: DIFFICULTY_LEVEL.normal,
+      p1Cpu: true,
+      demo: true,
+    });
   };
 
   const retry = () => {
@@ -498,7 +527,7 @@ export function App() {
           {ended && outcome.kind === 'unlock' && (
             <UnlockModal id={outcome.id} onContinue={() => setOutcome({ kind: 'won' })} />
           )}
-          {ended && outcome.kind === 'won' && (
+          {ended && !session.demo && outcome.kind === 'won' && (
             <MatchEnd
               won
               title={
@@ -519,7 +548,7 @@ export function App() {
               onSecondary={toTitle}
             />
           )}
-          {ended && outcome.kind === 'lost' && (
+          {ended && !session.demo && outcome.kind === 'lost' && (
             <MatchEnd
               won={false}
               title={text.matchEnd.opponentWins(opponentName)}
@@ -535,7 +564,7 @@ export function App() {
         </GameCanvas>
         {paused && settings}
 
-        {(!coarsePointer || session.p1Cpu) && session.mode !== 'practice' && !ended && (
+        {(!coarsePointer || session.p1Cpu) && session.mode !== 'practice' && !ended && !session.demo && (
           <button
             type="button"
             onClick={togglePause}
@@ -630,6 +659,7 @@ export function App() {
             overlay={overlayPads}
           />
         )}
+        {session.demo && <DemoBadge />}
       </main>
     );
   }
@@ -643,6 +673,7 @@ export function App() {
         onPractice={sideModesUnlocked ? () => setScreen({ kind: 'select', mode: 'practice' }) : undefined}
         onInspector={debugTools ? () => setScreen({ kind: 'inspector' }) : undefined}
         onHowTo={() => setShowHowTo(true)}
+        onDemo={startDemo}
         onSettings={() => setShowSettings(true)}
         onPartyMode={debugTools ? save.setPartyMode : undefined}
         onReset={() => {

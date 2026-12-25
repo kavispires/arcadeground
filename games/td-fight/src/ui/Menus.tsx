@@ -1,4 +1,5 @@
 import { useControls } from '@shared/controls';
+import { DEMO_TEXT } from '@shared/demo';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { type Binding, ControlBadge, ControlsTable, Keycap, XboxButton } from '@shared/ui/controls';
 import {
@@ -13,7 +14,7 @@ import {
   type VolumeChannel,
 } from '@shared/ui/kit';
 import clsx from 'clsx';
-import { Gamepad2, HelpCircle, ScanEye, Swords, Trophy } from 'lucide-react';
+import { Gamepad2, HelpCircle, MonitorPlay, ScanEye, Swords, Trophy } from 'lucide-react';
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from 'react';
 import { BOSS_NAME } from '../engine/boss';
 import { EASY_TAPS } from '../engine/constants';
@@ -149,6 +150,7 @@ interface TitleProps {
   onPractice?: () => void;
   onInspector?: () => void;
   onHowTo: () => void;
+  onDemo: () => void;
   onSettings: () => void;
   onPartyMode?: (on: boolean) => void;
   onReset: () => void;
@@ -157,6 +159,7 @@ interface TitleProps {
 export function TitleScreen(props: TitleProps) {
   const { save } = props;
   const t = useTranslation(tdFightText).title;
+  const demo = useTranslation(DEMO_TEXT);
   const [confirmReset, setConfirmReset] = useState(false);
   const player = save.playerId ? FIGHTERS[save.playerId] : null;
   const lockedModesHint = !props.onQuickMatch || !props.onPractice ? 'locked-modes-hint' : undefined;
@@ -211,10 +214,15 @@ export function TitleScreen(props: TitleProps) {
             {t.lockedModes}
           </p>
         )}
-        <div className={clsx('grid gap-3', props.onInspector ? 'grid-cols-3' : 'grid-cols-2')}>
+        <div className={clsx('grid gap-3', props.onInspector ? 'grid-cols-4' : 'grid-cols-3')}>
           <MenuButton onClick={props.onHowTo} className="px-2! text-sm!">
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> {t.howToPlay}
+            </span>
+          </MenuButton>
+          <MenuButton onClick={props.onDemo} className="px-2! text-sm!">
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorPlay className="size-4" aria-hidden="true" /> {demo.button}
             </span>
           </MenuButton>
           <SettingsButton onClick={props.onSettings} className="px-2! text-sm!" />
