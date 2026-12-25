@@ -1,7 +1,7 @@
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { MenuButton, Screen } from '@shared/ui/kit';
 import clsx from 'clsx';
-import { ArrowLeft, Bomb, Coins, Crown, Lock, Play, Star } from 'lucide-react';
+import { ArrowLeft, Bomb, Coins, Crown, Play, Star } from 'lucide-react';
 import {
   firstArenaStage,
   GENTLE_CURSES,
@@ -91,7 +91,7 @@ interface MapProps {
   onBack: () => void;
 }
 
-/** The 16 stages: arena, mode, rival count and status (locked / next / cleared ★). */
+/** The 16 stages: arena, mode, rival count and status (next / cleared ★); locked ones show only their number and a ?. */
 export function CampaignMap({ player, cleared, unlockAll, onPlay, onBack }: MapProps) {
   const t = useTranslation(kabumText).campaign;
   const language = useLanguage();
@@ -117,61 +117,74 @@ export function CampaignMap({ player, cleared, unlockAll, onPlay, onBack }: MapP
                 // biome-ignore lint/a11y/noAutofocus: keyboard and pad players start on the next stage
                 autoFocus={def.id === focus}
                 onClick={() => onPlay(def.id)}
-                aria-label={`${t.stage(def.id)}: ${
-                  def.boss
-                    ? CHARACTERS.kafladidristemarmaris.name
-                    : arenaLabel(def.arena, def.layout === 'boxes', language)
-                }, ${def.boss ? t.boss : modeText(def.mode, language).name}, ${t.versus(def.rivals)}, ${t[status]}`}
+                aria-label={
+                  locked
+                    ? `${t.stage(def.id)}, ${t.locked}`
+                    : `${t.stage(def.id)}: ${
+                        def.boss
+                          ? CHARACTERS.kafladidristemarmaris.name
+                          : arenaLabel(def.arena, def.layout === 'boxes', language)
+                      }, ${def.boss ? t.boss : modeText(def.mode, language).name}, ${t.versus(def.rivals)}, ${t[status]}`
+                }
                 className={clsx(
                   'flex h-full w-full flex-col gap-1 rounded-xl border-2 p-2 text-left transition focus-visible:outline-2 focus-visible:outline-accent-bright disabled:cursor-not-allowed',
                   status === 'next' && 'border-accent bg-accent/20 hover:bg-accent/30',
                   status === 'cleared' && 'border-emerald-400/50 bg-emerald-400/10 hover:bg-emerald-400/20',
                   locked && 'border-white/10 bg-white/5 opacity-55',
                   def.boss && !locked && 'border-fuchsia-400 bg-fuchsia-500/20',
+                  locked && 'min-h-24',
                 )}
               >
-                <span className="flex items-center justify-between gap-1 text-xs">
-                  <span className="font-display font-black tracking-wider uppercase italic">
-                    {def.boss ? t.boss : t.stage(def.id)}
-                  </span>
-                  {status === 'cleared' ? (
-                    <Star className="size-4 fill-amber-300 text-amber-300" aria-hidden="true" />
-                  ) : locked ? (
-                    <Lock className="size-3.5 text-white/60" aria-hidden="true" />
-                  ) : (
-                    <span className="rounded bg-accent px-1 text-[10px] font-black text-ink uppercase">
-                      {t.next}
+                {locked ? (
+                  <>
+                    <span className="font-display text-xs font-black tracking-wider uppercase italic">
+                      {t.stage(def.id)}
                     </span>
-                  )}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  {def.boss ? (
-                    locked ? (
-                      <span className="flex size-7 items-center justify-center rounded-md bg-black/40 font-black">
-                        ?
+                    <span
+                      className="font-display flex flex-1 items-center justify-center text-4xl font-black text-white/50"
+                      aria-hidden="true"
+                    >
+                      ?
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex items-center justify-between gap-1 text-xs">
+                      <span className="font-display font-black tracking-wider uppercase italic">
+                        {def.boss ? t.boss : t.stage(def.id)}
                       </span>
-                    ) : (
-                      <Portrait id="kafladidristemarmaris" size={28} className="rounded-md bg-black/30" />
-                    )
-                  ) : (
-                    <ArenaChip def={def} />
-                  )}
-                  <span className="min-w-0 text-xs leading-tight font-bold">
-                    {def.boss && !locked
-                      ? CHARACTERS.kafladidristemarmaris.name
-                      : arenaText(def.arena, language).name}
-                  </span>
-                </span>
-                {def.layout === 'boxes' && (
-                  <span className="self-start rounded bg-amber-700/60 px-1 text-[10px] font-black tracking-wide uppercase">
-                    {boxesText(language).name}
-                  </span>
+                      {status === 'cleared' ? (
+                        <Star className="size-4 fill-amber-300 text-amber-300" aria-hidden="true" />
+                      ) : (
+                        <span className="rounded bg-accent px-1 text-[10px] font-black text-ink uppercase">
+                          {t.next}
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      {def.boss ? (
+                        <Portrait id="kafladidristemarmaris" size={28} className="rounded-md bg-black/30" />
+                      ) : (
+                        <ArenaChip def={def} />
+                      )}
+                      <span className="min-w-0 text-xs leading-tight font-bold">
+                        {def.boss
+                          ? CHARACTERS.kafladidristemarmaris.name
+                          : arenaText(def.arena, language).name}
+                      </span>
+                    </span>
+                    {def.layout === 'boxes' && (
+                      <span className="self-start rounded bg-amber-700/60 px-1 text-[10px] font-black tracking-wide uppercase">
+                        {boxesText(language).name}
+                      </span>
+                    )}
+                    <span className="mt-auto flex items-center gap-1 text-[11px] text-white/70">
+                      <ModeIcon def={def} className="size-3.5" />
+                      {def.boss ? t.boss : modeText(def.mode, language).name}
+                      <span className="ml-auto font-mono">{t.versus(def.rivals)}</span>
+                    </span>
+                  </>
                 )}
-                <span className="mt-auto flex items-center gap-1 text-[11px] text-white/70">
-                  <ModeIcon def={def} className="size-3.5" />
-                  {def.boss ? t.boss : modeText(def.mode, language).name}
-                  <span className="ml-auto font-mono">{t.versus(def.rivals)}</span>
-                </span>
               </button>
             </li>
           );
