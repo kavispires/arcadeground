@@ -1,5 +1,5 @@
 /**
- * The layered battle draw pipeline on the 480 x 270 logical canvas: arena, zones, platforms, items, the
+ * The layered battle draw pipeline on the 4:3 480 x 360 logical canvas (the 480 x 270 playfield sits at the bottom): arena, zones, platforms, items, the
  * dogs' parachute ? block, boss (with rage overlays and the Franken-Clown-Car), hero, projectiles, tide,
  * particles, flash and the intro iris wipe. Purely visual state (particles, shake) lives here; the
  * simulation stays untouched.
@@ -23,6 +23,7 @@ import {
   COLLAPSE_TIME,
   FINAL_BOSS_SCALE,
   FLOOR_Y,
+  HEADROOM,
   INTRO_TIME,
   INVULN_TIME,
   SMALL_SCALE,
@@ -457,6 +458,8 @@ export class BattleRenderer {
     if (this.shake > 0 && !paused) {
       ctx.translate((Math.random() - 0.5) * this.shakeMag * 2, (Math.random() - 0.5) * this.shakeMag * 2);
     }
+    // World y = 0 sits HEADROOM down the 4:3 view; the extra sky above the playfield is open space.
+    ctx.translate(0, HEADROOM);
     drawArena(ctx, s, t, reducedMotion);
     this.drawCollapseFloor(ctx, s);
     for (const z of s.zones) if (z.kind !== 'wave' && z.kind !== 'lava') drawZone(ctx, z, t, reducedMotion);
@@ -996,7 +999,7 @@ export class BattleRenderer {
     ctx.fillStyle = '#000';
     ctx.beginPath();
     ctx.rect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    ctx.arc(s.player.x, s.player.y - 14, Math.max(0.1, r), 0, Math.PI * 2, true);
+    ctx.arc(s.player.x, s.player.y - 14 + HEADROOM, Math.max(0.1, r), 0, Math.PI * 2, true);
     ctx.fill('evenodd');
   }
 }

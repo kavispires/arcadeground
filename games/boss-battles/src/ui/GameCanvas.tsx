@@ -9,7 +9,7 @@ import { bossBattlesText } from '../i18n/text';
 import { BattleRenderer } from '../renderer/canvasRenderer';
 import type { GameController } from './gameController';
 
-/** Backing-store scale over the 480x270 logical canvas, so vector art and text stay sharp. */
+/** Backing-store scale over the 480x360 (4:3) logical canvas, so vector art and text stay sharp. */
 const RES = 2;
 
 interface Props {
@@ -30,7 +30,7 @@ export function fitStage(width: number, height: number): { width: number; height
 
 /**
  * Owns the requestAnimationFrame loop for one fight: fixed-step engine ticks, the layered render on the
- * 480x270 logical canvas, sounds, keyboard listeners and the HUD snapshot (pushed to React only when
+ * 480x360 (4:3) logical canvas, sounds, keyboard listeners and the HUD snapshot (pushed to React only when
  * something changed).
  */
 export function GameCanvas({ controller, sound, onHud, onEvents, children }: Props) {

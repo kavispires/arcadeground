@@ -2,7 +2,22 @@
  * The procedural backdrops of the 10 boss rooms (spec §8–§9), one per arena and per final-boss phase. No DOM
  * here, so the template script can paint them too. A drop-in image in `assets/arenas/` replaces one.
  */
-import { ARENA_LEFT, ARENA_RIGHT, ARENA_TOP, FLOOR_Y, VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
+import {
+  ARENA_LEFT,
+  ARENA_RIGHT,
+  ARENA_TOP,
+  FLOOR_Y,
+  HEADROOM,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
+  WORLD_HEIGHT,
+} from '../engine/constants';
+
+/** Logical height of the top band the battle HUD covers. */
+const HUD_BAND = 30;
+/** Rooms are painted in world coordinates; the 4:3 view starts this far above the playfield. */
+const TOP = -HEADROOM;
+
 import type { ArenaId } from '../engine/types';
 import { type Ctx2D, heartPath, shade, starPath } from './proceduralFallback';
 
@@ -84,24 +99,24 @@ function rng(seed: number): () => number {
 }
 
 function sky(ctx: Ctx2D, top: string, bottom: string): void {
-  const g = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+  const g = ctx.createLinearGradient(0, TOP, 0, FLOOR_Y);
   g.addColorStop(0, top);
   g.addColorStop(1, bottom);
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.fillRect(0, TOP, VIEW_WIDTH, WORLD_HEIGHT - TOP);
 }
 
 function stars(ctx: Ctx2D, seed: number, count: number, maxY = FLOOR_Y - 40): void {
   const r = rng(seed);
   for (let i = 0; i < count; i++) {
     ctx.fillStyle = `rgba(255,255,255,${0.4 + r() * 0.6})`;
-    ctx.fillRect(r() * VIEW_WIDTH, r() * maxY, r() < 0.15 ? 2 : 1, r() < 0.15 ? 2 : 1);
+    ctx.fillRect(r() * VIEW_WIDTH, TOP + r() * (maxY - TOP), r() < 0.15 ? 2 : 1, r() < 0.15 ? 2 : 1);
   }
 }
 
 function floorBand(ctx: Ctx2D, p: Palette): void {
   ctx.fillStyle = p.floor;
-  ctx.fillRect(0, FLOOR_Y, VIEW_WIDTH, VIEW_HEIGHT - FLOOR_Y);
+  ctx.fillRect(0, FLOOR_Y, VIEW_WIDTH, WORLD_HEIGHT - FLOOR_Y);
   ctx.fillStyle = p.floorEdge;
   ctx.fillRect(0, FLOOR_Y, VIEW_WIDTH, 2);
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -110,13 +125,13 @@ function floorBand(ctx: Ctx2D, p: Palette): void {
 
 function walls(ctx: Ctx2D, p: Palette): void {
   ctx.fillStyle = p.wall;
-  ctx.fillRect(0, 0, ARENA_LEFT, VIEW_HEIGHT);
-  ctx.fillRect(ARENA_RIGHT, 0, VIEW_WIDTH - ARENA_RIGHT, VIEW_HEIGHT);
+  ctx.fillRect(0, TOP, ARENA_LEFT, WORLD_HEIGHT - TOP);
+  ctx.fillRect(ARENA_RIGHT, TOP, VIEW_WIDTH - ARENA_RIGHT, WORLD_HEIGHT - TOP);
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  ctx.fillRect(ARENA_LEFT - 2, 0, 2, VIEW_HEIGHT);
-  ctx.fillRect(ARENA_RIGHT, 0, 2, VIEW_HEIGHT);
+  ctx.fillRect(ARENA_LEFT - 2, TOP, 2, WORLD_HEIGHT - TOP);
+  ctx.fillRect(ARENA_RIGHT, TOP, 2, WORLD_HEIGHT - TOP);
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(0, 0, VIEW_WIDTH, ARENA_TOP - 6);
+  ctx.fillRect(0, TOP, VIEW_WIDTH, HUD_BAND);
 }
 
 function palm(ctx: Ctx2D, x: number, h: number): void {
@@ -172,11 +187,11 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
       for (let i = 0; i < w; i += 10) ctx.fillRect(x + i, FLOOR_Y - h - 6, 6, 6);
     }
     // Lava below the bridge.
-    const g = ctx.createLinearGradient(0, FLOOR_Y, 0, VIEW_HEIGHT);
+    const g = ctx.createLinearGradient(0, FLOOR_Y, 0, WORLD_HEIGHT);
     g.addColorStop(0, '#f97316');
     g.addColorStop(1, '#7f1d1d');
     ctx.fillStyle = g;
-    ctx.fillRect(0, FLOOR_Y + 10, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.fillRect(0, FLOOR_Y + 10, VIEW_WIDTH, WORLD_HEIGHT);
     if (variant === 4) {
       const colors = ['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#3b82f6', '#a855f7'];
       colors.forEach((c, i) => {
@@ -199,23 +214,24 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
   switch (arena) {
     case 'power_plant': {
       ctx.fillStyle = '#334155';
-      for (let x = 40; x < VIEW_WIDTH; x += 90) ctx.fillRect(x, 0, 10, FLOOR_Y);
+      for (let x = 40; x < VIEW_WIDTH; x += 90) ctx.fillRect(x, TOP, 10, FLOOR_Y - TOP);
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 2;
-      for (let x = 40; x < VIEW_WIDTH; x += 90) {
-        ctx.beginPath();
-        ctx.moveTo(x, 60);
-        ctx.lineTo(x + 90, 140);
-        ctx.moveTo(x + 90, 60);
-        ctx.lineTo(x, 140);
-        ctx.stroke();
-      }
+      for (const y of [-20, 60])
+        for (let x = 40; x < VIEW_WIDTH; x += 90) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 90, y + 80);
+          ctx.moveTo(x + 90, y);
+          ctx.lineTo(x, y + 80);
+          ctx.stroke();
+        }
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 3;
       for (let i = 0; i < 7; i++) {
         const x = 30 + i * 70 + r() * 20;
         ctx.beginPath();
-        ctx.moveTo(x, ARENA_TOP - 6);
+        ctx.moveTo(x, TOP + HUD_BAND);
         ctx.bezierCurveTo(x + 10, 80, x - 10, 100, x + 4, 110 + r() * 40);
         ctx.stroke();
       }
@@ -226,9 +242,9 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
     }
     case 'stadium': {
       ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(0, 70, VIEW_WIDTH, 90);
+      ctx.fillRect(0, -2, VIEW_WIDTH, 162);
       const crowd = ['#f87171', '#fde047', '#f8fafc', '#60a5fa', '#34d399', '#fb923c'];
-      for (let y = 76; y < 156; y += 9)
+      for (let y = 4; y < 156; y += 9)
         for (let x = 4; x < VIEW_WIDTH; x += 8) {
           ctx.fillStyle = crowd[Math.floor(r() * crowd.length)];
           ctx.beginPath();
@@ -254,13 +270,13 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
       break;
     }
     case 'dungeon': {
-      for (let y = 0; y < FLOOR_Y; y += 14)
-        for (let x = (y / 14) % 2 ? -14 : 0; x < VIEW_WIDTH; x += 28) {
+      for (let y = -84; y < FLOOR_Y; y += 14)
+        for (let x = Math.abs(y / 14) % 2 ? -14 : 0; x < VIEW_WIDTH; x += 28) {
           ctx.fillStyle = shade('#4b5563', (r() - 0.5) * 0.25);
           ctx.fillRect(x + 1, y + 1, 26, 12);
         }
       ctx.fillStyle = 'rgba(17,24,39,0.45)';
-      ctx.fillRect(0, 0, VIEW_WIDTH, FLOOR_Y);
+      ctx.fillRect(0, TOP, VIEW_WIDTH, FLOOR_Y - TOP);
       for (const x of [70, 410]) {
         ctx.fillStyle = '#78350f';
         ctx.fillRect(x - 2, 110, 4, 16);
@@ -273,7 +289,7 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
       ctx.strokeStyle = 'rgba(94,234,212,0.5)';
       ctx.lineWidth = 1;
       for (let x = 0; x < VIEW_WIDTH; x += 18) {
-        for (let y = FLOOR_Y + 6; y < VIEW_HEIGHT; y += 10) {
+        for (let y = FLOOR_Y + 6; y < WORLD_HEIGHT; y += 10) {
           ctx.beginPath();
           for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3;
@@ -287,7 +303,7 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
     }
     case 'concert': {
       for (const x of [ARENA_LEFT + 4, ARENA_RIGHT - 52])
-        for (let y = FLOOR_Y - 34; y > 90; y -= 34) {
+        for (let y = FLOOR_Y - 34; y > 20; y -= 34) {
           box(ctx, x, y, 48, 32, '#18181b');
           ctx.strokeStyle = '#52525b';
           ctx.lineWidth = 2;
@@ -312,12 +328,12 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
       for (let x = 0; x <= VIEW_WIDTH; x += 60) {
         ctx.beginPath();
         ctx.moveTo(x, FLOOR_Y);
-        ctx.lineTo(x, 50);
+        ctx.lineTo(x, -10);
         ctx.stroke();
       }
       ctx.beginPath();
-      ctx.moveTo(0, 50);
-      ctx.quadraticCurveTo(VIEW_WIDTH / 2, -10, VIEW_WIDTH, 50);
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(VIEW_WIDTH / 2, -70, VIEW_WIDTH, -10);
       ctx.stroke();
       const leaves = ['#ea580c', '#b45309', '#facc15', '#7c2d12'];
       for (let i = 0; i < 60; i++) {
@@ -361,7 +377,7 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
     case 'vault': {
       ctx.fillStyle = 'rgba(250,204,21,0.12)';
       for (let x = 0; x < VIEW_WIDTH; x += 24)
-        for (let y = 40; y < FLOOR_Y; y += 24) {
+        for (let y = -56; y < FLOOR_Y; y += 24) {
           starPath(ctx, x + 12, y + 12, 3);
           ctx.fill();
         }
@@ -394,7 +410,7 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
       for (let x = 0; x < VIEW_WIDTH; x += 30) {
         ctx.beginPath();
         ctx.moveTo(x, FLOOR_Y + 3);
-        ctx.lineTo(x, VIEW_HEIGHT);
+        ctx.lineTo(x, WORLD_HEIGHT);
         ctx.stroke();
       }
       break;
@@ -406,10 +422,10 @@ export function paintBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number): void
         g.addColorStop(0.5, '#facc15');
         g.addColorStop(1, '#a16207');
         ctx.fillStyle = g;
-        ctx.fillRect(x, 30, 40, FLOOR_Y - 30);
+        ctx.fillRect(x, TOP + HUD_BAND, 40, FLOOR_Y - TOP - HUD_BAND);
       }
       ctx.fillStyle = 'rgba(66,32,6,0.45)';
-      ctx.fillRect(0, 30, VIEW_WIDTH, FLOOR_Y - 30);
+      ctx.fillRect(0, TOP + HUD_BAND, VIEW_WIDTH, FLOOR_Y - TOP - HUD_BAND);
       for (const x of [80, 400]) {
         ctx.fillStyle = '#f8fafc';
         heartPath(ctx, x, 120, 10);
@@ -435,7 +451,38 @@ export const ARENA_IDS: readonly ArenaId[] = [
   'chaos_castle',
 ];
 
-/** Drop-in backdrops are 960 x 540 (2x the 480 x 270 view). */
+/**
+ * Fills the 4:3 view's headroom (screen y 0..HEADROOM) with a darkened mirror of the room's top band, so an older
+ * 16:9 drop-in image (painted for the 480x270 playfield) reaches the top of the screen. `res` is the canvas'
+ * pixels per logical pixel; the image must already be drawn at y = HEADROOM.
+ */
+export function mirrorHeadroom(ctx: Ctx2D, res: number): void {
+  const { width } = ctx.canvas;
+  const h = HEADROOM * res;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.translate(0, h);
+  ctx.scale(1, -1);
+  ctx.drawImage(ctx.canvas, 0, h, width, h, 0, 0, width, h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(0,0,0,0.5)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, h);
+  ctx.restore();
+}
+
+/** Paints the procedural room for the whole 4:3 view (headroom included) at `res` pixels per logical pixel. */
+export function paintStageBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number, res: number): void {
+  ctx.save();
+  ctx.scale(res, res);
+  ctx.translate(0, HEADROOM);
+  paintBackdrop(ctx, arena, variant);
+  ctx.restore();
+}
+
+/** Drop-in backdrops are 960 x 720 (2x the 4:3 480 x 360 view). */
 export const ARENA_TEMPLATE_WIDTH = VIEW_WIDTH * 2;
 export const ARENA_TEMPLATE_HEIGHT = VIEW_HEIGHT * 2;
 
@@ -446,33 +493,45 @@ export function arenaTemplatePath(arena: ArenaId, variant: number): string {
 }
 
 /**
- * A backdrop guide: the procedural room plus the floor line (y = 240), the side walls the fighters can't
- * pass, the ceiling, and the band the HUD covers. Painted at 2x.
+ * A backdrop guide for the 4:3 view: the procedural room plus the floor line, the side walls the fighters can't
+ * pass, the ceiling, the headroom above the playfield and the band the HUD covers. Painted at 2x.
  */
 export function paintArenaTemplate(ctx: Ctx2D, arena: ArenaId, variant: number): void {
+  paintStageBackdrop(ctx, arena, variant, 2);
   ctx.save();
   ctx.scale(2, 2);
-  paintBackdrop(ctx, arena, variant);
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.fillRect(0, 0, VIEW_WIDTH, 30);
+  ctx.fillRect(0, 0, VIEW_WIDTH, HUD_BAND);
+  ctx.translate(0, HEADROOM);
   ctx.strokeStyle = '#ff0000';
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 3]);
   ctx.beginPath();
   ctx.moveTo(0, FLOOR_Y + 0.5);
   ctx.lineTo(VIEW_WIDTH, FLOOR_Y + 0.5);
-  ctx.moveTo(ARENA_LEFT + 0.5, 0);
-  ctx.lineTo(ARENA_LEFT + 0.5, VIEW_HEIGHT);
-  ctx.moveTo(ARENA_RIGHT + 0.5, 0);
-  ctx.lineTo(ARENA_RIGHT + 0.5, VIEW_HEIGHT);
+  ctx.moveTo(ARENA_LEFT + 0.5, -HEADROOM);
+  ctx.lineTo(ARENA_LEFT + 0.5, WORLD_HEIGHT);
+  ctx.moveTo(ARENA_RIGHT + 0.5, -HEADROOM);
+  ctx.lineTo(ARENA_RIGHT + 0.5, WORLD_HEIGHT);
   ctx.moveTo(0, ARENA_TOP + 0.5);
   ctx.lineTo(VIEW_WIDTH, ARENA_TOP + 0.5);
+  ctx.stroke();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.moveTo(0, 0.5);
+  ctx.lineTo(VIEW_WIDTH, 0.5);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 7px sans-serif';
   ctx.textBaseline = 'top';
-  ctx.fillText('HUD (covered)', 4, 4);
+  ctx.fillText('HUD (covered)', 4, 4 - HEADROOM);
+  ctx.fillText(
+    'headroom: open sky above the playfield (bosses and jumps can reach it)',
+    ARENA_LEFT + 4,
+    HUD_BAND + 4 - HEADROOM,
+  );
+  ctx.fillText('playfield top', ARENA_LEFT + 4, 3);
   ctx.fillText('ceiling', ARENA_LEFT + 4, ARENA_TOP + 2);
   ctx.fillText('floor: feet stand on this line', ARENA_LEFT + 4, FLOOR_Y + 2);
   ctx.fillText('wall', 2, FLOOR_Y - 12);

@@ -5,7 +5,7 @@
  */
 import { loadedImage, loadImage } from '@shared/preload';
 import { CHARACTERS } from '../engine/characters';
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
+import { VIEW_WIDTH, WORLD_HEIGHT } from '../engine/constants';
 import {
   FINAL_NODE,
   isNodeCleared,
@@ -197,7 +197,7 @@ export type OverworldView = {
 };
 
 export function drawOverworld(ctx: Ctx2D, v: OverworldView): void {
-  ctx.drawImage(island(), 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.drawImage(island(), 0, 0, VIEW_WIDTH, WORLD_HEIGHT);
   const { save } = v;
   const anim = v.reducedMotion ? 0 : v.t;
   // A drop-in map paints its own paths and castle, so only the procedural island gets dotted lines.

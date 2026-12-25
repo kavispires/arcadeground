@@ -33,6 +33,10 @@
 >   the way; flyers swoop at their own height) instead of the short recoil hop. It stays in `recoil` until it lands
 >   (plus 0.15 s): immune to hits and harmless to touch, then it picks its next move. Shots and the Brigadeiro touch
 >   keep the short hop.
+> - **4:3 battles:** the battle view is `480 × 360` (`VIEW_HEIGHT`), not the spec's 16:9 `480 × 270`. The playfield
+>   keeps every 480×270 coordinate (`WORLD_HEIGHT`) and sits at the bottom; the `HEADROOM` (90 px) above it is open
+>   sky that high jumps, hops and flying bosses can reach, with the HUD over its top band. Procedural rooms extend
+>   into it; arena images are 960×720. The overworld map stays 16:9.
 > - **Brigadeiro (new power-up):** when you're already Powered, the `?` block gives a **Brigadeiro** instead of +500 (and
 >   +500 while one is running). It makes the hero invincible for 10 s (rainbow flicker, orbiting sparkles, faster
 >   music, a HUD countdown): boss hazards break on contact and tremors don't stun. The first touch on the boss always
@@ -47,7 +51,7 @@
 >   (512×1536; see `assets/items_fx/README.md`). Drica throws a star (`proj_star`), Flaviane a **Steaming Mug**
 >   (`proj_mug`, same flutter) instead of the Kiss-Heart (her boss still blows `proj_heart` kisses), and
 >   Kafladidristemarmaris holds `proj_chaos`. Platforms and zones use a new 4×5 props sheet
->   (`assets/props/props.png`), and each arena can take a 960×540 backdrop (`assets/arenas/<arena>.png`, the final
+>   (`assets/props/props.png`), and each arena can take a 960×720 (4:3) backdrop (`assets/arenas/<arena>.png`, the final
 >   boss one per phase). A cell left empty (or rows missing from an older, shorter sheet) keeps the procedural
 >   art; templates for all of them come from `yarn templates:boss-battles`. Hit effects are cells too: sparks,
 >   stars, shards and impact rings (painted white, tinted in game), the knockout twinkle and the CRIT! / +500

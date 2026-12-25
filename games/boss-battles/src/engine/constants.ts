@@ -5,7 +5,12 @@ export const FIXED_DT = 1 / 60;
 export const MAX_FRAME_DT = 0.05;
 
 export const VIEW_WIDTH = 480;
-export const VIEW_HEIGHT = 270;
+/** The 480x270 playfield every coordinate below lives in. */
+export const WORLD_HEIGHT = 270;
+/** Extra sky above the playfield so the battle view is 4:3; world y = 0 sits this far down the screen. */
+export const HEADROOM = 90;
+/** The 4:3 battle view (480x360). */
+export const VIEW_HEIGHT = WORLD_HEIGHT + HEADROOM;
 export const ARENA_LEFT = 16;
 export const ARENA_RIGHT = 464;
 export const ARENA_TOP = 36;

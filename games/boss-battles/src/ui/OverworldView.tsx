@@ -4,7 +4,7 @@ import { MenuButton } from '@shared/ui/kit';
 import { Home, Star, Swords, Users } from 'lucide-react';
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { CHARACTERS } from '../engine/characters';
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
+import { VIEW_WIDTH, WORLD_HEIGHT } from '../engine/constants';
 import {
   FINAL_NODE,
   hopNode,
@@ -210,7 +210,7 @@ export function OverworldView({
   const onCanvasClick = (event: MouseEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - rect.left) / rect.width) * VIEW_WIDTH;
-    const y = ((event.clientY - rect.top) / rect.height) * VIEW_HEIGHT;
+    const y = ((event.clientY - rect.top) / rect.height) * WORLD_HEIGHT;
     const hit = NODE_POSITIONS.findIndex((p) => Math.hypot(p.x - x, p.y - 8 - y) < 18);
     if (hit < 0 || !isNodeUnlocked(save, hit)) return;
     if (hit === node) onFight(hit);
@@ -235,7 +235,7 @@ export function OverworldView({
           <canvas
             ref={canvasRef}
             width={VIEW_WIDTH * RES}
-            height={VIEW_HEIGHT * RES}
+            height={WORLD_HEIGHT * RES}
             className="block size-full cursor-pointer"
             role="img"
             aria-label={t.canvas}

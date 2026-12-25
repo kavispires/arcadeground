@@ -4,9 +4,18 @@
  * zones use drop-in art when it's there (`assets/arenas/`, `assets/props/props.png`).
  */
 import { loadedImage, loadImage } from '@shared/preload';
-import { ARENA_LEFT, ARENA_RIGHT, ARENA_TOP, FLOOR_Y, VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
+import {
+  ARENA_LEFT,
+  ARENA_RIGHT,
+  ARENA_TOP,
+  FLOOR_Y,
+  HEADROOM,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
+  WORLD_HEIGHT,
+} from '../engine/constants';
 import type { ArenaId, BattleState, Platform, Zone } from '../engine/types';
-import { paintBackdrop } from './arenaArt';
+import { mirrorHeadroom, paintStageBackdrop } from './arenaArt';
 import type { Ctx2D } from './proceduralFallback';
 import { paintPlatformCode, paintZoneCode, platformFrame, platformRect, zoneRect } from './propsArt';
 import { CELL, frameCell, type PropFrame, SHEET_LAYOUTS } from './sheets';
@@ -36,11 +45,12 @@ function backdrop(arena: ArenaId, variant: number): HTMLCanvasElement {
     .map(customAssetUrl)
     .find((u) => u !== undefined);
   const img = url ? loadedImage(url) : undefined;
-  if (ctx && img) ctx.drawImage(img, 0, 0, c.width, c.height);
-  else if (ctx) {
-    ctx.scale(RES, RES);
-    paintBackdrop(ctx, arena, variant);
-  }
+  if (ctx && img && img.naturalHeight / img.naturalWidth >= 0.7) ctx.drawImage(img, 0, 0, c.width, c.height);
+  else if (ctx && img) {
+    // An older 16:9 image covers just the playfield.
+    ctx.drawImage(img, 0, HEADROOM * RES, c.width, WORLD_HEIGHT * RES);
+    mirrorHeadroom(ctx, RES);
+  } else if (ctx) paintStageBackdrop(ctx, arena, variant, RES);
   if (url && !img) {
     // Not preloaded yet: show the procedural room until the image arrives, then repaint.
     if (!pending.has(url)) {
@@ -59,9 +69,9 @@ export function arenaVariant(s: BattleState): number {
   return s.boss.isFinal ? s.boss.phase - 1 : 0;
 }
 
-/** Backdrop plus animated details and the per-phase sky tint. */
+/** Backdrop (covering the headroom above the playfield too) plus animated details and the per-phase sky tint. */
 export function drawArena(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: boolean): void {
-  ctx.drawImage(backdrop(s.arena, arenaVariant(s)), 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.drawImage(backdrop(s.arena, arenaVariant(s)), 0, -HEADROOM, VIEW_WIDTH, VIEW_HEIGHT);
   const anim = reducedMotion ? 0 : t;
   switch (s.arena) {
     case 'concert':
@@ -79,7 +89,7 @@ export function drawArena(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: 
     case 'power_plant':
       if (!reducedMotion && Math.floor(t * 3) % 5 === 0) {
         ctx.fillStyle = 'rgba(250,204,21,0.06)';
-        ctx.fillRect(0, 0, VIEW_WIDTH, FLOOR_Y);
+        ctx.fillRect(0, -HEADROOM, VIEW_WIDTH, FLOOR_Y + HEADROOM);
       }
       break;
     case 'cafe': {
@@ -122,7 +132,7 @@ export function drawArena(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: 
   const step = s.boss.phase - 1;
   if (step > 0 && !s.boss.isFinal) {
     ctx.fillStyle = `rgba(127,29,29,${0.08 * step})`;
-    ctx.fillRect(ARENA_LEFT, 0, ARENA_RIGHT - ARENA_LEFT, FLOOR_Y);
+    ctx.fillRect(ARENA_LEFT, -HEADROOM, ARENA_RIGHT - ARENA_LEFT, FLOOR_Y + HEADROOM);
   }
 }
 
@@ -163,10 +173,10 @@ export function drawTide(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: b
   if (s.tide.level >= FLOOR_Y + 8) return;
   ctx.fillStyle = 'rgba(20,184,166,0.55)';
   ctx.beginPath();
-  ctx.moveTo(ARENA_LEFT, VIEW_HEIGHT);
+  ctx.moveTo(ARENA_LEFT, WORLD_HEIGHT);
   for (let x = ARENA_LEFT; x <= ARENA_RIGHT; x += 8)
     ctx.lineTo(x, s.tide.level + (reducedMotion ? 0 : Math.sin(t * 3 + x * 0.08) * 1.5));
-  ctx.lineTo(ARENA_RIGHT, VIEW_HEIGHT);
+  ctx.lineTo(ARENA_RIGHT, WORLD_HEIGHT);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = 'rgba(224,242,254,0.8)';

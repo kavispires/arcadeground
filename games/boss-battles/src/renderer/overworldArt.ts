@@ -3,14 +3,14 @@
  * can paint it too. A drop-in `assets/overworld/map.png` (or `.jpg`) replaces the backdrop; the path, node pads,
  * markers, flags and hero are always drawn on top by the game at `NODE_POSITIONS`.
  */
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
+import { VIEW_WIDTH, WORLD_HEIGHT } from '../engine/constants';
 import { NODE_COUNT, NODE_POSITIONS } from '../engine/overworld';
 import type { Ctx2D } from './proceduralFallback';
 
 /** Map images are drawn at 2x the logical 480x270 view (any 16:9 size is scaled to fit). */
 export const MAP_SCALE = 2;
 export const MAP_WIDTH = VIEW_WIDTH * MAP_SCALE;
-export const MAP_HEIGHT = VIEW_HEIGHT * MAP_SCALE;
+export const MAP_HEIGHT = WORLD_HEIGHT * MAP_SCALE;
 /** The drop-in map: `map.png` or `map.jpg` (the first one found wins). */
 export const MAP_PATHS = ['overworld/map.png', 'overworld/map.jpg'] as const;
 export const MAP_TEMPLATE_PATH = 'overworld/_template/map_template.png';
@@ -23,16 +23,16 @@ export const MAP_COVERED: readonly { x: number; y: number; w: number; h: number;
 
 /** Paints the procedural island in logical coordinates (scale the context first for a bigger canvas). */
 export function paintIsland(ctx: Ctx2D): void {
-  const sea = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+  const sea = ctx.createLinearGradient(0, 0, 0, WORLD_HEIGHT);
   sea.addColorStop(0, '#1d4ed8');
   sea.addColorStop(1, '#0e7490');
   ctx.fillStyle = sea;
-  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.fillRect(0, 0, VIEW_WIDTH, WORLD_HEIGHT);
   ctx.strokeStyle = 'rgba(255,255,255,0.25)';
   ctx.lineWidth = 1;
   for (let i = 0; i < 40; i++) {
     const x = (i * 97) % VIEW_WIDTH;
-    const y = (i * 53) % VIEW_HEIGHT;
+    const y = (i * 53) % WORLD_HEIGHT;
     ctx.beginPath();
     ctx.arc(x, y, 5, Math.PI * 1.1, Math.PI * 1.9);
     ctx.stroke();
@@ -93,7 +93,7 @@ export function paintIsland(ctx: Ctx2D): void {
 export function paintMapTemplate(ctx: Ctx2D): void {
   paintIsland(ctx);
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.fillRect(0, 0, VIEW_WIDTH, WORLD_HEIGHT);
 
   ctx.strokeStyle = '#dc2626';
   ctx.lineWidth = 1;
