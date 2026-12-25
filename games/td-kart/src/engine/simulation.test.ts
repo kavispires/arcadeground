@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   BUMP_SPIN_TIME,
   FIXED_DT,
+  FUSION_TIME,
   INVULN_TIME,
   MINI_TURBO_CHARGE,
   RESCUE_TIME,
   SURFACE_SPEED,
 } from './constants';
 import { resolveBumps, stepKart, topSpeed } from './physics';
-import { cheatWin, drainEvents, humanKart, raceResults, stepRace } from './simulation';
+import { cheatWin, drainEvents, humanKart, raceResults, setPaused, skipFusion, stepRace } from './simulation';
 import { findSurface, human, input, makeRace, placeAt, racing } from './testHelpers';
 import { getTrack, makeProbe, probeTrack, sampleAhead, TRACKS } from './tracks';
 import type { GameEvent, RaceState } from './types';
@@ -37,6 +38,64 @@ describe('countdown', () => {
     expect(events.some((e) => e.type === 'go')).toBe(true);
     expect(state.phase).toBe('racing');
     expect(Math.hypot(k.x - start.x, k.y - start.y)).toBeGreaterThan(0);
+  });
+});
+
+describe('boss fusion', () => {
+  const showdown = () => makeRace({ mode: 'boss_showdown', trackId: 'fliperama_prism' });
+  const fusionTicks = Math.round(FUSION_TIME / FIXED_DT);
+
+  it('plays before the countdown and holds the race clock until it is done', () => {
+    const state = showdown();
+    expect(state.phase).toBe('fusion');
+    const k = human(state);
+    const start = { x: k.x, y: k.y };
+    const during = drive(state, fusionTicks - 2, input({ accel: true }));
+    expect(during.map((e) => e.type)).toEqual(['fusion']);
+    expect(state.phase).toBe('fusion');
+    expect(state.countdown).toBe(3);
+    expect(state.time).toBe(0);
+    expect({ x: k.x, y: k.y }).toEqual(start);
+    const after = drive(state, 4 + Math.round(3 / FIXED_DT), input({ accel: true }));
+    const types = after.map((e) => e.type);
+    expect(types.slice(0, 2)).toEqual(['fusion_end', 'countdown']);
+    expect(after.filter((e) => e.type === 'countdown').map((e) => e.type === 'countdown' && e.count)).toEqual(
+      [3, 2, 1],
+    );
+    expect(types).toContain('go');
+    expect(state.phase).toBe('racing');
+  });
+
+  it('only opens the Rainbow Showdown, not the 8-kart Prism race or other modes', () => {
+    expect(makeRace({ trackId: 'fliperama_prism' }).phase).toBe('countdown');
+    expect(makeRace({ mode: 'grand_prix' }).phase).toBe('countdown');
+    expect(makeRace({ mode: 'time_trial' }).phase).toBe('countdown');
+  });
+
+  it('can be skipped after a second (instantly on a retry), but not while paused', () => {
+    const state = showdown();
+    drive(state, 30);
+    expect(skipFusion(state)).toBe(false);
+    expect(skipFusion(showdown(), 0)).toBe(true);
+    drive(state, 40);
+    setPaused(state, true);
+    expect(skipFusion(state)).toBe(false);
+    setPaused(state, false);
+    expect(skipFusion(state)).toBe(true);
+    expect(state.phase).toBe('countdown');
+    expect(drainEvents(state)).toEqual([
+      { type: 'fusion_end', skipped: true },
+      { type: 'countdown', count: 3 },
+    ]);
+    expect(skipFusion(state, 0)).toBe(false);
+  });
+
+  it('still lets the SKIP cheat win the showdown', () => {
+    const state = showdown();
+    drive(state, 10);
+    expect(cheatWin(state)).toBe(true);
+    expect(state.phase).toBe('finished');
+    expect(raceResults(state)[0].isHuman).toBe(true);
   });
 });
 

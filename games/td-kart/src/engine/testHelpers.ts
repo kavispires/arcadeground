@@ -20,6 +20,7 @@ export function makeRace(overrides: Partial<RaceConfig> = {}): RaceState {
 /** Skips the countdown. */
 export function racing(state: RaceState): RaceState {
   state.phase = 'racing';
+  state.fusionTimer = 0;
   state.countdown = 0;
   return state;
 }

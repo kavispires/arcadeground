@@ -17,6 +17,8 @@ function stubPad(...held: number[]) {
   vi.stubGlobal('navigator', { getGamepads: () => [{ connected: true, buttons, axes: [0, 0] }] });
 }
 
+const showdown = { ...config, mode: 'boss_showdown', trackId: 'fliperama_prism', cpuRacers: [] } as const;
+
 describe('GameController', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -59,5 +61,41 @@ describe('GameController', () => {
     c.keyDown('Escape', false);
     expect(c.paused).toBe(false);
     expect(c.currentInput().steer).toBe(0);
+  });
+
+  it('confirm skips the boss fusion after a second without pausing or firing an item', () => {
+    const c = new GameController(showdown);
+    const wait = (seconds: number) => {
+      for (let t = 0; t < seconds * 60; t++) c.advance(1 / 60);
+    };
+    wait(0.5);
+    c.keyDown('Enter', false);
+    expect(c.paused).toBe(false);
+    expect(c.state.phase).toBe('fusion');
+    wait(0.6);
+    c.keyDown('Space', false);
+    expect(c.state.phase).toBe('countdown');
+    expect(c.currentInput().itemPressed).toBe(false);
+    c.keyDown('Enter', false);
+    expect(c.paused).toBe(true);
+  });
+
+  it('a pad A held from the menu cannot skip, and a skip press stays off the gas until released', () => {
+    stubPad(0);
+    const c = new GameController(showdown, { instantFusionSkip: true });
+    c.pollGamepad();
+    expect(c.state.phase).toBe('fusion');
+    stubPad();
+    c.pollGamepad();
+    stubPad(0);
+    c.pollGamepad();
+    expect(c.state.phase).toBe('countdown');
+    c.pollGamepad();
+    expect(c.currentInput().accel).toBe(false);
+    stubPad();
+    c.pollGamepad();
+    stubPad(0);
+    c.pollGamepad();
+    expect(c.currentInput().accel).toBe(true);
   });
 });

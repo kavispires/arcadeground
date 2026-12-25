@@ -24,6 +24,7 @@ import { tdKartText } from './i18n/text';
 import { type RaceSetup, useSaveStore } from './state/useSaveStore';
 import { ChooseRacer } from './ui/ChooseRacer';
 import { CupSelect } from './ui/CupSelect';
+import { FusionReveal } from './ui/FusionReveal';
 import { GameCanvas } from './ui/GameCanvas';
 import { GameController } from './ui/gameController';
 import { CALLOUTS, type Callout, formatTime, Hud, Officials } from './ui/Hud';
@@ -49,7 +50,8 @@ type Screen = 'title' | 'setup' | 'sprites' | 'podium';
 /** A Grand Prix in progress: the cup, the race index (0-2) and the standings before that race. */
 type GpRun = { cup: CupId; race: number; standings: Standing[] };
 
-type Session = { id: number; config: RaceConfig; gp: GpRun | null };
+/** `instantFusionSkip`: the boss fusion was already seen this visit, so it can be skipped right away. */
+type Session = { id: number; config: RaceConfig; gp: GpRun | null; instantFusionSkip: boolean };
 
 /** What the results card shows once the race is over (recorded exactly once per session). */
 type Finish = {
@@ -147,6 +149,7 @@ export function App() {
     null,
   );
   const sessionCount = useRef(0);
+  const fusionSeen = useRef(false);
   const calloutCount = useRef(0);
   const minimapRef = useRef<HTMLCanvasElement>(null);
   const progress = save.progress;
@@ -168,7 +171,13 @@ export function App() {
   useEffect(() => () => sound.dispose(), [sound]);
 
   const controller = useMemo(
-    () => (session ? new GameController(session.config, { cheats: debug }) : null),
+    () =>
+      session
+        ? new GameController(session.config, {
+            cheats: debug,
+            instantFusionSkip: session.instantFusionSkip,
+          })
+        : null,
     [session, debug],
   );
 
@@ -200,19 +209,25 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [session]);
 
+  // The Rainbow Showdown's boss fusion plays over silence; the boss song starts with the countdown.
+  const fusion = session?.config.mode === 'boss_showdown' && (!hud || hud.phase === 'fusion');
   const song: SongId =
     screen === 'podium' ? 'podium' : session && brigadeiroRush(hud) ? 'brigadeiro' : songFor(session?.config);
   useEffect(() => {
     sound.muted = save.muted;
     sound.setEffectsVolume(save.muted ? 0 : save.effectsVolume / 100);
     const update = () => {
+      if (fusion) {
+        sound.stopMusic();
+        return;
+      }
       const level = !session ? 0.5 : paused || raceOver ? 0.25 : 0.6;
       sound.setMusic(song, save.muted || document.hidden ? 0 : level * (save.musicVolume / 100));
     };
     update();
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
-  }, [sound, save.muted, save.effectsVolume, save.musicVolume, song, session, paused, raceOver]);
+  }, [sound, save.muted, save.effectsVolume, save.musicVolume, song, session, paused, raceOver, fusion]);
 
   useEffect(() => {
     const unlock = () => sound.unlock();
@@ -244,6 +259,9 @@ export function App() {
     (config: RaceConfig, gp: GpRun | null) => {
       sound.unlock();
       sessionCount.current += 1;
+      const boss = config.mode === 'boss_showdown';
+      const instantFusionSkip = boss && fusionSeen.current;
+      if (boss) fusionSeen.current = true;
       setHud(null);
       setPaused(false);
       setFinish(null);
@@ -253,6 +271,7 @@ export function App() {
         id: sessionCount.current,
         config: { ...config, seed: `${Date.now()}-${sessionCount.current}` },
         gp,
+        instantFusionSkip,
       });
     },
     [sound],
@@ -544,6 +563,9 @@ export function App() {
           paused={paused}
           onCalloutDone={() => setCallout(null)}
         />
+        {hud?.phase === 'fusion' && (
+          <FusionReveal instantSkip={session.instantFusionSkip} onSkip={() => controller.skipFusion()} />
+        )}
         {!raceOver && (
           <button
             type="button"

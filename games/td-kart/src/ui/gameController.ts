@@ -1,7 +1,7 @@
 import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
-import { cheatWin, createRace, drainEvents, setPaused, stepRace } from '../engine/simulation';
+import { cheatWin, createRace, drainEvents, setPaused, skipFusion, stepRace } from '../engine/simulation';
 import type { GameEvent, InputState, RaceConfig, RaceState } from '../engine/types';
 
 export type Control = 'left' | 'right' | 'gas' | 'brake' | 'drift' | 'item' | 'aimUp' | 'aimDown';
@@ -26,6 +26,9 @@ const KEY_CONTROLS: Record<string, Control[]> = {
   KeyJ: ['item'],
 };
 const PAUSE_KEYS = new Set(['KeyP', 'Escape', 'Enter']);
+/** Confirm keys skip the boss fusion (Enter pauses again once the countdown starts). */
+const SKIP_KEYS = new Set(['Enter', 'Space']);
+const PAD_A = 0;
 const MUTE_KEY = 'KeyM';
 
 /** Xbox layout: A / RT gas, B / LT brake, X / Y item, LB / RB hop-drift. */
@@ -68,8 +71,11 @@ export class GameController {
   private latched = new Set<Button>();
   private suppressedPad = new Set<number>();
   private padStartHeld = false;
+  /** Starts held so a confirm press still down from the menu that launched the race can't skip the fusion. */
+  private padSkipHeld = true;
   private accumulator = 0;
   private cheat: CheatCode | null;
+  private fusionSkipAfter: number | undefined;
   private readonly input: InputState = {
     steer: 0,
     accel: false,
@@ -81,9 +87,23 @@ export class GameController {
     pausePressed: false,
   };
 
-  constructor(config: RaceConfig, { cheats = false }: { cheats?: boolean } = {}) {
+  /** `instantFusionSkip`: the boss fusion was already seen, so it can be skipped from its first frame. */
+  constructor(
+    config: RaceConfig,
+    { cheats = false, instantFusionSkip = false }: { cheats?: boolean; instantFusionSkip?: boolean } = {},
+  ) {
     this.state = createRace(config);
     this.cheat = cheats ? new CheatCode(() => cheatWin(this.state)) : null;
+    this.fusionSkipAfter = instantFusionSkip ? 0 : undefined;
+  }
+
+  private get inFusion(): boolean {
+    return this.state.phase === 'fusion' && !this.paused;
+  }
+
+  /** Confirm (Enter / Space, pad A / Menu, a tap on the reveal) skips the boss fusion to the countdown. */
+  skipFusion(): boolean {
+    return skipFusion(this.state, this.fusionSkipAfter);
   }
 
   get paused(): boolean {
@@ -93,6 +113,10 @@ export class GameController {
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
   keyDown(code: string, repeat: boolean): boolean {
     if (this.cheat?.key(code, repeat, !this.paused)) return true;
+    if (this.inFusion && SKIP_KEYS.has(code)) {
+      if (!repeat) this.skipFusion();
+      return true;
+    }
     if (isPauseKey(code)) {
       if (!repeat) this.togglePause();
       return true;
@@ -159,10 +183,12 @@ export class GameController {
   pollGamepad(): void {
     const pad = connectedGamepad();
     const paused = this.paused;
+    const fusion = this.inFusion;
     const next = new Set<Control>();
     for (const [index, control] of PAD_BUTTONS) {
       if (!padPressed(pad, index)) this.suppressedPad.delete(index);
-      else if (paused) this.suppressedPad.add(index);
+      // A pressed to skip the fusion stays off the gas until it is released.
+      else if (paused || (fusion && index === PAD_A)) this.suppressedPad.add(index);
       else if (!this.suppressedPad.has(index)) next.add(control);
     }
     this.padSteer = 0;
@@ -180,7 +206,10 @@ export class GameController {
     }
     this.cheat?.pad(pad, !paused);
     const start = padPressed(pad, PAD_START);
-    if (start && !this.padStartHeld && pad) this.togglePause();
+    const confirm = !!pad && (start || padPressed(pad, PAD_A));
+    if (fusion && confirm && !this.padSkipHeld) this.skipFusion();
+    else if (start && !this.padStartHeld && pad && !fusion) this.togglePause();
+    this.padSkipHeld = confirm;
     this.padStartHeld = start;
     this.pad = next;
   }

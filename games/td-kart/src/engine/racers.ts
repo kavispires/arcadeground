@@ -144,6 +144,8 @@ export const RACER_IDS = Object.keys(RACERS) as RacerId[];
 /** The 9 friends you can pick on first launch (the boss is secret). */
 export const PLAYABLE_IDS: readonly RacerId[] = RACER_IDS.filter((id) => !RACERS[id].isSecretBoss);
 export const BOSS_ID: RacerId = 'kafladidristemarmaris';
+/** The boss is a fusion of every friend except Bia (shown converging before the Rainbow Showdown). */
+export const FUSION_MEMBERS: readonly RacerId[] = PLAYABLE_IDS.filter((id) => id !== 'bia');
 
 export const EQUAL_STATS: Stats = { speed: 3, accel: 3, handling: 3, weight: 3 };
 

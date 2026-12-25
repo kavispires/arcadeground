@@ -5,6 +5,8 @@ import {
   DEFAULT_LAPS,
   FINISH_OUTRO,
   FIXED_DT,
+  FUSION_SKIP_AFTER,
+  FUSION_TIME,
   MAX_RACE_TIME,
   WRONG_WAY_DELAY,
 } from './constants';
@@ -86,14 +88,20 @@ function makeKart(
   };
 }
 
-/** Builds a race on the grid, ready for the 3-2-1 countdown. Deterministic for a given seed. */
+/**
+ * Builds a race on the grid, ready for the 3-2-1 countdown (the Rainbow Showdown first plays the boss
+ * fusion). Deterministic for a given seed.
+ */
 export function createRace(config: RaceConfig): RaceState {
   const track = getTrack(config.trackId);
+  const timeTrial = config.mode === 'time_trial';
+  const boss = config.mode === 'boss_showdown';
   const state: RaceState = {
     config,
     laps: config.laps ?? track.def.laps ?? DEFAULT_LAPS,
-    phase: 'countdown',
+    phase: boss ? 'fusion' : 'countdown',
     paused: false,
+    fusionTimer: boss ? FUSION_TIME : 0,
     countdown: COUNTDOWN_TIME,
     time: 0,
     tick: 0,
@@ -108,8 +116,6 @@ export function createRace(config: RaceConfig): RaceState {
     endTimer: 0,
     events: [],
   };
-  const timeTrial = config.mode === 'time_trial';
-  const boss = config.mode === 'boss_showdown';
   const cpus = timeTrial ? [] : boss ? (['kafladidristemarmaris'] as RacerId[]) : [...config.cpuRacers];
   const count = cpus.length + 1;
   // The player starts mid-pack (5th of 8), behind the boss in the showdown, alone in Time Trial.
@@ -269,12 +275,46 @@ function finalize(state: RaceState): void {
   state.events.push({ type: 'race_end' });
 }
 
+function holdGrid(state: RaceState): void {
+  for (const k of state.karts) {
+    k.prevX = k.x;
+    k.prevY = k.y;
+    k.prevAngle = k.angle;
+  }
+}
+
+function endFusion(state: RaceState, skipped: boolean): void {
+  state.fusionTimer = 0;
+  state.phase = 'countdown';
+  state.events.push({ type: 'fusion_end', skipped });
+  state.events.push({ type: 'countdown', count: Math.ceil(state.countdown) });
+}
+
+/**
+ * Skips the boss fusion straight to the countdown once it has played `minElapsed` seconds. Returns false
+ * outside the fusion, while paused, or too early.
+ */
+export function skipFusion(state: RaceState, minElapsed = FUSION_SKIP_AFTER): boolean {
+  if (state.phase !== 'fusion' || state.paused) return false;
+  if (FUSION_TIME - state.fusionTimer < minElapsed - 1e-9) return false;
+  endFusion(state, true);
+  return true;
+}
+
 /** Advances the race by one fixed tick. `input` drives the human kart. */
 export function stepRace(state: RaceState, input: InputState): void {
   if (state.paused || state.phase === 'finished') return;
   const dt = FIXED_DT;
   const track = trackOf(state);
   state.tick++;
+
+  if (state.phase === 'fusion') {
+    if (state.tick === 1) state.events.push({ type: 'fusion' });
+    state.fusionTimer -= dt;
+    if (state.fusionTimer <= 1e-9) endFusion(state, false);
+    holdGrid(state);
+    return;
+  }
 
   if (state.phase === 'countdown') {
     if (state.tick === 1) state.events.push({ type: 'countdown', count: Math.ceil(state.countdown) });
@@ -288,11 +328,7 @@ export function stepRace(state: RaceState, input: InputState): void {
     } else if (after < before) {
       state.events.push({ type: 'countdown', count: after });
     }
-    for (const k of state.karts) {
-      k.prevX = k.x;
-      k.prevY = k.y;
-      k.prevAngle = k.angle;
-    }
+    holdGrid(state);
     return;
   }
 
@@ -340,6 +376,10 @@ export function cheatWin(state: RaceState): boolean {
   if (state.phase === 'finished' || state.phase === 'finishing') return false;
   const human = humanKart(state);
   if (!human) return false;
+  if (state.phase === 'fusion') {
+    state.fusionTimer = 0;
+    state.events.push({ type: 'fusion_end', skipped: true });
+  }
   human.finished = true;
   human.lap = state.laps + 1;
   human.finishTimeMs = Math.round(state.time * 1000);

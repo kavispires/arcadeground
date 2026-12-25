@@ -18,7 +18,9 @@ export class SoundEngine {
   private effectsVolume = 1;
   private noise: AudioBuffer | null = null;
   private music = createMusicPlayer();
-  private song: SongId = 'menu';
+  private song: SongId | null = 'menu';
+  /** The boss fusion's riser and impact, on their own gain so a skip or pause can cut them. */
+  private fusionBus: GainNode | null = null;
   private musicVolume = 0;
   private musicRate = 1;
   private nextRouletteTick = 0;
@@ -38,6 +40,13 @@ export class SoundEngine {
     this.song = song;
     this.musicVolume = volume;
     if (this.ctx && this.master) this.music.play(this.ctx, this.master, song, volume);
+  }
+
+  /** Stops the soundtrack, so the next `setMusic` starts its song from the top (after the boss fusion). */
+  stopMusic(): void {
+    this.song = null;
+    this.musicVolume = 0;
+    this.music.stop();
   }
 
   setMusicRate(rate: number): void {
@@ -70,7 +79,7 @@ export class SoundEngine {
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
     this.music.setRate(this.ctx, this.musicRate);
-    this.setMusic(this.song, this.musicVolume);
+    if (this.song) this.setMusic(this.song, this.musicVolume);
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
@@ -131,6 +140,7 @@ export class SoundEngine {
     wave: Wave = 'square',
     volume = 0.2,
     delay = 0,
+    out?: AudioNode,
   ) {
     if (this.silent || !this.ctx || !this.effects) return;
     const t = this.ctx.currentTime + delay;
@@ -141,7 +151,7 @@ export class SoundEngine {
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    osc.connect(gain).connect(this.effects);
+    osc.connect(gain).connect(out ?? this.effects);
     osc.start(t);
     osc.stop(t + duration + 0.02);
   }
@@ -152,6 +162,7 @@ export class SoundEngine {
     filterFreq: number,
     delay = 0,
     type: BiquadFilterType = 'bandpass',
+    out?: AudioNode,
   ) {
     if (this.silent || !this.ctx || !this.effects || !this.noise) return;
     const t = this.ctx.currentTime + delay;
@@ -163,7 +174,10 @@ export class SoundEngine {
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    source.connect(filter).connect(gain).connect(this.effects);
+    source
+      .connect(filter)
+      .connect(gain)
+      .connect(out ?? this.effects);
     source.start(t);
     source.stop(t + duration + 0.02);
   }
@@ -174,6 +188,34 @@ export class SoundEngine {
     });
   }
 
+  /** The fusion: a rising sweep under the converging friends, then the impact as the boss appears. */
+  private fusion(): void {
+    if (this.silent || !this.ctx || !this.effects) return;
+    this.cutFusion();
+    const bus = this.ctx.createGain();
+    bus.connect(this.effects);
+    this.fusionBus = bus;
+    this.tone(70, 420, 1.55, 'sawtooth', 0.12, 0, bus);
+    this.tone(140, 840, 1.55, 'triangle', 0.1, 0, bus);
+    [262, 294, 330, 392, 440, 523, 587, 659].forEach((f, i) => {
+      this.tone(f, f, 0.18, 'triangle', 0.12, 0.35 + i * 0.14, bus);
+    });
+    this.hiss(1.5, 0.09, 1800, 0.1, 'highpass', bus);
+    this.tone(110, 38, 0.9, 'sine', 0.5, 1.6, bus);
+    this.hiss(0.7, 0.3, 900, 1.6, 'lowpass', bus);
+    this.hiss(0.35, 0.16, 4200, 1.6, 'bandpass', bus);
+    for (const f of [175, 262, 349, 523]) this.tone(f, f, 0.8, 'square', 0.06, 1.62, bus);
+  }
+
+  /** Fades out whatever is left of the fusion sounds (skipped, paused or over). */
+  cutFusion(): void {
+    const bus = this.fusionBus;
+    if (!bus || !this.ctx) return;
+    bus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+    window.setTimeout(() => bus.disconnect(), 400);
+    this.fusionBus = null;
+  }
+
   play(events: readonly GameEvent[]): void {
     if (this.silent) return;
     const me = this.playerId;
@@ -181,6 +223,12 @@ export class SoundEngine {
     for (const e of events) {
       const mine = 'kartId' in e && e.kartId === me;
       switch (e.type) {
+        case 'fusion':
+          this.fusion();
+          break;
+        case 'fusion_end':
+          if (e.skipped) this.cutFusion();
+          break;
         case 'countdown':
           this.tone(440, 440, 0.18, 'square', 0.14);
           break;

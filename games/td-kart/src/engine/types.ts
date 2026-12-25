@@ -283,9 +283,12 @@ export type RaceConfig = {
   autopilot?: boolean;
 };
 
-export type RacePhase = 'countdown' | 'racing' | 'finishing' | 'finished';
+/** `fusion`: the Rainbow Showdown's opening, where the friends fuse into the boss (before the countdown). */
+export type RacePhase = 'fusion' | 'countdown' | 'racing' | 'finishing' | 'finished';
 
 export type GameEvent =
+  | { type: 'fusion' }
+  | { type: 'fusion_end'; skipped: boolean }
   | { type: 'countdown'; count: number }
   | { type: 'go' }
   | { type: 'lap'; kartId: string; lap: number; final: boolean; lapMs: number }
@@ -321,6 +324,8 @@ export type RaceState = {
   laps: number;
   phase: RacePhase;
   paused: boolean;
+  /** Seconds left in the boss fusion reveal (0 outside the Rainbow Showdown). */
+  fusionTimer: number;
   /** Seconds left before GO. */
   countdown: number;
   /** Seconds since GO. */

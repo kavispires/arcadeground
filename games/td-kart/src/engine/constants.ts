@@ -101,6 +101,10 @@ export const LANE_WAVE_LIFE = 2.2;
 export const D20_SHELL_SPEED = 175;
 
 export const COUNTDOWN_TIME = 3;
+/** The Rainbow Showdown opens with the friends fusing into the boss before the countdown. */
+export const FUSION_TIME = 4;
+/** The fusion can be skipped once it has played this long (instantly on a retry). */
+export const FUSION_SKIP_AFTER = 1;
 /** Seconds the field keeps racing after the player crosses the line. */
 export const FINISH_OUTRO = 3;
 export const MAX_RACE_TIME = 600;

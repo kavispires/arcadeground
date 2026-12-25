@@ -64,6 +64,10 @@ const en = {
     time: 'Time',
     pauseButton: 'Pause',
     rotate: 'Rotate to landscape for the best race.',
+    fusion: (boss: string) => `The friends fuse into ${boss}`,
+    fusionTagline: 'Eight friends. One boss.',
+    skip: 'Skip',
+    tapToSkip: 'Tap to skip',
   },
   touch: {
     left: 'Steer left',
@@ -217,6 +221,10 @@ export const tdKartText: Localized<TdKartText> = {
       time: 'Tempo',
       pauseButton: 'Pausar',
       rotate: 'Gire para a horizontal para correr melhor.',
+      fusion: (boss) => `Os amigos se fundem em ${boss}`,
+      fusionTagline: 'Oito amigos. Um chefão.',
+      skip: 'Pular',
+      tapToSkip: 'Toque para pular',
     },
     touch: {
       left: 'Virar à esquerda',

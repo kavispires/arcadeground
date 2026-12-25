@@ -86,8 +86,9 @@ export function GameCanvas({ controller, sound, onHud, onEvents, minimapRef, chi
       if (mini) drawMinimap(mini, state, track);
       const hud = hudSnapshot(state);
       const human = humanKart(state);
+      if (controller.paused && state.phase === 'fusion') sound.cutFusion();
       sound.setEngine(
-        controller.paused || state.phase === 'finished' || !human
+        controller.paused || state.phase === 'finished' || state.phase === 'fusion' || !human
           ? null
           : Math.abs(human.speed) / BASE_TOP_SPEED,
       );

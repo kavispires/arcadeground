@@ -147,6 +147,171 @@ body {
   }
 }
 
+/*
+ * Rainbow Showdown opening (engine phase `fusion`, FUSION_TIME long): the eight friends fly in, hold, and
+ * converge (~1.6 s) under a white flash; Kafladidristemarmaris rises, his name lands, and the reveal fades
+ * into the countdown. As in Kabum!'s boss fusion.
+ */
+.fusion-out {
+  animation: kart-fade-out 0.45s calc(var(--fusion-time) - 0.45s) both;
+}
+
+.fusion-echo {
+  animation: fusion-converge 1.55s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+.fusion-ring {
+  animation:
+    fusion-spin 2.4s linear infinite,
+    fusion-ring 1.2s 1.35s both;
+}
+
+.fusion-flash {
+  animation: fusion-flash 0.6s 1.45s both;
+}
+
+.fusion-arrival {
+  animation: fusion-rise 0.6s 1.6s both;
+}
+
+.fusion-title {
+  animation: fusion-rise 0.5s 1.9s both;
+}
+
+.fusion-pulse {
+  animation: fusion-pulse 0.9s 2.2s ease-in-out infinite alternate;
+}
+
+.fusion-hint {
+  animation: kart-fade-in 0.3s var(--fusion-skip) both;
+}
+
+[data-paused="true"]
+  :is(
+    .fusion-out,
+    .fusion-echo,
+    .fusion-ring,
+    .fusion-flash,
+    .fusion-arrival,
+    .fusion-title,
+    .fusion-pulse,
+    .fusion-hint
+  ) {
+  animation-play-state: paused;
+}
+
+@keyframes fusion-converge {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--echo-x) * 1.5), calc(var(--echo-y) * 1.5)) scale(0.7);
+  }
+  25%,
+  60% {
+    opacity: 1;
+    filter: brightness(1);
+    transform: translate(var(--echo-x), var(--echo-y)) scale(1);
+  }
+  100% {
+    opacity: 0.6;
+    filter: brightness(3);
+    transform: translate(0, 0) scale(0.2) rotate(180deg);
+  }
+}
+
+@keyframes fusion-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes fusion-ring {
+  0% {
+    scale: 0.4;
+  }
+  40% {
+    scale: 1.6;
+  }
+  100% {
+    scale: 1.15;
+  }
+}
+
+@keyframes fusion-flash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fusion-rise {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fusion-pulse {
+  to {
+    scale: 1.05;
+  }
+}
+
+@keyframes kart-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: the friends cross-fade into the boss in place. */
+@keyframes fusion-echo-fade {
+  0% {
+    opacity: 0;
+    transform: translate(var(--echo-x), var(--echo-y));
+  }
+  20%,
+  60% {
+    opacity: 1;
+    transform: translate(var(--echo-x), var(--echo-y));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--echo-x), var(--echo-y));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fusion-echo {
+    animation: fusion-echo-fade 1.8s linear both;
+  }
+  .fusion-flash {
+    display: none;
+  }
+  .fusion-ring,
+  .fusion-pulse {
+    animation: none;
+  }
+  .fusion-arrival,
+  .fusion-title {
+    animation: kart-fade-in 0.7s 1.2s both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kart-callout {
     animation-name: kart-fade;

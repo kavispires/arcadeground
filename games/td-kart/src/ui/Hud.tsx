@@ -101,7 +101,7 @@ export function Hud({
       className="pointer-events-none absolute inset-0 font-display text-white select-none"
       data-paused={paused}
     >
-      {hud && hud.phase !== 'countdown' && (
+      {hud && hud.phase !== 'countdown' && hud.phase !== 'fusion' && (
         <>
           <div className="absolute top-[3%] left-[2%]">
             <ItemSlot item={hud.item} count={hud.itemCount} rolling={hud.rolling} paused={paused} />
