@@ -44,16 +44,18 @@ export function SwapHero({
   current,
   onPick,
   onClose,
+  heading,
 }: {
   ids: readonly CharacterId[];
   current: CharacterId | null;
   onPick: (id: CharacterId) => void;
   onClose: () => void;
+  heading?: string;
 }) {
   const t = useTranslation(bossBattlesText).swap;
   return (
     <Overlay wide>
-      <h2 className="font-display text-3xl font-black text-accent-bright">{t.heading}</h2>
+      <h2 className="font-display text-3xl font-black text-accent-bright">{heading ?? t.heading}</h2>
       <div className="grid w-full grid-cols-3 gap-2 sm:grid-cols-5">
         {heroOrder(ids).map((id) => {
           const c = CHARACTERS[id];

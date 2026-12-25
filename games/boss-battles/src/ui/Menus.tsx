@@ -4,7 +4,7 @@ import { useTranslation } from '@shared/i18n';
 import type { Binding, ControlRow } from '@shared/ui/controls';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
 import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
-import { HelpCircle, Map as MapIcon, MonitorPlay, ScanEye, Star } from 'lucide-react';
+import { HelpCircle, Map as MapIcon, MonitorPlay, ScanEye, Star, Swords } from 'lucide-react';
 import { useState } from 'react';
 import { CHARACTERS } from '../engine/characters';
 import type { ClearOutcome } from '../engine/overworld';
@@ -59,6 +59,7 @@ export function Title({
   save,
   debugTools,
   onPlay,
+  onFree,
   onDemo,
   onSettings,
   onHowTo,
@@ -69,6 +70,7 @@ export function Title({
   save: SaveData;
   debugTools: boolean;
   onPlay: () => void;
+  onFree: () => void;
   onDemo: () => void;
   onSettings: () => void;
   onHowTo: () => void;
@@ -95,6 +97,11 @@ export function Title({
         <MenuButton primary autoFocus onClick={onPlay}>
           <span className="inline-flex items-center gap-2">
             <MapIcon className="size-5" aria-hidden="true" /> {t.play}
+          </span>
+        </MenuButton>
+        <MenuButton onClick={onFree}>
+          <span className="inline-flex items-center gap-2">
+            <Swords className="size-5" aria-hidden="true" /> {t.freeBattle}
           </span>
         </MenuButton>
         <div className="flex flex-wrap justify-center gap-2">
@@ -166,11 +173,13 @@ export function PauseOverlay({
   onRetry,
   onSettings,
   onQuit,
+  quitLabel,
 }: {
   onResume: () => void;
   onRetry: () => void;
   onSettings: () => void;
   onQuit: () => void;
+  quitLabel?: string;
 }) {
   const t = useTranslation(bossBattlesText).pause;
   return (
@@ -182,7 +191,7 @@ export function PauseOverlay({
         </MenuButton>
         <MenuButton onClick={onRetry}>{t.retry}</MenuButton>
         <SettingsButton onClick={onSettings} />
-        <MenuButton onClick={onQuit}>{t.quit}</MenuButton>
+        <MenuButton onClick={onQuit}>{quitLabel ?? t.quit}</MenuButton>
       </div>
       <ControlsHelp />
     </Overlay>
@@ -232,12 +241,14 @@ export function DefeatOverlay({
   onRetry,
   onRetryPhase4,
   onQuit,
+  quitLabel,
 }: {
   bossId: CharacterId;
   canRetryPhase4: boolean;
   onRetry: () => void;
   onRetryPhase4: () => void;
   onQuit: () => void;
+  quitLabel?: string;
 }) {
   const t = useTranslation(bossBattlesText).defeat;
   return (
@@ -254,7 +265,7 @@ export function DefeatOverlay({
           {t.retry}
         </MenuButton>
         <MenuButton back onClick={onQuit}>
-          {t.overworld}
+          {quitLabel ?? t.overworld}
         </MenuButton>
       </div>
     </Overlay>
@@ -286,6 +297,40 @@ export function GameComplete({ stars, onContinue }: { stars: number; onContinue:
       <MenuButton primary autoFocus onClick={onContinue}>
         {t.continue}
       </MenuButton>
+    </Overlay>
+  );
+}
+
+/** A Free Battle win: time and score only (nothing is recorded). */
+export function FreeWinOverlay({
+  bossId,
+  time,
+  score,
+  onAgain,
+  onBack,
+}: {
+  bossId: CharacterId;
+  time: number;
+  score: number;
+  onAgain: () => void;
+  onBack: () => void;
+}) {
+  const text = useTranslation(bossBattlesText);
+  const boss = CHARACTERS[bossId];
+  return (
+    <Overlay>
+      <h2 className="font-display text-3xl font-black text-accent-bright">{text.free.won(boss.name)}</h2>
+      <p className="font-mono text-sm text-white/80 tabular-nums">
+        {text.recruit.time(Math.floor(time))} · {text.recruit.score(score)}
+      </p>
+      <div className="grid w-full gap-2">
+        <MenuButton primary autoFocus onClick={onAgain}>
+          {text.free.again}
+        </MenuButton>
+        <MenuButton back onClick={onBack}>
+          {text.free.another}
+        </MenuButton>
+      </div>
     </Overlay>
   );
 }

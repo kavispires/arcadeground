@@ -10,6 +10,7 @@ const en = {
     progress: (cleared: number, stars: number) => `Bosses cleared ${cleared} / 9 · No-Hit stars ${stars}`,
     party: 'Party mode: every node and hero unlocked',
     play: 'Campaign',
+    freeBattle: 'Free Battle',
     howToPlay: 'How to play',
     sprites: 'Sprites',
     unlockAll: 'Unlock all (Party Mode)',
@@ -25,6 +26,15 @@ const en = {
   swap: {
     heading: 'Swap hero',
     close: 'Back',
+  },
+  free: {
+    heading: 'Free Battle',
+    intro: 'Pick any boss, then your hero. Nothing here counts toward the campaign.',
+    pickHero: 'Pick your hero',
+    back: 'Back',
+    won: (boss: string) => `${boss} defeated!`,
+    again: 'Fight again',
+    another: 'Choose another fight',
   },
   overworld: {
     heading: 'Island Map',
@@ -225,6 +235,7 @@ export const bossBattlesText: Localized<BossBattlesText> = {
       progress: (cleared, stars) => `Chefões vencidos ${cleared} / 9 · Estrelas sem dano ${stars}`,
       party: 'Modo festa: todas as fases e heróis liberados',
       play: 'Campanha',
+      freeBattle: 'Batalha Livre',
       howToPlay: 'Como jogar',
       sprites: 'Sprites',
       unlockAll: 'Liberar tudo (modo festa)',
@@ -240,6 +251,15 @@ export const bossBattlesText: Localized<BossBattlesText> = {
     swap: {
       heading: 'Trocar herói',
       close: 'Voltar',
+    },
+    free: {
+      heading: 'Batalha Livre',
+      intro: 'Escolha qualquer chefão e depois o seu herói. Nada aqui conta para a campanha.',
+      pickHero: 'Escolha o seu herói',
+      back: 'Voltar',
+      won: (boss) => `${boss} derrotado!`,
+      again: 'Lutar de novo',
+      another: 'Escolher outra luta',
     },
     overworld: {
       heading: 'Mapa da Ilha',

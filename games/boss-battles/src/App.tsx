@@ -23,9 +23,18 @@ import { bossBattlesText } from './i18n/text';
 import { useSaveStore } from './state/useSaveStore';
 import { type Banner, BannerCallout, BattleHud, PowerUpSplash, type PowerUpSplashData } from './ui/BattleHud';
 import { ChooseHero, SwapHero } from './ui/ChooseHero';
+import { FreeBattle } from './ui/FreeBattle';
 import { GameCanvas } from './ui/GameCanvas';
 import { GameController } from './ui/gameController';
-import { DefeatOverlay, GameComplete, HowToPlay, PauseOverlay, RecruitOverlay, Title } from './ui/Menus';
+import {
+  DefeatOverlay,
+  FreeWinOverlay,
+  GameComplete,
+  HowToPlay,
+  PauseOverlay,
+  RecruitOverlay,
+  Title,
+} from './ui/Menus';
 import { OverworldView } from './ui/OverworldView';
 import { SpriteInspector } from './ui/SpriteInspector';
 import { StorySlides } from './ui/Story';
@@ -44,13 +53,18 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-type ScreenId = 'title' | 'overworld' | 'sprites';
+/** Free Battle's rank-curve slot: the middle of the eight map fights. */
+const FREE_BATTLE_SLOT = 5;
 
-type Session = { id: number; config: BattleConfig; demo?: boolean };
+type ScreenId = 'title' | 'overworld' | 'free' | 'sprites';
+
+/** `free`: a Free Battle (nothing is saved); `demo`: the autopilot plays (nothing is saved). */
+type Session = { id: number; config: BattleConfig; demo?: boolean; free?: boolean };
 
 /** What the end-of-fight card shows (recorded exactly once per session). */
 type Result =
   | { sessionId: number; kind: 'won'; outcome: ClearOutcome; time: number; score: number }
+  | { sessionId: number; kind: 'free_won'; time: number; score: number }
   | { sessionId: number; kind: 'lost' };
 
 export function App() {
@@ -231,6 +245,36 @@ export function App() {
     });
   };
 
+  /** Free Battle uses the middle of the rank curve (the castle keeps its baseline); no story slides. */
+  const launchFree = (bossId: CharacterId, hero: CharacterId) => {
+    sound.unlock();
+    sessionCount.current += 1;
+    setHud(null);
+    setPaused(false);
+    setResult(null);
+    setPowerUp(null);
+    showBanner(text.banners.vs(CHARACTERS[bossId].name), 'vs');
+    setSession({
+      id: sessionCount.current,
+      config: {
+        heroId: hero,
+        bossId,
+        slot: bossId === FINAL_BOSS_ID ? 9 : FREE_BATTLE_SLOT,
+        seed: freshSeed(),
+      },
+      free: true,
+    });
+  };
+
+  const toFree = () => {
+    setSession(null);
+    setResult(null);
+    setPaused(false);
+    setBanner(null);
+    setPowerUp(null);
+    setScreen('free');
+  };
+
   /** Plays story slides (if there are any), then continues. */
   const playStory = (next: Story | null, then: () => void) => {
     if (next) setStory({ story: next, then });
@@ -310,7 +354,7 @@ export function App() {
           }
           break;
         case 'checkpoint':
-          if (!session.demo) useSaveStore.getState().setCheckpoint(true);
+          if (!session.demo && !session.free) useSaveStore.getState().setCheckpoint(true);
           showBanner(b.checkpoint, 'good');
           break;
         case 'barrier_drop':
@@ -323,7 +367,10 @@ export function App() {
           showBanner(b.ko, 'bad');
           break;
         case 'victory':
-          if (result?.sessionId !== session.id) {
+          if (session.free) {
+            const { state } = controller;
+            setResult({ sessionId: session.id, kind: 'free_won', time: state.time, score: state.score });
+          } else if (result?.sessionId !== session.id) {
             const outcome = useSaveStore.getState().recordClear(session.config.bossId, e.noHit);
             const { state } = controller;
             setResult({ sessionId: session.id, kind: 'won', outcome, time: state.time, score: state.score });
@@ -366,6 +413,19 @@ export function App() {
       );
     }
     if (screen === 'sprites' && debug) return <SpriteInspector onClose={() => setScreen('title')} />;
+    if (screen === 'free') {
+      return (
+        <>
+          <FreeBattle
+            heroIds={playableIds(save)}
+            currentHero={heroId}
+            onFight={launchFree}
+            onBack={() => setScreen('title')}
+          />
+          <HubLink />
+        </>
+      );
+    }
     if (screen === 'overworld') {
       return (
         <>
@@ -424,6 +484,10 @@ export function App() {
             setScreen('overworld');
           }}
           onDemo={startDemo}
+          onFree={() => {
+            sound.unlock();
+            setScreen('free');
+          }}
           onSettings={() => setShowSettings(true)}
           onHowTo={() => setShowHowTo(true)}
           onInspector={() => setScreen('sprites')}
@@ -443,7 +507,24 @@ export function App() {
   const { config } = session;
   const finished = resultReady ? result : null;
   let overlay = null;
-  if (finished?.kind === 'won') {
+  const retry = () => {
+    if (session.free) launchFree(config.bossId, config.heroId);
+    else {
+      toOverworld();
+      fight(config.slot - 1, config.startPhase);
+    }
+  };
+  if (finished?.kind === 'free_won') {
+    overlay = (
+      <FreeWinOverlay
+        bossId={config.bossId}
+        time={finished.time}
+        score={finished.score}
+        onAgain={retry}
+        onBack={toFree}
+      />
+    );
+  } else if (finished?.kind === 'won') {
     overlay = (
       <RecruitOverlay
         bossId={config.bossId}
@@ -476,16 +557,21 @@ export function App() {
     overlay = (
       <DefeatOverlay
         bossId={config.bossId}
-        canRetryPhase4={config.bossId === FINAL_BOSS_ID && save.finalBossCheckpointPhase4}
-        onRetry={() => {
-          toOverworld();
-          fight(node);
-        }}
+        canRetryPhase4={!session.free && config.bossId === FINAL_BOSS_ID && save.finalBossCheckpointPhase4}
+        onRetry={
+          session.free
+            ? retry
+            : () => {
+                toOverworld();
+                fight(node);
+              }
+        }
         onRetryPhase4={() => {
           toOverworld();
           fight(node, 4);
         }}
-        onQuit={toOverworld}
+        onQuit={session.free ? toFree : toOverworld}
+        quitLabel={session.free ? text.free.another : undefined}
       />
     );
   }
@@ -524,12 +610,10 @@ export function App() {
       {paused && !showSettings && (
         <PauseOverlay
           onResume={() => controller.togglePause()}
-          onRetry={() => {
-            toOverworld();
-            fight(config.slot - 1, config.startPhase);
-          }}
+          onRetry={retry}
           onSettings={() => setShowSettings(true)}
-          onQuit={toOverworld}
+          onQuit={session.free ? toFree : toOverworld}
+          quitLabel={session.free ? text.free.another : undefined}
         />
       )}
       {overlay}
