@@ -45,6 +45,17 @@ export function isRacerUnlocked(p: Progress, id: RacerId): boolean {
   return p.unlockAllPartyMode || p.unlockedRacers.includes(id);
 }
 
+/** 200cc opens with a cup won (gold) on 150cc; the other classes are always open. */
+export function isCcUnlocked(p: Progress, cc: EngineClass): boolean {
+  if (cc !== '200cc' || p.unlockAllPartyMode) return true;
+  return Object.entries(p.cupTrophies).some(([key, trophy]) => key.endsWith('_150cc') && trophy === 'gold');
+}
+
+/** The class a race actually runs at: a locked pick (e.g. after a save reset) falls back to 150cc. */
+export function playableCc(p: Progress, cc: EngineClass): EngineClass {
+  return isCcUnlocked(p, cc) ? cc : '150cc';
+}
+
 /** The three friend cups are always open; the Rainbow Cup (boss showdown) needs all 9 friends. */
 export function isCupOpen(p: Progress, cup: CupId): boolean {
   return cup !== 'rainbow' || p.unlockAllPartyMode || allPlayableUnlocked(p);

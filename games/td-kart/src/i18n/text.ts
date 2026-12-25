@@ -40,6 +40,7 @@ const en = {
     course: 'Course',
     lockedCourse: 'Locked: recruit its owner first',
     engineClass: 'Engine class',
+    ccLocked: 'Win a 150cc cup to unlock 200cc.',
     equalStats: 'Equal stats',
     equalStatsHint: 'Every kart gets the same speed, acceleration, handling and weight.',
     eightKart: 'Full 8-kart race',
@@ -117,6 +118,7 @@ const en = {
     place: (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`,
     trophy: { gold: 'Gold trophy!', silver: 'Silver trophy!', bronze: 'Bronze trophy!' },
     noTrophy: 'No trophy this time. Try again!',
+    unlocked200: '200cc unlocked!',
     continue: 'Continue',
   },
   settings: {
@@ -201,6 +203,7 @@ export const tdKartText: Localized<TdKartText> = {
       course: 'Pista',
       lockedCourse: 'Bloqueada: recrute o dono primeiro',
       engineClass: 'Cilindrada',
+      ccLocked: 'Vença uma copa em 150cc para liberar as 200cc.',
       equalStats: 'Atributos iguais',
       equalStatsHint: 'Todos os karts ficam com a mesma velocidade, aceleração, controle e peso.',
       eightKart: 'Corrida completa com 8 karts',
@@ -278,6 +281,7 @@ export const tdKartText: Localized<TdKartText> = {
       place: (n) => `${n}º`,
       trophy: { gold: 'Troféu de ouro!', silver: 'Troféu de prata!', bronze: 'Troféu de bronze!' },
       noTrophy: 'Sem troféu desta vez. Tente de novo!',
+      unlocked200: '200cc liberadas!',
       continue: 'Continuar',
     },
     settings: {

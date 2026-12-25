@@ -146,8 +146,13 @@ export const FUSION_SKIP_AFTER = 1;
 export const FINISH_OUTRO = 3;
 export const MAX_RACE_TIME = 600;
 
-export const CC_MULTIPLIER: Record<EngineClass, number> = { '50cc': 0.85, '100cc': 1, '150cc': 1.15 };
-export const ENGINE_CLASSES: readonly EngineClass[] = ['50cc', '100cc', '150cc'];
+export const CC_MULTIPLIER: Record<EngineClass, number> = {
+  '50cc': 0.85,
+  '100cc': 1,
+  '150cc': 1.15,
+  '200cc': 1.3,
+};
+export const ENGINE_CLASSES: readonly EngineClass[] = ['50cc', '100cc', '150cc', '200cc'];
 
 /** Classic Grand Prix points for 1st..8th. */
 export const GP_POINTS: readonly number[] = [9, 6, 3, 1, 0, 0, 0, 0];

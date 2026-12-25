@@ -10,7 +10,9 @@ import { brigadeiroRush, type SongId } from './audio/soundtrack';
 import {
   addRacePoints,
   cupField,
+  isCcUnlocked,
   isTrackUnlocked,
+  playableCc,
   type RaceOutcome,
   type Standing,
   type Trophy,
@@ -68,11 +70,12 @@ const GP_RACES = 3;
 
 function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun | null): RaceConfig {
   const seed = Date.now();
+  const cc = playableCc(useSaveStore.getState().progress, setup.cc);
   if (gp) {
     return {
       mode: 'grand_prix',
       trackId: CUP_TRACKS[gp.cup][gp.race],
-      cc: setup.cc,
+      cc,
       playerRacer: player,
       cpuRacers: cupField(gp.cup, player),
       equalStats: false,
@@ -84,7 +87,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
       return {
         mode: 'single_race',
         trackId: 'fliperama_prism',
-        cc: setup.cc,
+        cc,
         playerRacer: player,
         cpuRacers: cupField('rainbow', player),
         equalStats: false,
@@ -94,7 +97,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
     return {
       mode,
       trackId: 'fliperama_prism',
-      cc: setup.cc,
+      cc,
       playerRacer: player,
       cpuRacers: [],
       equalStats: false,
@@ -105,7 +108,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
     return {
       mode,
       trackId: setup.trackId,
-      cc: setup.cc,
+      cc,
       playerRacer: player,
       cpuRacers: [],
       equalStats: false,
@@ -116,7 +119,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
   return {
     mode: 'single_race',
     trackId: setup.trackId,
-    cc: setup.cc,
+    cc,
     playerRacer: player,
     cpuRacers: cupField(TRACKS[setup.trackId].cup, player),
     equalStats: setup.equalStats,
@@ -145,9 +148,12 @@ export function App() {
   const [showGo, setShowGo] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [podium, setPodium] = useState<{ cup: CupId; standings: Standing[]; trophy: Trophy | null } | null>(
-    null,
-  );
+  const [podium, setPodium] = useState<{
+    cup: CupId;
+    standings: Standing[];
+    trophy: Trophy | null;
+    unlocked200: boolean;
+  } | null>(null);
   const sessionCount = useRef(0);
   const fusionSeen = useRef(false);
   const calloutCount = useRef(0);
@@ -407,6 +413,7 @@ export function App() {
           standings={podium.standings}
           playerRacer={player}
           trophy={podium.trophy}
+          unlocked200={podium.unlocked200}
           onContinue={() => {
             setPodium(null);
             setScreen('setup');
@@ -493,8 +500,10 @@ export function App() {
             primary: true,
             onClick: () => {
               const place = standings.findIndex((s) => s.racerId === config.playerRacer) + 1;
+              const had200 = isCcUnlocked(useSaveStore.getState().progress, '200cc');
               const trophy = useSaveStore.getState().awardCupTrophy(gp.cup, config.cc, place);
-              setPodium({ cup: gp.cup, standings, trophy });
+              const unlocked200 = !had200 && isCcUnlocked(useSaveStore.getState().progress, '200cc');
+              setPodium({ cup: gp.cup, standings, trophy, unlocked200 });
               setSession(null);
               setFinish(null);
               setScreen('podium');

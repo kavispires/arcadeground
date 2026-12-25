@@ -17,7 +17,7 @@ import type { CupId, EngineClass, RacerId, TrackId } from '../engine/types';
 
 export const STORAGE_KEY = 'td-kart:v1';
 
-export const CC_CLASSES: readonly EngineClass[] = ['50cc', '100cc', '150cc'];
+export const CC_CLASSES: readonly EngineClass[] = ['50cc', '100cc', '150cc', '200cc'];
 
 /** The last Single Race / Time Trial / Grand Prix choices, remembered between visits. */
 export interface RaceSetup {

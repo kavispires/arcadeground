@@ -6,8 +6,10 @@ import {
   awardTrophy,
   cupField,
   defaultProgress,
+  isCcUnlocked,
   isCupOpen,
   isTrackUnlocked,
+  playableCc,
   pointsForRank,
   recordTimeTrial,
 } from './progression';
@@ -118,5 +120,21 @@ describe('records', () => {
     expect(recordTimeTrial(p, 'bias_pitch', '100cc', 20000, 62000)).toEqual({ lap: true, total: true });
     expect(recordTimeTrial(p, 'bias_pitch', '100cc', 19000, 63000)).toEqual({ lap: true, total: false });
     expect(p.bestTimesMs.bias_pitch_100cc).toEqual({ lap: 19000, total: 62000 });
+  });
+});
+
+describe('200cc', () => {
+  it('opens with a cup won on 150cc (or Party Mode), never with silver or a lower class', () => {
+    const p = defaultProgress('kavis');
+    expect(isCcUnlocked(p, '150cc')).toBe(true);
+    expect(isCcUnlocked(p, '200cc')).toBe(false);
+    awardTrophy(p, 'cup_1', '100cc', 1);
+    awardTrophy(p, 'cup_2', '150cc', 2);
+    expect(isCcUnlocked(p, '200cc')).toBe(false);
+    expect(playableCc(p, '200cc')).toBe('150cc');
+    awardTrophy(p, 'cup_2', '150cc', 1);
+    expect(isCcUnlocked(p, '200cc')).toBe(true);
+    expect(playableCc(p, '200cc')).toBe('200cc');
+    expect(isCcUnlocked({ ...defaultProgress('kavis'), unlockAllPartyMode: true }, '200cc')).toBe(true);
   });
 });

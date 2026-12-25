@@ -134,12 +134,15 @@ export function Podium({
   standings,
   playerRacer,
   trophy,
+  unlocked200,
   onContinue,
 }: {
   heading: string;
   standings: readonly Standing[];
   playerRacer: RacerId;
   trophy: Trophy | null;
+  /** This cup's win just opened 200cc. */
+  unlocked200?: boolean;
   onContinue: () => void;
 }) {
   const t = useTranslation(tdKartText).podium;
@@ -195,6 +198,7 @@ export function Podium({
       ) : (
         <p className="text-white/70">{t.noTrophy}</p>
       )}
+      {unlocked200 && <p className="font-display text-xl font-black text-accent-bright">{t.unlocked200}</p>}
       <ol className="grid w-full max-w-sm gap-0.5 text-sm">
         {standings.map((s, i) => (
           <li

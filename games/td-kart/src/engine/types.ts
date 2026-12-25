@@ -1,7 +1,7 @@
 /** Strict data model for TD Kart's headless engine (no DOM, React or audio imports). */
 
 export type GameMode = 'grand_prix' | 'boss_showdown' | 'single_race' | 'time_trial';
-export type EngineClass = '50cc' | '100cc' | '150cc';
+export type EngineClass = '50cc' | '100cc' | '150cc' | '200cc';
 export type CupId = 'cup_1' | 'cup_2' | 'cup_3' | 'rainbow';
 
 export type RacerId =

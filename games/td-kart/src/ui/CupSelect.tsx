@@ -4,10 +4,12 @@ import clsx from 'clsx';
 import { Lock, Trophy as TrophyIcon } from 'lucide-react';
 import {
   bestTime,
+  isCcUnlocked,
   isCupOpen,
   isRacerUnlocked,
   isTrackUnlocked,
   type Progress,
+  playableCc,
   type Trophy,
 } from '../engine/progression';
 import { BOSS_ID, RACERS } from '../engine/racers';
@@ -26,11 +28,16 @@ function Segmented<T extends string>({
   value,
   options,
   onChange,
+  locked,
+  hintId,
 }: {
   label: string;
   value: T;
   options: readonly T[];
   onChange: (value: T) => void;
+  /** Options shown with a lock and disabled. */
+  locked?: (option: T) => boolean;
+  hintId?: string;
 }) {
   return (
     <fieldset className="flex flex-wrap items-center justify-center gap-2">
@@ -43,14 +50,17 @@ function Segmented<T extends string>({
           key={option}
           type="button"
           aria-pressed={option === value}
+          disabled={locked?.(option)}
+          aria-describedby={locked?.(option) ? hintId : undefined}
           onClick={() => onChange(option)}
           className={clsx(
-            'rounded-lg border px-3 py-1 font-display text-sm font-black focus-visible:outline-2 focus-visible:outline-accent-bright',
+            'inline-flex items-center gap-1 rounded-lg border px-3 py-1 font-display text-sm font-black focus-visible:outline-2 focus-visible:outline-accent-bright disabled:cursor-not-allowed disabled:opacity-45',
             option === value
               ? 'border-accent bg-accent text-ink'
               : 'border-white/20 bg-white/10 text-white hover:bg-white/20',
           )}
         >
+          {locked?.(option) && <Lock className="size-3.5" aria-hidden="true" />}
           {option}
         </button>
       ))}
@@ -248,10 +258,17 @@ export function CupSelect({
 
       <Segmented
         label={t.engineClass}
-        value={setup.cc}
+        value={playableCc(progress, setup.cc)}
         options={CC_CLASSES}
         onChange={(cc) => onChange({ cc })}
+        locked={(cc) => !isCcUnlocked(progress, cc)}
+        hintId="cc-locked-hint"
       />
+      {!isCcUnlocked(progress, '200cc') && (
+        <p id="cc-locked-hint" className="-mt-2 text-xs text-white/60">
+          {t.ccLocked}
+        </p>
+      )}
 
       {mode === 'single_race' && (
         <label
