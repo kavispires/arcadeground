@@ -1,11 +1,21 @@
 import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
-import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
-import { cheatWin, createRace, drainEvents, setPaused, skipFusion, stepRace } from '../engine/simulation';
+import { FIXED_DT, ITEM_TYPES, MAX_FRAME_DT } from '../engine/constants';
+import {
+  cheatWin,
+  createRace,
+  debugGiveItem,
+  drainEvents,
+  setPaused,
+  skipFusion,
+  stepRace,
+} from '../engine/simulation';
 import type { GameEvent, InputState, RaceConfig, RaceState } from '../engine/types';
 
 export type Control = 'left' | 'right' | 'gas' | 'brake' | 'drift' | 'item' | 'aimUp' | 'aimDown';
 type Button = 'drift' | 'item';
+
+const DIGIT_ITEM = /^Digit(\d)$/;
 
 /** Up / Down double as gas / brake and as item aim (spec §7). */
 const KEY_CONTROLS: Record<string, Control[]> = {
@@ -113,6 +123,12 @@ export class GameController {
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
   keyDown(code: string, repeat: boolean): boolean {
     if (this.cheat?.key(code, repeat, !this.paused)) return true;
+    const digit = this.cheat && !this.paused ? DIGIT_ITEM.exec(code) : null;
+    if (digit) {
+      // Debug: 1..9, 0 put the matching item (in `ITEM_TYPES` order) in the player's slot.
+      if (!repeat) debugGiveItem(this.state, ITEM_TYPES[(Number(digit[1]) + 9) % 10]);
+      return true;
+    }
     if (this.inFusion && SKIP_KEYS.has(code)) {
       if (!repeat) this.skipFusion();
       return true;

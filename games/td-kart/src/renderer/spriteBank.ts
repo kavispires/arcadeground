@@ -12,7 +12,15 @@ import {
   paintOfficialSheet,
   paintRacerSheet,
 } from './proceduralFallback';
-import { type SheetKey, sheetName, sheetPath, sheetSize, trackVisualPath } from './sheets';
+import {
+  customRows,
+  SHEET_LAYOUTS,
+  type SheetKey,
+  sheetName,
+  sheetPath,
+  sheetSize,
+  trackVisualPath,
+} from './sheets';
 
 const URLS = import.meta.glob(['../../assets/**/*.png', '!../../assets/**/_template/**'], {
   eager: true,
@@ -35,6 +43,8 @@ export interface LoadedSheet {
   canvas: HTMLCanvasElement;
   custom: boolean;
   raw: HTMLImageElement | null;
+  /** Frames of a custom sheet still drawn procedurally because its PNG predates them. */
+  proceduralFrames: number;
 }
 
 function makeCanvas(width: number, height: number): HTMLCanvasElement {
@@ -64,16 +74,42 @@ export function keyedCanvas(
   return c;
 }
 
+/** Paints the procedural frames of a sheet from frame index `from` on. */
+function paintMock(ctx: Ctx2D, key: SheetKey, from = 0): void {
+  if (key.kind === 'racer') paintRacerSheet(ctx, key.id, from);
+  else if (key.kind === 'items') paintItemSheet(ctx, from);
+  else if (key.kind === 'officials') paintOfficialSheet(ctx, from);
+  else paintObjectSheet(ctx, from);
+}
+
 export function mockSheet(key: SheetKey): HTMLCanvasElement {
   const { width, height } = sheetSize(key.kind);
   const c = makeCanvas(width, height);
   const ctx = c.getContext('2d') as Ctx2D | null;
-  if (!ctx) return c;
-  if (key.kind === 'racer') paintRacerSheet(ctx, key.id);
-  else if (key.kind === 'items') paintItemSheet(ctx);
-  else if (key.kind === 'officials') paintOfficialSheet(ctx);
-  else paintObjectSheet(ctx);
+  if (ctx) paintMock(ctx, key);
   return c;
+}
+
+/**
+ * A custom PNG keyed onto a sheet-sized canvas. A PNG with fewer rows than the sheet (drawn before new
+ * frames were added) keeps its scale, and the frames it lacks are painted procedurally below it.
+ */
+export function customSheetCanvas(
+  key: SheetKey,
+  img: CanvasImageSource & { width: number; height: number },
+): { canvas: HTMLCanvasElement; proceduralFrames: number } {
+  const { width, height } = sheetSize(key.kind);
+  const layout = SHEET_LAYOUTS[key.kind];
+  const rows = customRows(key.kind, img.width, img.height);
+  if (rows >= layout.rows) return { canvas: keyedCanvas(img, width, height), proceduralFrames: 0 };
+  const keyed = keyedCanvas(img, width, rows * layout.cell);
+  const c = makeCanvas(width, height);
+  const ctx = c.getContext('2d') as Ctx2D | null;
+  if (!ctx) return { canvas: keyed, proceduralFrames: 0 };
+  ctx.drawImage(keyed, 0, 0);
+  const from = rows * layout.cols;
+  paintMock(ctx, key, from);
+  return { canvas: c, proceduralFrames: Math.max(0, layout.frames.length - from) };
 }
 
 export class SpriteBank {
@@ -96,7 +132,7 @@ export class SpriteBank {
       if (preloaded) {
         sheet = this.customSheet(key, preloaded);
       } else {
-        sheet = { canvas: mockSheet(key), custom: false, raw: null };
+        sheet = { canvas: mockSheet(key), custom: false, raw: null, proceduralFrames: 0 };
         this.loadCustom(key);
       }
       this.sheets.set(name, sheet);
@@ -109,8 +145,7 @@ export class SpriteBank {
   }
 
   private customSheet(key: SheetKey, img: HTMLImageElement): LoadedSheet {
-    const { width, height } = sheetSize(key.kind);
-    return { canvas: keyedCanvas(img, width, height), custom: true, raw: img };
+    return { ...customSheetCanvas(key, img), custom: true, raw: img };
   }
 
   private loadCustom(key: SheetKey): void {

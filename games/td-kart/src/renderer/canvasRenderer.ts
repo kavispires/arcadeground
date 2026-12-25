@@ -2,7 +2,14 @@
  * Draws one race frame into the 384x216 canvas: sky -> Mode 7 floor -> depth-sorted billboards -> FX.
  * Reads engine state only; interpolates between fixed steps with `alpha`.
  */
-import { HORIZON_Y, MAX_DRAW_DEPTH, VIEW_HEIGHT, VIEW_WIDTH } from '../engine/constants';
+import {
+  HORIZON_Y,
+  MAX_DRAW_DEPTH,
+  PAO_BLAST_RADIUS,
+  PAO_FLIGHT_Z,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
+} from '../engine/constants';
 import { hazardPosition } from '../engine/items';
 import { humanKart, trackOf } from '../engine/simulation';
 import { lanePoint, type Track } from '../engine/tracks';
@@ -90,6 +97,15 @@ export class RaceRenderer {
         case 'shell_break':
           this.spawn(e.x, e.y, 3, 'hit_burst', 0.3, 10);
           break;
+        case 'pao_blast': {
+          this.spawn(e.x, e.y, 4, 'pao_blast', 0.6, PAO_BLAST_RADIUS * 1.6);
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2 + 0.6;
+            this.spawn(e.x + Math.cos(a) * 12, e.y + Math.sin(a) * 12, 2, 'dust_puff', 0.7, 16);
+          }
+          if (human && e.hits.includes(human.id) && !opts.reducedMotion) this.shake = 0.55;
+          break;
+        }
       }
     }
   }
@@ -138,7 +154,7 @@ export class RaceRenderer {
     this.queuePickups(state);
     this.queueHazards(state, track);
     this.queueWaves(state, track);
-    for (const p of state.projectiles) this.queueProjectile(p);
+    for (const p of state.projectiles) this.queueProjectile(state, p);
     for (const k of state.karts) this.queueKart(state, k, alpha, k === human);
     this.queueParticles(dt);
     this.queue.draw(ctx);
@@ -280,9 +296,25 @@ export class RaceRenderer {
     this.queueDecal(x, y, radius, 'rgba(0,0,0,0.35)', 0.6);
   }
 
-  private queueProjectile(p: Projectile): void {
+  private queueProjectile(state: RaceState, p: Projectile): void {
     const items = this.bank.get({ kind: 'items' }).canvas;
     switch (p.kind) {
+      case 'pao_de_queijo': {
+        // Cruises high over the road, hovers ahead of the leader, then drops onto them.
+        let z = PAO_FLIGHT_Z;
+        const target = p.locked ? state.karts.find((k) => k.id === p.targetId) : undefined;
+        if (target) z = Math.min(PAO_FLIGHT_Z, 4 + Math.hypot(target.x - p.x, target.y - p.y) * 0.5);
+        z += Math.sin(p.age * 9) * 1.5;
+        this.queueShadow(p.x, p.y, 7);
+        this.queueObject(
+          Math.floor(p.age * 10) % 2 === 0 ? 'flying_pao_1' : 'flying_pao_2',
+          p.x,
+          p.y,
+          z,
+          OBJECT_CELL_WORLD * 1.3,
+        );
+        return;
+      }
       case 'slick':
         this.queueDecal(p.x, p.y, 12, 'rgba(17,17,17,0.85)', 1);
         this.queueDecal(p.x + 2, p.y - 2, 5, 'rgba(124,58,237,0.5)', 0.9);
@@ -319,6 +351,8 @@ export class RaceRenderer {
     const y = lerp(k.prevY, k.y, alpha);
     const angle = k.prevAngle + wrapAngle(k.angle - k.prevAngle) * alpha;
     let z = k.z;
+    const rojao = k.rojaoTimer > 0;
+    if (rojao) z += 4 + Math.sin(this.time * 30) * 0.6;
     if (k.rescueTimer > 0) z += Math.sin(Math.min(1, (1.3 - k.rescueTimer) / 0.5) * Math.PI * 0.5) * 30;
     const sizeMul = (k.shrinkTimer > 0 ? 0.6 : 1) * (k.isBoss ? 1.35 : 1);
     if (k.rescueTimer <= 0 || z < 6) this.queueShadow(x, y, 6 * sizeMul);
@@ -352,7 +386,11 @@ export class RaceRenderer {
     const { col, row } = frameCell('racer', frame);
     const size = KART_CELL_WORLD * sizeMul * scale;
 
-    if (k.boostTimer > 0 || k.starTimer > 0) {
+    if (rojao) {
+      const { col: rc, row: rr } = frameCell('objects', 'rojao_rocket');
+      // Strapped under the kart: drawn just in front so its tail and flame show below the chassis.
+      this.queue.cell(this.objects(), rc, rr, sx, sy + 3 * scale, size * 0.9, depth - 0.1);
+    } else if (k.boostTimer > 0 || k.starTimer > 0) {
       const bx = x - Math.cos(angle) * 7;
       const by = y - Math.sin(angle) * 7;
       if (project(this.cam, bx, by, z + 1, this.tmp)) {

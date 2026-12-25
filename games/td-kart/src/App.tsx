@@ -16,9 +16,9 @@ import {
   type Trophy,
 } from './engine/progression';
 import { BOSS_ID, RACERS } from './engine/racers';
-import { humanKart, type RaceResult, raceResults } from './engine/simulation';
+import { debugFireItem, humanKart, type RaceResult, raceResults } from './engine/simulation';
 import { CUP_TRACKS, TRACK_IDS, TRACKS } from './engine/tracks';
-import type { CupId, GameEvent, GameMode, HudSnapshot, RaceConfig, RacerId } from './engine/types';
+import type { CupId, GameEvent, GameMode, HudSnapshot, ItemType, RaceConfig, RacerId } from './engine/types';
 import { cupName, trackName } from './i18n/content';
 import { tdKartText } from './i18n/text';
 import { type RaceSetup, useSaveStore } from './state/useSaveStore';
@@ -198,6 +198,19 @@ export function App() {
       useSaveStore.getState().toggleMute();
     };
   }, [controller, save.autoGas, coarsePointer, sound]);
+
+  // Debug mode only: the live race controller, for poking at state from the console or browser tests.
+  useEffect(() => {
+    if (!debug) return;
+    const w = window as unknown as { __tdKartDebug?: unknown };
+    w.__tdKartDebug = {
+      controller,
+      fire: (kartId: string, item: ItemType) => controller && debugFireItem(controller.state, kartId, item),
+    };
+    return () => {
+      delete w.__tdKartDebug;
+    };
+  }, [debug, controller]);
 
   const raceOver = hud?.phase === 'finished';
   useGamepadMenu(!session || paused || showSettings || showHowTo || raceOver);

@@ -27,6 +27,10 @@ export class SoundEngine {
   private rouletteStep = 0;
   private engineOsc: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
+  private nextAlarm = 0;
+  private alarmStep = 0;
+  private rocketGain: GainNode | null = null;
+  private rocketNodes: AudioScheduledSourceNode[] = [];
   /** The id of the kart whose events get the louder, personal sounds. */
   playerId = 'p1';
   muted = false;
@@ -131,6 +135,66 @@ export class SoundEngine {
     this.rouletteStep += 1;
     this.nextRouletteTick =
       Math.max(t, this.nextRouletteTick) + 0.05 + (1 - Math.max(0, Math.min(1, left))) * 0.09;
+  }
+
+  /** The leader's two-tone alarm while a Pão de Queijo Voador is about to land on them. */
+  setAlarm(on: boolean): void {
+    if (!on || !this.ctx || this.silent) {
+      this.nextAlarm = 0;
+      this.alarmStep = 0;
+      return;
+    }
+    const t = this.ctx.currentTime;
+    if (t < this.nextAlarm) return;
+    const f = this.alarmStep % 2 === 0 ? 1480 : 1110;
+    this.tone(f, f, 0.16, 'square', 0.09);
+    this.alarmStep += 1;
+    this.nextAlarm = t + 0.2;
+  }
+
+  /** The rojão's roar (looping noise + a growling saw) while the player rides one; off on pause. */
+  setRocket(on: boolean): void {
+    if (!this.ctx || !this.effects) return;
+    const t = this.ctx.currentTime;
+    if (!on || this.silent) {
+      if (this.rocketGain) {
+        const gain = this.rocketGain;
+        const nodes = this.rocketNodes;
+        gain.gain.setTargetAtTime(0, t, 0.06);
+        window.setTimeout(() => {
+          for (const n of nodes) n.stop();
+          gain.disconnect();
+        }, 400);
+        this.rocketGain = null;
+        this.rocketNodes = [];
+      }
+      return;
+    }
+    if (this.rocketGain || !this.noise) return;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.effects);
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.noise;
+    source.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 900;
+    filter.Q.value = 0.7;
+    const noiseGain = this.ctx.createGain();
+    noiseGain.gain.value = 0.5;
+    source.connect(filter).connect(noiseGain).connect(gain);
+    const growl = this.ctx.createOscillator();
+    growl.type = 'sawtooth';
+    growl.frequency.value = 70;
+    const growlGain = this.ctx.createGain();
+    growlGain.gain.value = 0.25;
+    growl.connect(growlGain).connect(gain);
+    source.start();
+    growl.start();
+    gain.gain.setTargetAtTime(0.22, t, 0.05);
+    this.rocketGain = gain;
+    this.rocketNodes = [source, growl];
   }
 
   private tone(
@@ -274,7 +338,18 @@ export class SoundEngine {
           if (mine) this.arpeggio([988, 1319], 0.05, 'square', 0.1);
           break;
         case 'item_use':
+          if (e.item === 'pao_de_queijo') {
+            // Everyone hears it take off: it is coming for the leader.
+            this.hiss(0.9, mine ? 0.2 : 0.12, 1200, 0, 'bandpass');
+            this.tone(260, 1100, 0.8, 'triangle', mine ? 0.12 : 0.07);
+            break;
+          }
           if (!mine) break;
+          if (e.item === 'rojao') {
+            this.hiss(0.5, 0.25, 2400, 0, 'highpass');
+            this.tone(150, 900, 0.5, 'sawtooth', 0.12);
+            break;
+          }
           if (e.item === 'mushroom') this.tone(200, 600, 0.25, 'sawtooth', 0.12);
           else if (e.item === 'star')
             this.arpeggio([523, 659, 784, 1046, 784, 1046, 1319], 0.06, 'square', 0.1);
@@ -322,6 +397,19 @@ export class SoundEngine {
         case 'wrong_way':
           if (mine) this.arpeggio([440, 330, 440, 330], 0.1, 'square', 0.1);
           break;
+        case 'pao_blast': {
+          const near = e.hits.includes(me);
+          this.tone(120, 32, 0.9, 'sine', near ? 0.55 : 0.3);
+          this.hiss(0.7, near ? 0.4 : 0.2, 700, 0, 'lowpass');
+          this.hiss(0.3, near ? 0.18 : 0.1, 3200);
+          break;
+        }
+        case 'rojao_end':
+          if (mine) {
+            this.hiss(0.35, 0.18, 1400);
+            this.tone(500, 180, 0.35, 'sawtooth', 0.1);
+          }
+          break;
         case 'boss_telegraph':
           this.arpeggio([880, 1175, 880, 1175], 0.08, 'triangle', 0.1);
           break;
@@ -347,6 +435,8 @@ export class SoundEngine {
 
   dispose(): void {
     this.music.stop();
+    for (const n of this.rocketNodes) n.stop();
+    this.rocketNodes = [];
     this.engineOsc?.stop();
     void this.ctx?.close();
     this.ctx = null;

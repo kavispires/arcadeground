@@ -32,7 +32,16 @@ export type SurfaceType =
   'road' | 'offroad_light' | 'offroad_heavy' | 'wall' | 'boost' | 'oil' | 'ice' | 'jump' | 'void' | 'finish';
 
 export type ItemType =
-  'coin' | 'banana' | 'green_shell' | 'red_shell' | 'feather' | 'mushroom' | 'star' | 'lightning';
+  | 'coin'
+  | 'banana'
+  | 'green_shell'
+  | 'red_shell'
+  | 'feather'
+  | 'mushroom'
+  | 'star'
+  | 'lightning'
+  | 'pao_de_queijo'
+  | 'rojao';
 
 /** What lies beyond a road's edge: grass/dirt, a wall, a drop, or deep snow. */
 export type EdgeKind = 'offroad' | 'wall' | 'void' | 'snow';
@@ -207,6 +216,13 @@ export type KartState = {
   itemCount: number;
   rouletteTimer: number;
   rouletteItem: ItemType | null;
+  /** Seconds left of a Rojão rocket ride (autopilot, invincible); 0 when not riding. */
+  rojaoTimer: number;
+  /** The ride's position along the main loop (arc length, unwrapped) and its lateral offset (-1..1). */
+  rojaoS: number;
+  rojaoLat: number;
+  /** Seconds spent riding (speed ramp, landing grace). */
+  rojaoAge: number;
   /** 0 before the first crossing of the line; the race is won when it passes `laps`. */
   lap: number;
   checkpointIndex: number;
@@ -231,7 +247,7 @@ export type KartState = {
   bossTelegraph: { type: BossAttack; timer: number } | null;
 };
 
-export type ProjectileKind = 'banana' | 'green_shell' | 'red_shell' | 'd20_shell' | 'slick';
+export type ProjectileKind = 'banana' | 'green_shell' | 'red_shell' | 'd20_shell' | 'slick' | 'pao_de_queijo';
 
 export type Projectile = {
   id: number;
@@ -245,7 +261,12 @@ export type Projectile = {
   s: number;
   lat: number;
   targetId: string | null;
+  /** Homing shells: locked onto the target. The Pão de Queijo: diving onto the leader. */
   locked: boolean;
+  /** The Pão de Queijo: the kart already warned (alarm) of its arrival. */
+  warnedId: string | null;
+  /** The Pão de Queijo: hovering ahead of the leader for this long before it dives. */
+  hoverTimer: number;
   bounces: number;
   life: number;
   age: number;
@@ -313,6 +334,12 @@ export type GameEvent =
   | { type: 'coins_lost'; kartId: string; count: number }
   | { type: 'star'; kartId: string }
   | { type: 'lightning'; kartId: string }
+  /** The flying Pão de Queijo is about 2 s from `kartId` (the leader). */
+  | { type: 'pao_warning'; kartId: string }
+  /** It landed on `kartId` at (x, y); `hits` are every kart it spun (blast radius included). */
+  | { type: 'pao_blast'; kartId: string; x: number; y: number; hits: string[] }
+  | { type: 'rojao_start'; kartId: string }
+  | { type: 'rojao_end'; kartId: string }
   | { type: 'rescue'; kartId: string }
   | { type: 'rescue_done'; kartId: string }
   | { type: 'wrong_way'; kartId: string }
@@ -338,6 +365,8 @@ export type RaceState = {
   boxes: ItemBox[];
   coins: TrackCoin[];
   waves: LaneWave[];
+  /** Race time before which no Pão de Queijo can be rolled (its cooldown after landing). */
+  paoReadyAt: number;
   /** Kart ids in the order they crossed the line. */
   finishOrder: string[];
   /** Seconds after the player finished (the field gets a moment to come home). */
@@ -364,4 +393,8 @@ export type HudSnapshot = {
   star: boolean;
   finished: boolean;
   bossTelegraph: BossAttack | null;
+  /** A flying Pão de Queijo is about to land on the player (they lead). */
+  paoWarning: boolean;
+  /** The player is riding a Rojão. */
+  rojao: boolean;
 };

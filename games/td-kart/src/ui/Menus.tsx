@@ -1,4 +1,4 @@
-import { useTranslation } from '@shared/i18n';
+import { useLanguage, useTranslation } from '@shared/i18n';
 import type { ControlRow } from '@shared/ui/controls';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
 import {
@@ -15,7 +15,10 @@ import { Flag, HelpCircle, Lock, ScanEye, Timer, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { isCupOpen, type Progress } from '../engine/progression';
 import type { GameMode } from '../engine/types';
+import { itemDescription, itemName, NEW_ITEMS } from '../i18n/content';
 import { type TdKartText, tdKartText } from '../i18n/text';
+import { ITEM_FRAMES } from '../renderer/sheets';
+import { SheetCell } from './SheetCell';
 
 /** The title-screen poster (also the hub card), preloaded in `main.tsx`. */
 export const POSTER_URL = `${import.meta.env.BASE_URL}td-kart/poster.jpg`;
@@ -56,11 +59,41 @@ export function HowToPlay({ autoGas, onClose }: { autoGas: boolean; onClose: () 
           <li key={rule}>{rule}</li>
         ))}
       </ul>
+      <ItemList />
       <ControlsHelp autoGas={autoGas} />
       <MenuButton primary autoFocus back onClick={onClose}>
         {t.gotIt}
       </MenuButton>
     </Overlay>
+  );
+}
+
+/** Every roulette item with its icon and what it does; the newest are flagged "New item!". */
+function ItemList() {
+  const t = useTranslation(tdKartText).howTo;
+  const language = useLanguage();
+  return (
+    <section className="w-full text-left" aria-labelledby="how-to-items">
+      <h3 id="how-to-items" className="mb-1 font-display text-lg font-bold">
+        {t.items}
+      </h3>
+      <ul className="grid gap-1 text-sm text-white/85 sm:grid-cols-2">
+        {ITEM_FRAMES.map((item) => (
+          <li key={item} className="flex items-start gap-2">
+            <SheetCell sheet={{ kind: 'items' }} frame={item} className="size-8 shrink-0" />
+            <p>
+              <span className="font-bold text-white">{itemName(item, language)}</span>
+              {NEW_ITEMS.has(item) && (
+                <span className="ml-1 rounded bg-accent px-1 text-xs font-black text-ink uppercase">
+                  {t.newItem}
+                </span>
+              )}{' '}
+              {itemDescription(item, language)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -40,6 +40,7 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
   const v = useSyncExternalStore(subscribe, version, version);
   const entry = ENTRIES[index];
   const custom = 'sheet' in entry ? bank.get(entry.sheet).custom : floorTexture(entry.track).custom;
+  const procedural = 'sheet' in entry ? bank.get(entry.sheet).proceduralFrames : 0;
   const path = 'sheet' in entry ? sheetPath(entry.sheet) : trackVisualPath(entry.track);
 
   useEffect(() => {
@@ -97,7 +98,9 @@ export function SpriteInspector({ onClose }: { onClose: () => void }) {
             </option>
           ))}
         </select>
-        <span className={custom ? 'text-green-400' : 'text-white/60'}>{custom ? t.custom : t.mock}</span>
+        <span className={custom ? 'text-green-400' : 'text-white/60'}>
+          {custom ? (procedural > 0 ? t.partial(procedural) : t.custom) : t.mock}
+        </span>
       </label>
       <code className="text-xs text-white/60">games/td-kart/assets/{path}</code>
       <div className="max-h-[60dvh] w-full overflow-auto">

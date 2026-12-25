@@ -39,6 +39,8 @@ export const ITEM_FRAMES = [
   'lightning',
   'feather',
   'coin',
+  'pao_de_queijo',
+  'rojao',
 ] as const satisfies readonly ItemType[];
 
 export const OBJECT_FRAMES = [
@@ -58,6 +60,10 @@ export const OBJECT_FRAMES = [
   'drift_spark',
   'boost_flame',
   'hit_burst',
+  'flying_pao_1',
+  'flying_pao_2',
+  'rojao_rocket',
+  'pao_blast',
 ] as const;
 export type ObjectFrame = (typeof OBJECT_FRAMES)[number];
 
@@ -83,14 +89,26 @@ export const SHEET_LAYOUTS: Record<
   { cols: number; rows: number; cell: number; frames: readonly string[] }
 > = {
   racer: { cols: 4, rows: 4, cell: CELL, frames: KART_FRAMES },
-  items: { cols: 4, rows: 2, cell: CELL, frames: ITEM_FRAMES },
-  objects: { cols: 4, rows: 4, cell: CELL, frames: OBJECT_FRAMES },
+  // Row 3 of the items sheet holds the two newer items and two spare cells.
+  items: { cols: 4, rows: 3, cell: CELL, frames: ITEM_FRAMES },
+  objects: { cols: 4, rows: 5, cell: CELL, frames: OBJECT_FRAMES },
   officials: { cols: 2, rows: 2, cell: OFFICIAL_CELL, frames: OFFICIAL_FRAMES },
 };
 
 export function sheetSize(kind: SheetKind): { width: number; height: number } {
   const l = SHEET_LAYOUTS[kind];
   return { width: l.cols * l.cell, height: l.rows * l.cell };
+}
+
+/**
+ * How many whole rows of a sheet a custom PNG of `width` x `height` covers. A PNG drawn before the sheet
+ * grew (e.g. a 4x2 items sheet once it became 4x3) covers fewer rows; the rest stays procedural.
+ */
+export function customRows(kind: SheetKind, width: number, height: number): number {
+  const l = SHEET_LAYOUTS[kind];
+  if (width <= 0 || height <= 0) return 0;
+  const rows = Math.round((height * l.cols) / width);
+  return Math.max(1, Math.min(l.rows, rows));
 }
 
 /** Path under `games/td-kart/assets/`. */

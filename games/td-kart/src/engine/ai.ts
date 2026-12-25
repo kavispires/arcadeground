@@ -226,8 +226,16 @@ function decideItem(state: RaceState, k: KartState, dt: number, out: InputState,
       }
       break;
     case 'coin':
-      use = true;
+    case 'rojao':
+      use = t > 0.3;
       break;
+    case 'pao_de_queijo': {
+      // Fire it when the leader is clearly ahead (a quarter lap or more); a leader keeps it.
+      const leader = state.karts.find((o) => o.rank === 1);
+      const gap = leader ? leader.raceProgress - k.raceProgress : 0;
+      if (k.rank > 1 && t > 0.6 && (gap >= 4 || t > 6)) use = true;
+      break;
+    }
   }
   if (use) {
     out.itemPressed = true;

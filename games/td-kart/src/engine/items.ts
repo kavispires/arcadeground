@@ -1,5 +1,6 @@
 import {
   BOOST_MULT,
+  CHECKPOINTS,
   COIN_MAX,
   D20_SHELL_SPEED,
   FEATHER_MULT,
@@ -11,6 +12,17 @@ import {
   KART_RADIUS,
   LIGHTNING_SHRINK_TIME,
   MUSHROOM_TIME,
+  PAO_BLAST_RADIUS,
+  PAO_COINS_LOST,
+  PAO_COOLDOWN,
+  PAO_DIVE_SPEED,
+  PAO_HOVER_TIME,
+  PAO_MIN_FLIGHT,
+  PAO_MIN_RACE_TIME,
+  PAO_OVERSHOOT,
+  PAO_SPEED,
+  PAO_SPIN_TIME,
+  PAO_WARNING_TIME,
   PICKUP_RADIUS,
   RED_SHELL_LOCK_DIST,
   RED_SHELL_SPEED,
@@ -18,7 +30,7 @@ import {
   SHELL_LIFE,
   STAR_TIME,
 } from './constants';
-import { applyBoost, hitKart, kartRadius, startAir } from './physics';
+import { applyBoost, hitKart, isInvincible, kartRadius, startAir, startRojao } from './physics';
 import { weightedPick } from './prng';
 import { lanePoint, makeProbe, probeTrack, type Track } from './tracks';
 import type { HazardDef, ItemType, KartState, Projectile, ProjectileKind, RaceState } from './types';
@@ -26,7 +38,8 @@ import type { HazardDef, ItemType, KartState, Projectile, ProjectileKind, RaceSt
 /**
  * Roulette weights for ranks 1..8 (a field of N karts is mapped onto this 8-kart scale). Each item only
  * appears inside its classic placement window: Coin 1st–2nd, Banana 1st–5th, Green Shell 2nd–6th,
- * Red Shell 3rd–7th, Feather 3rd–6th, Mushroom 3rd–8th, Star 6th–8th, Lightning 7th–8th.
+ * Red Shell 3rd–7th, Feather 3rd–6th, Mushroom 3rd–8th, Star 6th–8th, Lightning 7th–8th, Pão de Queijo
+ * 6th–8th (~10% there, see `paoAllowed`) and Rojão 8th only (~25%).
  */
 export const ITEM_WEIGHTS: readonly (readonly (readonly [ItemType, number])[])[] = [
   [
@@ -65,17 +78,21 @@ export const ITEM_WEIGHTS: readonly (readonly (readonly [ItemType, number])[])[]
     ['feather', 1],
     ['mushroom', 3],
     ['star', 2],
+    ['pao_de_queijo', 1.1],
   ],
   [
     ['red_shell', 3],
     ['mushroom', 3],
     ['star', 2],
     ['lightning', 1],
+    ['pao_de_queijo', 1],
   ],
   [
     ['mushroom', 3],
-    ['star', 3],
+    ['star', 2.5],
     ['lightning', 2],
+    ['pao_de_queijo', 1.25],
+    ['rojao', 3],
   ],
 ];
 
@@ -85,8 +102,24 @@ export function rankOnEightScale(rank: number, count: number): number {
   return Math.min(8, Math.max(1, Math.round(1 + ((rank - 1) * 7) / (count - 1))));
 }
 
+/**
+ * Whether the roulette may hand out a Pão de Queijo right now: never in Time Trial, not in the first
+ * 20 s, never while one is flying, and not until 15 s after the last one landed.
+ */
+export function paoAllowed(state: RaceState): boolean {
+  if (state.config.mode === 'time_trial') return false;
+  if (state.time < PAO_MIN_RACE_TIME || state.time < state.paoReadyAt) return false;
+  return !state.projectiles.some((p) => p.kind === 'pao_de_queijo');
+}
+
 export function rollItem(state: RaceState, rank: number): ItemType {
-  return weightedPick(state, ITEM_WEIGHTS[rankOnEightScale(rank, state.karts.length) - 1]);
+  const row = ITEM_WEIGHTS[rankOnEightScale(rank, state.karts.length) - 1];
+  const timeTrial = state.config.mode === 'time_trial';
+  const pao = paoAllowed(state);
+  const entries = row.filter(
+    ([item]) => !(item === 'pao_de_queijo' && !pao) && !(item === 'rojao' && timeTrial),
+  );
+  return weightedPick(state, entries);
 }
 
 const probe = makeProbe();
@@ -114,6 +147,8 @@ function spawn(
     lat: 0,
     targetId: null,
     locked: false,
+    warnedId: null,
+    hoverTimer: 0,
     bounces: 0,
     life,
     age: 0,
@@ -126,7 +161,7 @@ function spawn(
 /** Uses the held item. `aim` is -1 (behind), 0 or +1 (ahead). Returns whether something was used. */
 export function fireItem(state: RaceState, k: KartState, aim: -1 | 0 | 1, track: Track): boolean {
   const item = k.heldItem;
-  if (!item || k.rouletteTimer > 0 || k.rescueTimer > 0 || k.spinTimer > 0) return false;
+  if (!item || k.rouletteTimer > 0 || k.rescueTimer > 0 || k.spinTimer > 0 || k.rojaoTimer > 0) return false;
   if (k.itemCount > 0) k.itemCount--;
   else k.heldItem = null;
   k.aiItemTimer = 0;
@@ -209,9 +244,21 @@ export function fireItem(state: RaceState, k: KartState, aim: -1 | 0 | 1, track:
       k.spinTimer = 0;
       state.events.push({ type: 'star', kartId: k.id });
       break;
+    case 'pao_de_queijo': {
+      // It climbs off the kart and flies over the main loop, tracked by unwrapped arc length.
+      const s = (k.raceProgress * track.length) / CHECKPOINTS;
+      spawn(state, 'pao_de_queijo', k, k.x, k.y, fx * PAO_SPEED, fy * PAO_SPEED, 120, {
+        s,
+        targetId: leaderOf(state)?.id ?? null,
+      });
+      break;
+    }
+    case 'rojao':
+      startRojao(state, k, track);
+      break;
     case 'lightning':
       for (const o of state.karts) {
-        if (o === k || o.starTimer > 0 || o.rescueTimer > 0 || o.finished) continue;
+        if (o === k || isInvincible(o) || o.rescueTimer > 0 || o.finished) continue;
         o.shrinkTimer = LIGHTNING_SHRINK_TIME;
         hitKart(state, o, 'lightning', { ignoreInvuln: true });
       }
@@ -248,7 +295,117 @@ const HIT_RADIUS: Record<ProjectileKind, number> = {
   red_shell: 6,
   d20_shell: 8,
   slick: 12,
+  pao_de_queijo: 6,
 };
+
+/** The kart the Pão de Queijo hunts: the best-placed racer still on track. */
+export function leaderOf(state: RaceState): KartState | null {
+  let best: KartState | null = null;
+  for (const k of state.karts) if (!k.finished && (!best || k.rank < best.rank)) best = k;
+  return best;
+}
+
+/** Unwrapped arc length a kart has covered (the same scale as a flying Pão de Queijo's `s`). */
+function distanceOf(k: KartState, track: Track): number {
+  return (k.raceProgress * track.length) / CHECKPOINTS;
+}
+
+/** Seconds until a flying Pão de Queijo lands on its current target (rough, for the warning). */
+export function paoEta(state: RaceState, p: Projectile, track: Track): number {
+  const target = state.karts.find((k) => k.id === p.targetId);
+  if (!target) return Number.POSITIVE_INFINITY;
+  const direct = Math.hypot(target.x - p.x, target.y - p.y) / PAO_DIVE_SPEED;
+  if (p.locked) return direct;
+  if (p.hoverTimer > 0) return p.hoverTimer + direct;
+  const gap = distanceOf(target, track) + PAO_OVERSHOOT - p.s;
+  const closing = Math.max(60, PAO_SPEED - Math.max(0, target.speed));
+  return Math.max(PAO_MIN_FLIGHT - p.age, gap / closing) + PAO_HOVER_TIME + PAO_OVERSHOOT / PAO_DIVE_SPEED;
+}
+
+/** Whether a flying Pão de Queijo is about to land on `k` (drives the leader's HUD warning). */
+export function paoWarningFor(state: RaceState, k: KartState): boolean {
+  if (k.finished) return false;
+  return state.projectiles.some(
+    (p) => p.kind === 'pao_de_queijo' && p.warnedId === k.id && p.targetId === k.id,
+  );
+}
+
+/**
+ * The flying Pão de Queijo: it follows the main loop high above the track (walls, off-road, items and
+ * the void don't matter) towards whoever leads, warns them ~2 s out, then dives and bursts on them.
+ */
+function stepPao(state: RaceState, p: Projectile, track: Track, dt: number): void {
+  const target = leaderOf(state);
+  if (!target) {
+    p.life = 0;
+    return;
+  }
+  p.targetId = target.id;
+  if (!p.locked) {
+    // Cruise past the leader, then hover just ahead of them (in view) before the dive.
+    const ahead = distanceOf(target, track) + PAO_OVERSHOOT;
+    if (p.hoverTimer > 0) {
+      p.s += Math.max(-PAO_SPEED * dt, Math.min(PAO_SPEED * dt, ahead - p.s));
+      p.hoverTimer -= dt;
+      if (p.hoverTimer <= 0) p.locked = true;
+    } else {
+      p.s += PAO_SPEED * dt;
+      if (p.age >= PAO_MIN_FLIGHT && p.s >= ahead) {
+        p.s = ahead;
+        p.hoverTimer = PAO_HOVER_TIME;
+      }
+    }
+    const pt = lanePoint(track, p.s, 0);
+    p.vx = (pt.x - p.x) / dt;
+    p.vy = (pt.y - p.y) / dt;
+    p.x = pt.x;
+    p.y = pt.y;
+  }
+  if (p.locked) {
+    const dx = target.x - p.x;
+    const dy = target.y - p.y;
+    const d = Math.hypot(dx, dy);
+    const step = PAO_DIVE_SPEED * dt;
+    if (d <= Math.max(step, kartRadius(target) + HIT_RADIUS.pao_de_queijo) && target.rescueTimer <= 0) {
+      p.x = target.x;
+      p.y = target.y;
+      paoBlast(state, p, target);
+      return;
+    }
+    if (d > 0) {
+      p.vx = (dx / d) * PAO_DIVE_SPEED;
+      p.vy = (dy / d) * PAO_DIVE_SPEED;
+      p.x += (dx / d) * Math.min(step, d);
+      p.y += (dy / d) * Math.min(step, d);
+    }
+  }
+  if (p.warnedId !== target.id && paoEta(state, p, track) <= PAO_WARNING_TIME) {
+    p.warnedId = target.id;
+    state.events.push({ type: 'pao_warning', kartId: target.id });
+  }
+}
+
+/** The leader spins long and drops 3 coins; anyone else inside the blast spins as from a shell. */
+function paoBlast(state: RaceState, p: Projectile, target: KartState): void {
+  p.life = 0;
+  state.paoReadyAt = state.time + PAO_COOLDOWN;
+  const hits: string[] = [];
+  if (
+    hitKart(state, target, 'pao_de_queijo', {
+      spin: PAO_SPIN_TIME,
+      ignoreInvuln: true,
+      coinsLost: PAO_COINS_LOST,
+    })
+  ) {
+    hits.push(target.id);
+  }
+  for (const k of state.karts) {
+    if (k === target || k.rescueTimer > 0) continue;
+    if (Math.hypot(k.x - p.x, k.y - p.y) > PAO_BLAST_RADIUS + kartRadius(k)) continue;
+    if (hitKart(state, k, 'pao_blast')) hits.push(k.id);
+  }
+  state.events.push({ type: 'pao_blast', kartId: target.id, x: p.x, y: p.y, hits });
+}
 
 /** Moves shells (wall bounces, waypoint homing), then resolves hits on karts and on each other. */
 export function stepProjectiles(state: RaceState, track: Track, dt: number): void {
@@ -256,6 +413,10 @@ export function stepProjectiles(state: RaceState, track: Track, dt: number): voi
     p.age += dt;
     p.life -= dt;
     if (p.kind === 'banana' || p.kind === 'slick') continue;
+    if (p.kind === 'pao_de_queijo') {
+      stepPao(state, p, track, dt);
+      continue;
+    }
     if (p.kind === 'd20_shell') {
       const target = state.karts.find((k) => k.id === p.targetId);
       if (target) {
@@ -340,10 +501,10 @@ export function stepProjectiles(state: RaceState, track: Track, dt: number): voi
   const ps = state.projectiles;
   for (let i = 0; i < ps.length; i++) {
     const a = ps[i];
-    if (a.life <= 0) continue;
+    if (a.life <= 0 || a.kind === 'pao_de_queijo') continue;
     for (let j = i + 1; j < ps.length; j++) {
       const b = ps[j];
-      if (b.life <= 0) continue;
+      if (b.life <= 0 || b.kind === 'pao_de_queijo') continue;
       const moving = a.kind.endsWith('shell') || b.kind.endsWith('shell');
       if (!moving || (a.kind === 'slick' && b.kind === 'slick')) continue;
       if (Math.hypot(a.x - b.x, a.y - b.y) > HIT_RADIUS[a.kind] + HIT_RADIUS[b.kind] - 2) continue;
@@ -355,12 +516,12 @@ export function stepProjectiles(state: RaceState, track: Track, dt: number): voi
   }
 
   for (const p of ps) {
-    if (p.life <= 0) continue;
+    if (p.life <= 0 || p.kind === 'pao_de_queijo') continue;
     for (const k of state.karts) {
       if (k.rescueTimer > 0 || k.z > 8) continue;
       if (k.id === p.ownerId && (p.age < 0.6 || p.kind === 'slick' || p.kind === 'd20_shell')) continue;
       if (Math.hypot(k.x - p.x, k.y - p.y) > kartRadius(k) + HIT_RADIUS[p.kind]) continue;
-      if (k.starTimer > 0) {
+      if (isInvincible(k)) {
         p.life = 0;
         state.events.push({ type: 'shell_break', x: p.x, y: p.y });
         break;

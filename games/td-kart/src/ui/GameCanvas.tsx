@@ -95,6 +95,8 @@ export function GameCanvas({ controller, sound, onHud, onEvents, minimapRef, chi
       sound.setRoulette(
         controller.paused || !human || human.rouletteTimer <= 0 ? null : human.rouletteTimer / ROULETTE_TIME,
       );
+      sound.setAlarm(!controller.paused && hud.paoWarning);
+      sound.setRocket(!controller.paused && state.phase === 'racing' && !!human && human.rojaoTimer > 0);
       sound.setMusicRate(musicRate(hud));
       if (!sameHud(lastHud, hud)) {
         lastHud = hud;
@@ -127,6 +129,8 @@ export function GameCanvas({ controller, sound, onHud, onEvents, minimapRef, chi
       observer.disconnect();
       sound.setEngine(null);
       sound.setRoulette(null);
+      sound.setAlarm(false);
+      sound.setRocket(false);
       sound.setMusicRate(1);
       motionQuery.removeEventListener('change', onMotion);
       window.removeEventListener('keydown', onKeyDown);

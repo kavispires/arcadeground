@@ -10,12 +10,21 @@ import {
   MAX_RACE_TIME,
   WRONG_WAY_DELAY,
 } from './constants';
-import { stepHazards, stepPickups, stepProjectiles, stepWaves } from './items';
+import { fireItem, paoWarningFor, stepHazards, stepPickups, stepProjectiles, stepWaves } from './items';
 import { resolveBumps, stepKart } from './physics';
 import { random, seedFrom } from './prng';
 import { racerStats } from './racers';
 import { getTrack, makeProbe, probeTrack, type Track } from './tracks';
-import type { GameEvent, HudSnapshot, InputState, KartState, RaceConfig, RacerId, RaceState } from './types';
+import type {
+  GameEvent,
+  HudSnapshot,
+  InputState,
+  ItemType,
+  KartState,
+  RaceConfig,
+  RacerId,
+  RaceState,
+} from './types';
 
 const probe = makeProbe();
 const cpuScratch = emptyInput();
@@ -64,6 +73,10 @@ function makeKart(
     itemCount: 0,
     rouletteTimer: 0,
     rouletteItem: null,
+    rojaoTimer: 0,
+    rojaoS: 0,
+    rojaoLat: 0,
+    rojaoAge: 0,
     lap: 0,
     checkpointIndex: CHECKPOINTS - 1,
     // A full lap's worth so crossing the start line begins lap 1.
@@ -112,6 +125,7 @@ export function createRace(config: RaceConfig): RaceState {
     boxes: [],
     coins: [],
     waves: [],
+    paoReadyAt: 0,
     finishOrder: [],
     endTimer: 0,
     events: [],
@@ -367,6 +381,26 @@ export function stepRace(state: RaceState, input: InputState): void {
   }
 }
 
+/** Debug only: puts `item` straight into the player's slot (no roulette, no rank or rule checks). */
+export function debugGiveItem(state: RaceState, item: ItemType): boolean {
+  const k = humanKart(state);
+  if (!k || k.finished || state.config.mode === 'time_trial') return false;
+  k.heldItem = item;
+  k.itemCount = 0;
+  k.rouletteTimer = 0;
+  return true;
+}
+
+/** Debug only: kart `kartId` uses `item` right away (for poking at items from the console). */
+export function debugFireItem(state: RaceState, kartId: string, item: ItemType): boolean {
+  const k = state.karts.find((q) => q.id === kartId);
+  if (!k || k.finished) return false;
+  k.heldItem = item;
+  k.itemCount = 0;
+  k.rouletteTimer = 0;
+  return fireItem(state, k, 0, trackOf(state));
+}
+
 /**
  * Debug SKIP / L R L R cheat: the player wins the current race on the spot. Returns false when there
  * is nothing to win (Time Trial, or the race is already over).
@@ -431,5 +465,7 @@ export function hudSnapshot(state: RaceState): HudSnapshot {
     star: k.starTimer > 0,
     finished: k.finished,
     bossTelegraph: boss?.bossTelegraph?.type ?? null,
+    paoWarning: paoWarningFor(state, k),
+    rojao: k.rojaoTimer > 0,
   };
 }

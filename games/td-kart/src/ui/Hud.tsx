@@ -106,6 +106,21 @@ export function Hud({
           <div className="absolute top-[3%] left-[2%]">
             <ItemSlot item={hud.item} count={hud.itemCount} rolling={hud.rolling} paused={paused} />
           </div>
+          {hud.paoWarning && (
+            <div
+              className="kart-warning absolute top-[3%] left-[16%] flex items-center rounded-[1.2cqw] border-[0.5cqw] border-black bg-yellow-300 py-[0.3cqw] pr-[1.2cqw] pl-[0.3cqw]"
+              role="alert"
+            >
+              <span className="sr-only">{t.paoWarning}</span>
+              <SheetCell sheet={{ kind: 'objects' }} frame="flying_pao_1" className="size-[9cqw]" />
+              <span
+                aria-hidden="true"
+                className="font-display text-[7cqw] leading-none font-black text-red-600 italic"
+              >
+                !
+              </span>
+            </div>
+          )}
           <div
             className={clsx(
               'absolute top-[2%] right-[2%] text-right leading-none font-black italic',

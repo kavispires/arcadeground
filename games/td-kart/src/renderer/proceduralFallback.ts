@@ -1111,7 +1111,159 @@ export function drawItemIcon(ctx: Ctx2D, item: ItemType): void {
       ctx.fillStyle = '#b45309';
       ctx.fillRect(59, 44, 10, 40);
       return;
+    case 'pao_de_queijo':
+      drawFlyingPao(ctx, 64, 70, 34, 0);
+      return;
+    case 'rojao':
+      drawRojao(ctx, 64, 64, 1, -0.6);
+      return;
   }
+}
+
+/** A white feathered wing anchored at (x, y); `dir` is -1 for the left wing, 1 for the right. */
+function paoWing(ctx: Ctx2D, x: number, y: number, size: number, dir: number, flap: number): void {
+  const tip = y - size * (0.9 - flap * 0.9);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + dir * size * 0.5, tip - size * 0.2, x + dir * size * 1.25, tip);
+  ctx.lineTo(x + dir * size * 1.05, tip + size * 0.28);
+  ctx.lineTo(x + dir * size * 1.15, tip + size * 0.42);
+  ctx.lineTo(x + dir * size * 0.85, tip + size * 0.55);
+  ctx.lineTo(x + dir * size * 0.9, tip + size * 0.72);
+  ctx.quadraticCurveTo(x + dir * size * 0.45, y + size * 0.15, x, y + size * 0.3);
+  ctx.closePath();
+  fillStroke(ctx, '#f8fafc', '#111', 3.5);
+}
+
+/** A golden cheese bread with wings, centred at (x, y) with radius r. `flap` 0 = wings up, 1 = down. */
+function drawFlyingPao(ctx: Ctx2D, x: number, y: number, r: number, flap: number): void {
+  paoWing(ctx, x - r * 0.75, y - r * 0.1, r * 0.95, -1, flap);
+  paoWing(ctx, x + r * 0.75, y - r * 0.1, r * 0.95, 1, flap);
+  ellipse(ctx, x, y, r, r * 0.86);
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, '#fde68a');
+  g.addColorStop(0.6, '#f2b84b');
+  g.addColorStop(1, '#c47a1c');
+  fillStroke(ctx, '#f2b84b', '#111', 4);
+  ellipse(ctx, x, y, r - 2, r * 0.86 - 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  // Cheesy cracks on the crust.
+  ctx.strokeStyle = '#fff7d6';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (const [dx, dy, len, a] of [
+    [-0.35, -0.35, 0.3, -0.5],
+    [0.2, -0.45, 0.25, 0.4],
+    [0.35, 0.05, 0.22, -0.2],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx * r, y + dy * r);
+    ctx.lineTo(x + (dx + Math.cos(a) * len) * r, y + (dy + Math.sin(a) * len) * r);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ellipse(ctx, x - r * 0.38, y - r * 0.42, r * 0.18, r * 0.1, -0.5);
+  ctx.fill();
+  // Angry eyes: it is out for the leader.
+  ctx.fillStyle = '#111';
+  ellipse(ctx, x - r * 0.28, y + r * 0.08, r * 0.09, r * 0.15);
+  ctx.fill();
+  ellipse(ctx, x + r * 0.28, y + r * 0.08, r * 0.09, r * 0.15);
+  ctx.fill();
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.45, y - r * 0.16);
+  ctx.lineTo(x - r * 0.12, y - r * 0.04);
+  ctx.moveTo(x + r * 0.45, y - r * 0.16);
+  ctx.lineTo(x + r * 0.12, y - r * 0.04);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+
+/** A red firework rocket (rojão) centred at (x, y), tilted by `angle` (0 = nose up). */
+function drawRojao(ctx: Ctx2D, x: number, y: number, scale: number, angle: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  // Flame out of the tail.
+  ctx.beginPath();
+  ctx.moveTo(-10, 34);
+  ctx.quadraticCurveTo(0, 74, 10, 34);
+  ctx.closePath();
+  ctx.fillStyle = '#f97316';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-5, 34);
+  ctx.quadraticCurveTo(0, 58, 5, 34);
+  ctx.closePath();
+  ctx.fillStyle = '#fde047';
+  ctx.fill();
+  // Fins.
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(dir * 14, 10);
+    ctx.lineTo(dir * 28, 36);
+    ctx.lineTo(dir * 14, 32);
+    ctx.closePath();
+    fillStroke(ctx, '#facc15', '#111', 3);
+  }
+  // Body with paper stripes.
+  roundRectPath(ctx, -15, -30, 30, 66, 5);
+  fillStroke(ctx, '#dc2626', '#111', 4);
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(-13, -12, 26, 7);
+  ctx.fillRect(-13, 12, 26, 7);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(-13, -5, 26, 4);
+  // Nose cone.
+  ctx.beginPath();
+  ctx.moveTo(-15, -30);
+  ctx.lineTo(0, -56);
+  ctx.lineTo(15, -30);
+  ctx.closePath();
+  fillStroke(ctx, '#fef3c7', '#111', 4);
+  ctx.restore();
+}
+
+/** The rojão seen from behind, as the overlay strapped under a kart (sheet cell, kart foot at bottom). */
+function drawRojaoRear(ctx: Ctx2D): void {
+  // Exhaust flame first, then the round rocket tail with fins, then the red body peeking above.
+  ctx.beginPath();
+  ctx.moveTo(40, 92);
+  ctx.quadraticCurveTo(64, 140, 88, 92);
+  ctx.closePath();
+  ctx.fillStyle = '#f97316';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(52, 92);
+  ctx.quadraticCurveTo(64, 124, 76, 92);
+  ctx.closePath();
+  ctx.fillStyle = '#fde047';
+  ctx.fill();
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(64 + dir * 18, 70);
+    ctx.lineTo(64 + dir * 50, 96);
+    ctx.lineTo(64 + dir * 22, 92);
+    ctx.closePath();
+    fillStroke(ctx, '#facc15', '#111', 3);
+  }
+  ctx.beginPath();
+  ctx.moveTo(64, 64);
+  ctx.lineTo(64, 106);
+  fillStroke(ctx, '#facc15', '#111', 3);
+  ellipse(ctx, 64, 80, 26, 20);
+  fillStroke(ctx, '#dc2626', '#111', 4);
+  ellipse(ctx, 64, 80, 15, 11);
+  fillStroke(ctx, '#7f1d1d', '#111', 3);
+  ellipse(ctx, 64, 80, 8, 6);
+  ctx.fillStyle = '#fde047';
+  ctx.fill();
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(40, 64, 48, 5);
 }
 
 function itemBox(ctx: Ctx2D, phase: number) {
@@ -1326,6 +1478,35 @@ export function drawObjectFrame(ctx: Ctx2D, frame: ObjectFrame): void {
       ctx.fillStyle = '#fff';
       ctx.fill();
       return;
+    case 'flying_pao_1':
+      drawFlyingPao(ctx, 64, 72, 30, 0);
+      return;
+    case 'flying_pao_2':
+      drawFlyingPao(ctx, 64, 72, 30, 1);
+      return;
+    case 'rojao_rocket':
+      drawRojaoRear(ctx);
+      return;
+    case 'pao_blast':
+      star(ctx, 64, 64, 62, 12, 0.55);
+      fillStroke(ctx, '#f97316', '#7c2d12', 5);
+      star(ctx, 64, 64, 44, 10, 0.55);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      circle(ctx, 64, 64, 20);
+      ctx.fillStyle = '#fff7d6';
+      ctx.fill();
+      ctx.fillStyle = '#f2b84b';
+      for (const [x, y, r] of [
+        [26, 30, 7],
+        [104, 36, 6],
+        [100, 100, 8],
+        [30, 98, 6],
+      ]) {
+        circle(ctx, x, y, r);
+        ctx.fill();
+      }
+      return;
   }
 }
 
@@ -1458,8 +1639,10 @@ function eachCell(
   cols: number,
   draw: (frame: string) => void,
   cell = CELL,
+  from = 0,
 ) {
   frames.forEach((frame, i) => {
+    if (i < from) return;
     ctx.save();
     ctx.translate((i % cols) * cell, Math.floor(i / cols) * cell);
     ctx.beginPath();
@@ -1470,20 +1653,21 @@ function eachCell(
   });
 }
 
-export function paintRacerSheet(ctx: Ctx2D, id: RacerId): void {
-  eachCell(ctx, KART_FRAMES, 4, (f) => drawKartFrame(ctx, id, f as KartFrame));
+/** Each `paint*Sheet` paints a whole procedural sheet, or only its frames from index `from` on. */
+export function paintRacerSheet(ctx: Ctx2D, id: RacerId, from = 0): void {
+  eachCell(ctx, KART_FRAMES, 4, (f) => drawKartFrame(ctx, id, f as KartFrame), CELL, from);
 }
 
-export function paintItemSheet(ctx: Ctx2D): void {
-  eachCell(ctx, ITEM_FRAMES, 4, (f) => drawItemIcon(ctx, f as ItemType));
+export function paintItemSheet(ctx: Ctx2D, from = 0): void {
+  eachCell(ctx, ITEM_FRAMES, 4, (f) => drawItemIcon(ctx, f as ItemType), CELL, from);
 }
 
-export function paintObjectSheet(ctx: Ctx2D): void {
-  eachCell(ctx, OBJECT_FRAMES, 4, (f) => drawObjectFrame(ctx, f as ObjectFrame));
+export function paintObjectSheet(ctx: Ctx2D, from = 0): void {
+  eachCell(ctx, OBJECT_FRAMES, 4, (f) => drawObjectFrame(ctx, f as ObjectFrame), CELL, from);
 }
 
-export function paintOfficialSheet(ctx: Ctx2D): void {
-  eachCell(ctx, OFFICIAL_FRAMES, 2, (f) => drawOfficialFrame(ctx, f as OfficialFrame), OFFICIAL_CELL);
+export function paintOfficialSheet(ctx: Ctx2D, from = 0): void {
+  eachCell(ctx, OFFICIAL_FRAMES, 2, (f) => drawOfficialFrame(ctx, f as OfficialFrame), OFFICIAL_CELL, from);
 }
 
 /**

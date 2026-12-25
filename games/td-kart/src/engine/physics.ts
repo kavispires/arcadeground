@@ -26,6 +26,13 @@ import {
   OVERSPEED_DECEL,
   RESCUE_TIME,
   REVERSE_SPEED,
+  ROJAO_FINISH_MARGIN,
+  ROJAO_MAX_EXTRA,
+  ROJAO_RAMP,
+  ROJAO_RELEASE_BOOST,
+  ROJAO_RELEASE_INVULN,
+  ROJAO_SPEED_MULT,
+  ROJAO_TIME,
   SHRINK_SPEED_MULT,
   SHRUNK_SCALE,
   SPIN_TIME,
@@ -35,7 +42,7 @@ import {
   TURN_PER_HANDLING,
   WORLD_SIZE,
 } from './constants';
-import { makeProbe, probeTrack, sampleAhead, type Track } from './tracks';
+import { isRoadSurface, lanePoint, makeProbe, probeTrack, sampleAhead, type Track } from './tracks';
 import type { InputState, KartState, RaceState, SurfaceType } from './types';
 
 const probe = makeProbe();
@@ -72,17 +79,22 @@ export function startAir(k: KartState, duration: number, peak: number): void {
   k.airPeak = peak;
 }
 
+/** Stars and Rojão rides shrug off every hit. */
+export function isInvincible(k: KartState): boolean {
+  return k.starTimer > 0 || k.rojaoTimer > 0;
+}
+
 /**
- * Spins a kart out. `loseCoins` drops 2 coins (items, hazards). Stars, rescues and invulnerability
- * protect it. Returns whether the hit landed.
+ * Spins a kart out. `loseCoins` drops `coinsLost` coins (2 for items and hazards). Stars, Rojão rides,
+ * rescues and invulnerability protect it. Returns whether the hit landed.
  */
 export function hitKart(
   state: RaceState,
   k: KartState,
   cause: string,
-  { loseCoins = true, spin = SPIN_TIME, ignoreInvuln = false } = {},
+  { loseCoins = true, spin = SPIN_TIME, ignoreInvuln = false, coinsLost = COINS_LOST_ON_HIT } = {},
 ): boolean {
-  if (k.starTimer > 0 || k.rescueTimer > 0 || k.finished) return false;
+  if (isInvincible(k) || k.rescueTimer > 0 || k.finished) return false;
   if (!ignoreInvuln && k.invulnTimer > 0) return false;
   k.spinTimer = spin;
   k.invulnTimer = spin + INVULN_TIME;
@@ -92,12 +104,12 @@ export function hitKart(
   k.boostTimer = 0;
   k.boostMult = 1;
   state.events.push(loseCoins ? { type: 'hit', kartId: k.id, cause } : { type: 'spin', kartId: k.id });
-  if (loseCoins) dropCoins(state, k);
+  if (loseCoins) dropCoins(state, k, coinsLost);
   return true;
 }
 
-export function dropCoins(state: RaceState, k: KartState): void {
-  const lost = Math.min(k.coins, COINS_LOST_ON_HIT);
+export function dropCoins(state: RaceState, k: KartState, count = COINS_LOST_ON_HIT): void {
+  const lost = Math.min(k.coins, count);
   if (lost <= 0) return;
   k.coins -= lost;
   state.events.push({ type: 'coins_lost', kartId: k.id, count: lost });
@@ -194,6 +206,11 @@ export function stepKart(
   k.shrinkTimer = tick(k.shrinkTimer, dt);
   k.boostTimer = tick(k.boostTimer, dt);
   if (k.boostTimer <= 0) k.boostMult = 1;
+
+  if (k.rojaoTimer > 0) {
+    stepRojao(state, k, track, dt);
+    return;
+  }
 
   if (k.rescueTimer > 0) {
     k.rescueTimer -= dt;
@@ -319,6 +336,78 @@ export function stepKart(
   }
 }
 
+/** Starts a Rojão ride from wherever the kart is: it joins the main loop's racing line. */
+export function startRojao(state: RaceState, k: KartState, track: Track): void {
+  probeTrack(track, k.x, k.y, probe);
+  const sample = probe.mainSample >= 0 ? probe.mainSample : probe.sample;
+  k.rojaoTimer = ROJAO_TIME;
+  k.rojaoAge = 0;
+  k.rojaoS = track.s[sample];
+  k.rojaoLat = clamp(probe.lateral, -0.9, 0.9);
+  k.spinTimer = 0;
+  k.shrinkTimer = 0;
+  k.airTimer = 0;
+  k.z = 0;
+  k.driftDir = 0;
+  k.driftTimer = 0;
+  k.driftSparked = false;
+  k.boostTimer = 0;
+  k.boostMult = 1;
+  state.events.push({ type: 'rojao_start', kartId: k.id });
+}
+
+/** Rocket speed of a Rojão ride for this race's engine class. */
+export function rojaoSpeed(state: RaceState): number {
+  return BASE_TOP_SPEED * CC_MULTIPLIER[state.config.cc] * ROJAO_SPEED_MULT;
+}
+
+/**
+ * One tick of a Rojão ride: the kart is carried along the centre line (ignoring input, walls, off-road,
+ * hazards and the void) at rocket speed, then let go with a short boost on solid road. On the final lap
+ * it lets go before the line.
+ */
+function stepRojao(state: RaceState, k: KartState, track: Track, dt: number): void {
+  k.rojaoAge += dt;
+  const target = rojaoSpeed(state);
+  const ramp = Math.min(1, k.rojaoAge / ROJAO_RAMP);
+  k.speed = Math.max(k.speed, 0) + (target - Math.max(k.speed, 0)) * ramp;
+  k.rojaoS += k.speed * dt;
+  k.rojaoLat *= Math.exp(-3 * dt);
+  const p = lanePoint(track, k.rojaoS, k.rojaoLat);
+  k.vx = (p.x - k.x) / dt;
+  k.vy = (p.y - k.y) / dt;
+  k.x = p.x;
+  k.y = p.y;
+  k.angle = p.angle;
+  k.steerVisual *= Math.exp(-10 * dt);
+  k.z = 0;
+  k.spinTimer = 0;
+  k.rojaoTimer = Math.max(0, k.rojaoTimer - dt);
+
+  const L = track.length;
+  const toLine = L - (((k.rojaoS % L) + L) % L);
+  const finalStretch = k.lap >= state.laps && toLine < ROJAO_FINISH_MARGIN;
+  const surface = probeTrack(track, k.x, k.y, probe).surface;
+  const solid = isRoadSurface(surface) && surface !== 'jump' && surface !== 'oil';
+  if (solid) k.lastSafe = { x: k.x, y: k.y, angle: k.angle };
+  if (finalStretch) {
+    endRojao(state, k);
+    return;
+  }
+  if (k.rojaoTimer > 0) return;
+  // Time is up: let go on solid road, or keep flying a little longer over a gap or patch.
+  if (solid || k.rojaoAge >= ROJAO_TIME + ROJAO_MAX_EXTRA) endRojao(state, k);
+  else k.rojaoTimer = dt;
+}
+
+function endRojao(state: RaceState, k: KartState): void {
+  k.rojaoTimer = 0;
+  k.rojaoAge = 0;
+  k.invulnTimer = Math.max(k.invulnTimer, ROJAO_RELEASE_INVULN);
+  applyBoost(k, ROJAO_RELEASE_BOOST, BOOST_MULT);
+  state.events.push({ type: 'rojao_end', kartId: k.id });
+}
+
 /** Integrates position and resolves walls and solid obstacles. */
 function moveKart(state: RaceState, k: KartState, track: Track, dt: number): void {
   let nx = clamp(k.x + k.vx * dt, 4, WORLD_SIZE - 4);
@@ -390,8 +479,8 @@ export function resolveBumps(state: RaceState): void {
       if (d >= min || d === 0) continue;
       const nx = dx / d;
       const ny = dy / d;
-      const wa = a.stats.weight + (a.starTimer > 0 ? 10 : 0);
-      const wb = b.stats.weight + (b.starTimer > 0 ? 10 : 0);
+      const wa = a.stats.weight + (a.starTimer > 0 ? 10 : 0) + (a.rojaoTimer > 0 ? 100 : 0);
+      const wb = b.stats.weight + (b.starTimer > 0 ? 10 : 0) + (b.rojaoTimer > 0 ? 100 : 0);
       const overlap = min - d;
       a.x -= nx * overlap * (wb / (wa + wb));
       a.y -= ny * overlap * (wb / (wa + wb));
@@ -405,7 +494,11 @@ export function resolveBumps(state: RaceState): void {
       b.vx += (impulse / wb) * nx;
       b.vy += (impulse / wb) * ny;
       state.events.push({ type: 'bump', kartId: a.id, otherId: b.id });
-      if (a.starTimer > 0 && b.starTimer <= 0) hitKart(state, b, 'star');
+      if (a.rojaoTimer > 0 || b.rojaoTimer > 0) {
+        // The rocket shoves karts aside with a light spin.
+        if (a.rojaoTimer <= 0) hitKart(state, a, 'rojao', { loseCoins: false, spin: BUMP_SPIN_TIME });
+        if (b.rojaoTimer <= 0) hitKart(state, b, 'rojao', { loseCoins: false, spin: BUMP_SPIN_TIME });
+      } else if (a.starTimer > 0 && b.starTimer <= 0) hitKart(state, b, 'star');
       else if (b.starTimer > 0 && a.starTimer <= 0) hitKart(state, a, 'star');
       else {
         bumpSpin(state, a, b);

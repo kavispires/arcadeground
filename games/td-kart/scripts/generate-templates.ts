@@ -126,7 +126,7 @@ function trackGuide(id: (typeof TRACK_IDS)[number]): Buffer {
 }
 
 write('racers/_template/racer_4x4.png', template('racer'));
-write('items/_template/items_4x2.png', template('items'));
-write('objects/_template/objects_4x4.png', template('objects'));
+write('items/_template/items_4x3.png', template('items'));
+write('objects/_template/objects_4x5.png', template('objects'));
 write('officials/_template/officials_2x2.png', await officialsTemplate());
 for (const id of TRACK_IDS) write(`tracks/_template/${id}.png`, trackGuide(id));

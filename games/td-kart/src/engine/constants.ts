@@ -87,6 +87,39 @@ export const RED_SHELL_LOCK_DIST = 96;
 export const SHELL_LIFE = 8;
 export const PICKUP_RADIUS = 11;
 
+/** Pão de Queijo Voador (the blue shell): flies over the track to whoever is 1st. */
+export const PAO_SPEED = 360;
+/** Its closing speed once it dives onto the leader. */
+export const PAO_DIVE_SPEED = 300;
+/** It overtakes the leader by this much and hovers there in plain view before diving back onto them. */
+export const PAO_OVERSHOOT = 56;
+export const PAO_HOVER_TIME = 0.6;
+/** It climbs this long before it may dive (so a leader who fires it gets a moment). */
+export const PAO_MIN_FLIGHT = 0.8;
+/** No Pão de Queijo before this much race time, and none for this long after one lands. */
+export const PAO_MIN_RACE_TIME = 20;
+export const PAO_COOLDOWN = 15;
+/** The leader's HUD warning and alarm start this long before impact. */
+export const PAO_WARNING_TIME = 2;
+export const PAO_BLAST_RADIUS = 26;
+export const PAO_SPIN_TIME = 1.5;
+export const PAO_COINS_LOST = 3;
+/** Cruising height of the flying Pão de Queijo, in world px. */
+export const PAO_FLIGHT_Z = 26;
+
+/** Rojão (the bullet bill): an autopilot rocket ride along the racing line. */
+export const ROJAO_TIME = 5;
+/** Its speed as a multiple of the engine class's base top speed. */
+export const ROJAO_SPEED_MULT = 1.8;
+/** Seconds to reach full rocket speed. */
+export const ROJAO_RAMP = 0.4;
+/** Extra seconds it may keep flying to land back on solid road. */
+export const ROJAO_MAX_EXTRA = 2;
+/** On the final lap it lets go this far (world px) before the line: no winning on a rocket. */
+export const ROJAO_FINISH_MARGIN = 140;
+export const ROJAO_RELEASE_BOOST = 0.8;
+export const ROJAO_RELEASE_INVULN = 1;
+
 /** CPU rubber-banding bounds and the final stretch where it switches off. */
 export const RUBBER_BAND_MIN = 0.92;
 export const RUBBER_BAND_MAX = 1.06;
@@ -126,4 +159,6 @@ export const ITEM_TYPES: readonly ItemType[] = [
   'mushroom',
   'star',
   'lightning',
+  'pao_de_queijo',
+  'rojao',
 ];
