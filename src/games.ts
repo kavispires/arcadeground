@@ -15,7 +15,7 @@ export interface GameEntry {
 
 /**
  * Every folder in `games/` needs an entry here; it shows up on the hub unless `hidden`.
- * Keep entries in release order (append new games): the hub lists them newest first.
+ * Keep entries in release order (append new games); the hub shuffles them on every visit.
  */
 export const games: GameEntry[] = [
   {

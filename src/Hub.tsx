@@ -77,6 +77,8 @@ export function Hub() {
   const language = useLanguage();
   const t = hubText[language];
   useGamepadMenu(true);
+  // A fresh order on every visit (kept for the page's lifetime, not reshuffled on re-render).
+  const [shuffled] = useState(() => shuffle(games.filter((game) => !game.hidden)));
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-6 py-12 font-sans">
       <header className="flex flex-col gap-3">
@@ -96,16 +98,23 @@ export function Hub() {
         <p className="max-w-2xl text-lg text-white/70">{t.intro}</p>
       </header>
       <section aria-label={t.games} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {games
-          .filter((game) => !game.hidden)
-          .reverse()
-          .map((game) => (
-            <GameCard key={game.id} game={game} language={language} />
-          ))}
+        {shuffled.map((game) => (
+          <GameCard key={game.id} game={game} language={language} />
+        ))}
       </section>
       <footer className="mt-auto flex flex-col gap-2 text-sm text-white/40">
         <p>{t.disclaimer}</p>
       </footer>
     </main>
   );
+}
+
+/** Fisher–Yates shuffle into a new array. */
+export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }

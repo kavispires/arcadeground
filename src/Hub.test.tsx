@@ -53,10 +53,20 @@ describe('Hub', () => {
     expect(within(tdFight).queryByText('Local 2P')).toBeNull();
   });
 
-  it('lists the newest game first', () => {
+  it('lists every visible game in a random order on each visit', () => {
+    const visible = ['Bia Pop!', 'Boss Battles', 'Kabum!', 'TD Fight', 'TD Kart'];
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValue(0);
+    const first = render(<Hub />);
+    const titlesA = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    first.unmount();
+    random.mockReturnValue(0.99);
     render(<Hub />);
-    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titles).toEqual(['Boss Battles', 'TD Kart', 'Kabum!', 'Bia Pop!', 'TD Fight']);
+    const titlesB = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    random.mockRestore();
+    expect([...titlesA].sort()).toEqual(visible);
+    expect([...titlesB].sort()).toEqual(visible);
+    expect(titlesA).not.toEqual(titlesB);
   });
 
   it('registers every game folder and links each visible one', () => {
