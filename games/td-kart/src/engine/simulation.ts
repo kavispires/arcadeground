@@ -2,6 +2,7 @@ import { applyItemInput, cpuInput, emptyInput, rubberBand, stepBoss } from './ai
 import {
   CHECKPOINTS,
   COUNTDOWN_TIME,
+  CPU_PACE_BONUS,
   DEFAULT_LAPS,
   FINISH_OUTRO,
   FIXED_DT,
@@ -151,7 +152,7 @@ export function createRace(config: RaceConfig): RaceState {
     }
     const racerId = cpus[cpuIndex++];
     const isRival = racerId === track.def.ownerId;
-    const skill = isRival || boss ? 1 : 0.95 + random(state) * 0.04;
+    const skill = (isRival || boss ? 1 : 0.95 + random(state) * 0.04) * (boss ? 1 : CPU_PACE_BONUS);
     state.karts.push(
       makeKart(boss ? 'boss' : `cpu${cpuIndex}`, racerId, grid, {
         isHuman: false,

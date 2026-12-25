@@ -106,7 +106,7 @@ export function cpuInput(
   k.aiLaneTimer -= dt;
   if (k.aiLaneTimer <= 0) {
     k.aiLaneTimer = randomRange(state, 2, 5);
-    k.aiLaneOffset = randomRange(state, -0.32, 0.32);
+    k.aiLaneOffset = randomRange(state, -0.2, 0.2);
   }
 
   const look = 24 + speed * 0.3;
@@ -143,13 +143,13 @@ export function cpuInput(
 
   const fi = sampleAhead(track, base, 50 + speed * 0.8);
   const farDiff = wrapAngle(Math.atan2(track.sy[fi] - k.y, track.sx[fi] - k.x) - k.angle);
-  if (Math.abs(farDiff) > 0.95 && k.speed > top * 0.6) out.accel = false;
+  if (Math.abs(farDiff) > 1.1 && k.speed > top * 0.68) out.accel = false;
   if (voidEdge && Math.abs(probe.lateral) > 0.6 && k.speed > top * 0.5) {
     const outward = (k.vx * -track.ty[base] + k.vy * track.tx[base]) * Math.sign(probe.lateral);
     if (outward > 15) out.accel = false;
     if (outward > 40) out.brake = true;
   }
-  if (Math.abs(diff) > 1.15 && k.speed > 55) {
+  if (Math.abs(diff) > 1.3 && k.speed > 60) {
     out.accel = false;
     out.brake = true;
   }
@@ -192,31 +192,31 @@ function decideItem(state: RaceState, k: KartState, dt: number, out: InputState,
   let aim: -1 | 0 | 1 = 0;
   switch (k.heldItem) {
     case 'mushroom':
-      use = (Math.abs(farDiff) < 0.3 && t > 0.6) || t > 4;
+      use = (Math.abs(farDiff) < 0.35 && t > 0.3) || t > 2.5;
       break;
     case 'star':
     case 'lightning':
-      use = t > 0.8;
+      use = t > 0.4;
       break;
     case 'feather':
       use = t > 2.5;
       break;
     case 'banana':
-      if (behind && t > 0.4) use = true;
-      else if (t > 5) use = true;
+      if (behind && t > 0.3) use = true;
+      else if (t > 4) use = true;
       aim = -1;
       break;
     case 'green_shell':
-      if (ahead && t > 0.4) {
+      if (ahead && t > 0.3) {
         use = true;
         aim = 1;
-      } else if (behind && t > 0.4) {
+      } else if (behind && t > 0.3) {
         use = true;
         aim = -1;
-      } else if (t > 7) use = true;
+      } else if (t > 5) use = true;
       break;
     case 'red_shell':
-      if (k.rank > 1 && t > 0.8) use = true;
+      if (k.rank > 1 && t > 0.4) use = true;
       else if (behind && t > 0.4) {
         use = true;
         aim = -1;

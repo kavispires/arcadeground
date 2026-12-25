@@ -123,6 +123,8 @@ export const ROJAO_RELEASE_BOOST = 0.8;
 export const ROJAO_RELEASE_INVULN = 1;
 
 /** CPU rubber-banding bounds and the final stretch where it switches off. */
+/** CPU racers' pace on top of their per-kart skill (tuned up ~15% after launch: they were too easy). */
+export const CPU_PACE_BONUS = 1.15;
 export const RUBBER_BAND_MIN = 0.92;
 export const RUBBER_BAND_MAX = 1.06;
 export const RUBBER_BAND_OFF_FRACTION = 0.85;
