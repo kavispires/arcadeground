@@ -1,4 +1,5 @@
 import { isDebugMode } from '@shared/debug';
+import { DemoBadge, useDemoExit } from '@shared/demo';
 import { HubLink } from '@shared/HubLink';
 import { getLanguage } from '@shared/i18n';
 import { SettingsModal } from '@shared/ui/kit';
@@ -106,7 +107,7 @@ export function App() {
   const shortLandscape = useMediaQuery('(orientation: landscape) and (max-height: 520px)');
 
   const start = useCallback(
-    (mode: GameMode, stageIndex: number) => {
+    (mode: GameMode, stageIndex: number, demo = false) => {
       sound.unlock();
       sessionCount.current += 1;
       setHud(null);
@@ -118,10 +119,23 @@ export function App() {
         stageIndex,
         seed: `${Date.now()}-${sessionCount.current}`,
         id: sessionCount.current,
+        demo,
       });
     },
     [sound],
   );
+
+  const demoEnd = useRef(0);
+  const leaveDemo = useCallback(() => {
+    window.clearTimeout(demoEnd.current);
+    setSession(null);
+  }, []);
+  useDemoExit(!!session?.demo, leaveDemo);
+  /** Tour from a random stage already reached, or Panic. */
+  const startDemo = () => {
+    const panic = Math.random() < 0.25;
+    start(panic ? 'panic' : 'tour', panic ? 0 : Math.floor(Math.random() * (save.furthestStage + 1)), true);
+  };
 
   const onEvents = useCallback(
     (events: GameEvent[]) => {
@@ -131,6 +145,12 @@ export function App() {
       const got = calloutFor(events, state.player.x, getLanguage());
       if (got) setCallout((last) => ({ ...got, key: (last?.key ?? 0) + 1 }));
       for (const event of events) {
+        if (session?.demo) {
+          if (event.type === 'stage_clear') sound.bark(PRAISE_DOG.barkPitch, 0.35);
+          if (event.type === 'game_over' || event.type === 'victory')
+            demoEnd.current = window.setTimeout(leaveDemo, 3000);
+          continue;
+        }
         if (event.type === 'stage_clear') {
           setStageBonus(event.bonus);
           setPraise((last) => ({
@@ -145,7 +165,7 @@ export function App() {
         }
       }
     },
-    [controller, sound],
+    [controller, sound, session, leaveDemo],
   );
 
   const settings = showSettings && (
@@ -167,6 +187,7 @@ export function App() {
           save={save}
           onStart={start}
           onHowTo={() => setShowHowTo(true)}
+          onDemo={startDemo}
           onSettings={() => setShowSettings(true)}
           onReset={save.resetSave}
           onSkin={save.setSkin}
@@ -210,7 +231,7 @@ export function App() {
           )
         }
       >
-        {hud && (
+        {hud && !(session.demo && (hud.phase === 'game_over' || hud.phase === 'victory')) && (
           <PhaseOverlay
             hud={hud}
             stageBonus={stageBonus}
@@ -238,10 +259,11 @@ export function App() {
           />
         )}
       </GameCanvas>
-      {coarsePointer && (
+      {coarsePointer && !session.demo && (
         <TouchControls controller={controller} onPress={() => sound.unlock()} overlay={shortLandscape} />
       )}
       {settings}
+      {session.demo && <DemoBadge />}
     </main>
   );
 }

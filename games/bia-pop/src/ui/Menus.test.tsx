@@ -109,6 +109,7 @@ describe('reset progress', () => {
       <TitleScreen
         save={useSaveStore.getState()}
         onStart={vi.fn()}
+        onDemo={vi.fn()}
         onHowTo={vi.fn()}
         onSettings={vi.fn()}
         onReset={onReset}
@@ -140,6 +141,7 @@ describe('outfit picker', () => {
       <TitleScreen
         save={{ ...useSaveStore.getState(), skin: 'dress' }}
         onStart={vi.fn()}
+        onDemo={vi.fn()}
         onHowTo={vi.fn()}
         onSettings={vi.fn()}
         onReset={vi.fn()}

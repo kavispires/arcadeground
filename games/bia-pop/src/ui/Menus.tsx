@@ -1,8 +1,9 @@
+import { DEMO_TEXT } from '@shared/demo';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { type Binding, ControlsLine, ControlsTable } from '@shared/ui/controls';
 import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
-import { HelpCircle, Infinity as InfinityIcon, Play, RotateCcw, Trophy } from 'lucide-react';
+import { HelpCircle, Infinity as InfinityIcon, MonitorPlay, Play, RotateCcw, Trophy } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { STAGES } from '../engine/stages';
 import type { GameMode, HudSnapshot } from '../engine/types';
@@ -23,6 +24,7 @@ interface TitleProps {
   save: SaveData;
   onStart: (mode: GameMode, stageIndex: number) => void;
   onHowTo: () => void;
+  onDemo: () => void;
   onSettings: () => void;
   onReset: () => void;
   onSkin: (skin: BiaSkin) => void;
@@ -72,9 +74,10 @@ function SkinPicker({ skin, onSkin }: { skin: BiaSkin; onSkin: (skin: BiaSkin) =
   );
 }
 
-export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset, onSkin }: TitleProps) {
+export function TitleScreen({ save, onStart, onHowTo, onDemo, onSettings, onReset, onSkin }: TitleProps) {
   const controls = useBiaControls();
   const t = useTranslation(biaPopText).title;
+  const demo = useTranslation(DEMO_TEXT);
   const language = useLanguage();
   const number = useNumber();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -121,10 +124,15 @@ export function TitleScreen({ save, onStart, onHowTo, onSettings, onReset, onSki
             <InfinityIcon className="size-5" aria-hidden="true" /> {t.panic}
           </span>
         </MenuButton>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <MenuButton onClick={onHowTo} className="px-2! text-sm!">
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> {t.howToPlay}
+            </span>
+          </MenuButton>
+          <MenuButton onClick={onDemo} className="px-2! text-sm!">
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorPlay className="size-4" aria-hidden="true" /> {demo.button}
             </span>
           </MenuButton>
           <SettingsButton onClick={onSettings} className="px-2! text-sm!" />

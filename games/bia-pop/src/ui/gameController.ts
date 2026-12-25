@@ -1,5 +1,6 @@
 import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
+import { autopilotInput } from '../engine/autopilot';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { cheatWin, createInitialState, drainEvents, setPaused, stepSimulation } from '../engine/simulation';
 import type { GameEvent, GameMode, GameState, InputState } from '../engine/types';
@@ -29,6 +30,8 @@ export interface SessionOptions {
   seed: string;
   /** Debug mode: SKIP (keyboard) or L R L R (bumpers) clears the stage. */
   cheats?: boolean;
+  /** Title-screen demo: the autopilot plays Bia and the player's controls are ignored. */
+  demo?: boolean;
 }
 
 /**
@@ -47,10 +50,12 @@ export class GameController {
   private pauseLatch = false;
   private accumulator = 0;
   private cheat: CheatCode | null;
+  private demo: boolean;
 
   constructor(options: SessionOptions) {
     this.state = createInitialState(options);
     this.cheat = options.cheats ? new CheatCode(() => cheatWin(this.state)) : null;
+    this.demo = !!options.demo;
   }
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
@@ -136,10 +141,10 @@ export class GameController {
 
   /** Runs as many fixed ticks as `frameDt` allows; returns the interpolation alpha for rendering. */
   advance(frameDt: number): number {
-    this.pollGamepad();
+    if (!this.demo) this.pollGamepad();
     this.accumulator += Math.min(Math.max(frameDt, 0), MAX_FRAME_DT);
     while (this.accumulator >= FIXED_DT) {
-      stepSimulation(this.state, this.input(), FIXED_DT);
+      stepSimulation(this.state, this.demo ? autopilotInput(this.state) : this.input(), FIXED_DT);
       this.fireLatch = false;
       this.pauseLatch = false;
       this.accumulator -= FIXED_DT;
