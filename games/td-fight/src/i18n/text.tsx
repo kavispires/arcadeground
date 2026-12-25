@@ -78,10 +78,6 @@ const en = {
     easyHint: 'Easy specials are on: tap the attack button three times quickly.',
   },
   pause: {
-    title: 'Paused',
-    resume: 'Resume',
-    restart: 'Restart',
-    quit: 'Quit',
     menu: 'Pause menu',
     controlsTab: 'Controls',
     movesTab: 'Moves',
@@ -278,10 +274,6 @@ export const tdFightText: Localized<TdFightText> = {
       easyHint: 'Especiais fáceis ligados: aperte o botão de ataque três vezes rápido.',
     },
     pause: {
-      title: 'Pausado',
-      resume: 'Continuar',
-      restart: 'Reiniciar',
-      quit: 'Sair',
       menu: 'Menu de pausa',
       controlsTab: 'Controles',
       movesTab: 'Golpes',

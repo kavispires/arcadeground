@@ -3,7 +3,7 @@
  * tokens (see theme.css), so each game keeps its own primary colour.
  */
 import clsx from 'clsx';
-import { Settings, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Play, RotateCcw, Settings, Volume2, VolumeX } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from '../i18n';
 import { kitText } from './text';
@@ -240,5 +240,66 @@ export function SettingsButton({ onClick, className }: { onClick: () => void; cl
         <Settings className="size-4" aria-hidden="true" /> {t.title}
       </span>
     </MenuButton>
+  );
+}
+
+const PAUSE_BUTTON = 'px-4! py-1.5! text-base!';
+
+export type PauseAction = { label: string; icon: ReactNode; onClick: () => void };
+
+/**
+ * The pause menu every game shares: just "Paused" on top, the game's own help (controls, moves…) in the
+ * body, and every button in the footer, always in this order: Resume · Restart · game extras · Settings ·
+ * Quit. Labels are standard; each game only decides where Quit leads.
+ */
+export function PauseMenu({
+  onResume,
+  onRestart,
+  onSettings,
+  onQuit,
+  actions = [],
+  children,
+}: {
+  onResume: () => void;
+  onRestart?: () => void;
+  onSettings?: () => void;
+  onQuit: () => void;
+  /** Game-specific buttons, shown between Restart and Settings. */
+  actions?: readonly PauseAction[];
+  children?: ReactNode;
+}) {
+  const t = useTranslation(kitText).pause;
+  return (
+    <Overlay wide>
+      <h2 className="font-display text-3xl font-black text-accent-bright">{t.title}</h2>
+      {children}
+      <div className="flex w-full flex-wrap justify-center gap-2 pt-1">
+        <MenuButton primary autoFocus back onClick={onResume} className={PAUSE_BUTTON}>
+          <span className="inline-flex items-center gap-1.5">
+            <Play className="size-4" aria-hidden="true" /> {t.resume}
+          </span>
+        </MenuButton>
+        {onRestart && (
+          <MenuButton onClick={onRestart} className={PAUSE_BUTTON}>
+            <span className="inline-flex items-center gap-1.5">
+              <RotateCcw className="size-4" aria-hidden="true" /> {t.restart}
+            </span>
+          </MenuButton>
+        )}
+        {actions.map((action) => (
+          <MenuButton key={action.label} onClick={action.onClick} className={PAUSE_BUTTON}>
+            <span className="inline-flex items-center gap-1.5">
+              {action.icon} {action.label}
+            </span>
+          </MenuButton>
+        ))}
+        {onSettings && <SettingsButton onClick={onSettings} className={PAUSE_BUTTON} />}
+        <MenuButton onClick={onQuit} className={PAUSE_BUTTON}>
+          <span className="inline-flex items-center gap-1.5">
+            <LogOut className="size-4" aria-hidden="true" /> {t.quit}
+          </span>
+        </MenuButton>
+      </div>
+    </Overlay>
   );
 }

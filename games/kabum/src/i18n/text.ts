@@ -109,10 +109,6 @@ const en = {
     back: 'Back',
   },
   phase: {
-    paused: 'Paused',
-    resume: 'Resume',
-    restart: 'Restart',
-    quit: 'Quit',
     roundWin: (name: string) => `${name} wins the round!`,
     youWinRound: 'You win the round!',
     draw: 'Draw!',
@@ -325,10 +321,6 @@ export const kabumText: Localized<KabumText> = {
       back: 'Voltar',
     },
     phase: {
-      paused: 'Pausado',
-      resume: 'Continuar',
-      restart: 'Recomeçar',
-      quit: 'Sair',
       roundWin: (name) => `${name} vence a rodada!`,
       youWinRound: 'Você venceu a rodada!',
       draw: 'Empate!',

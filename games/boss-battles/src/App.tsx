@@ -613,7 +613,6 @@ export function App() {
           onRetry={retry}
           onSettings={() => setShowSettings(true)}
           onQuit={session.free ? toFree : toOverworld}
-          quitLabel={session.free ? text.free.another : undefined}
         />
       )}
       {overlay}

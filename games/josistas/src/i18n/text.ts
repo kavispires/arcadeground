@@ -118,10 +118,6 @@ const en = {
     orange: 'Orange',
   } satisfies Record<BallColour, string>,
   pause: {
-    paused: 'Paused',
-    resume: 'Resume',
-    restart: 'Restart',
-    quit: 'Quit',
     briefing: 'Briefing',
   },
   briefing: {
@@ -414,10 +410,6 @@ export const josistasText: Localized<JosistasText> = {
       orange: 'Laranja',
     },
     pause: {
-      paused: 'Pausado',
-      resume: 'Continuar',
-      restart: 'Recomeçar',
-      quit: 'Sair',
       briefing: 'Instruções',
     },
     briefing: {

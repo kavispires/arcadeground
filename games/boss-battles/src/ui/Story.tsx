@@ -1,6 +1,6 @@
 import { connectedGamepad, PAD_START, padPressed } from '@shared/gamepad';
 import { useTranslation } from '@shared/i18n';
-import { MenuButton, Overlay } from '@shared/ui/kit';
+import { MenuButton, Overlay, PauseMenu } from '@shared/ui/kit';
 import clsx from 'clsx';
 import { ArrowLeft, LogOut, Swords, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -88,7 +88,7 @@ export function StorySlides({
   const backButton = onBack && (
     <MenuButton back={!menu} onClick={onBack}>
       <span className="inline-flex items-center gap-2">
-        <ArrowLeft className="size-4" aria-hidden="true" /> {text.pause.quit}
+        <ArrowLeft className="size-4" aria-hidden="true" /> {text.pause.backToMap}
       </span>
     </MenuButton>
   );
@@ -104,17 +104,30 @@ export function StorySlides({
   if (hidden) return null;
   if (menu && beforeFight) {
     return (
-      <Overlay wide>
-        <h2 className="font-display text-3xl font-black text-accent-bright">{text.pause.title}</h2>
-        <div className="grid w-full max-w-sm gap-2">
-          <MenuButton primary autoFocus back onClick={() => setMenu(false)}>
-            {text.pause.resume}
-          </MenuButton>
-          {swapButton}
-          {backButton}
-          {quitButton}
-        </div>
-      </Overlay>
+      <PauseMenu
+        onResume={() => setMenu(false)}
+        onQuit={onQuit ?? onBack ?? (() => setMenu(false))}
+        actions={[
+          ...(hero
+            ? [
+                {
+                  label: `${text.overworld.swapHero} · ${CHARACTERS[hero.id].name}`,
+                  icon: <Users className="size-4" aria-hidden="true" />,
+                  onClick: hero.onSwap,
+                },
+              ]
+            : []),
+          ...(onBack && onQuit
+            ? [
+                {
+                  label: text.pause.backToMap,
+                  icon: <ArrowLeft className="size-4" aria-hidden="true" />,
+                  onClick: onBack,
+                },
+              ]
+            : []),
+        ]}
+      />
     );
   }
   return (

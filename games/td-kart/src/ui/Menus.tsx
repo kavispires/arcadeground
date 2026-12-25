@@ -7,6 +7,7 @@ import {
   SettingsModal as KitSettingsModal,
   MenuButton,
   Overlay,
+  PauseMenu,
   Screen,
   SettingsButton,
   TitleBackdrop,
@@ -348,19 +349,9 @@ export function PauseOverlay({
   onSettings: () => void;
   onQuit: () => void;
 }) {
-  const t = useTranslation(tdKartText).pause;
   return (
-    <Overlay wide>
-      <h2 className="font-display text-3xl font-black text-accent-bright">{t.title}</h2>
-      <div className="grid w-full gap-2">
-        <MenuButton primary autoFocus back onClick={onResume}>
-          {t.resume}
-        </MenuButton>
-        <MenuButton onClick={onRestart}>{t.restart}</MenuButton>
-        <SettingsButton onClick={onSettings} />
-        <MenuButton onClick={onQuit}>{t.quit}</MenuButton>
-      </div>
+    <PauseMenu onResume={onResume} onRestart={onRestart} onSettings={onSettings} onQuit={onQuit}>
       <ControlsHelp autoGas={autoGas} />
-    </Overlay>
+    </PauseMenu>
   );
 }

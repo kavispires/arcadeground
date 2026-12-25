@@ -1,7 +1,7 @@
 import { DEMO_TEXT } from '@shared/demo';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
-import { Logo, MenuButton, Overlay, Screen, SettingsButton } from '@shared/ui/kit';
+import { Logo, MenuButton, Overlay, PauseMenu, Screen, SettingsButton } from '@shared/ui/kit';
 import clsx from 'clsx';
 import {
   ArrowRight,
@@ -12,7 +12,6 @@ import {
   Infinity as InfinityIcon,
   Map as MapIcon,
   MonitorPlay,
-  Play,
   RotateCcw,
   Star,
   Trophy,
@@ -295,36 +294,25 @@ export function PauseOverlay({
   onBriefing?: () => void;
 }) {
   const t = useTranslation(josistasText).pause;
+  const actions = onBriefing
+    ? [
+        {
+          label: t.briefing,
+          icon: <ClipboardList className="size-4" aria-hidden="true" />,
+          onClick: onBriefing,
+        },
+      ]
+    : [];
   return (
-    <Overlay wide>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <p className={clsx(HEADING, 'mr-2 text-accent-bright')}>{t.paused}</p>
-        <MenuButton primary autoFocus back onClick={onResume} className={SMALL_BUTTON}>
-          <span className="inline-flex items-center gap-2">
-            <Play className="size-4" aria-hidden="true" /> {t.resume}
-          </span>
-        </MenuButton>
-        <MenuButton onClick={onRestart} className={SMALL_BUTTON}>
-          <span className="inline-flex items-center gap-2">
-            <RotateCcw className="size-4" aria-hidden="true" /> {t.restart}
-          </span>
-        </MenuButton>
-        <MenuButton onClick={onQuit} className={SMALL_BUTTON}>
-          {t.quit}
-        </MenuButton>
-      </div>
+    <PauseMenu
+      onResume={onResume}
+      onRestart={onRestart}
+      onSettings={onSettings}
+      onQuit={onQuit}
+      actions={actions}
+    >
       <ControlsCard />
-      <div className="flex flex-wrap justify-center gap-2">
-        {onBriefing && (
-          <MenuButton onClick={onBriefing} className={SMALL_BUTTON}>
-            <span className="inline-flex items-center gap-2">
-              <ClipboardList className="size-4" aria-hidden="true" /> {t.briefing}
-            </span>
-          </MenuButton>
-        )}
-        <SettingsButton onClick={onSettings} className={SMALL_BUTTON} />
-      </div>
-    </Overlay>
+    </PauseMenu>
   );
 }
 

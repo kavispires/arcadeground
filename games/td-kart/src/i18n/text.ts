@@ -80,12 +80,6 @@ const en = {
     item: 'Use item',
     autoGas: 'Auto-gas',
   },
-  pause: {
-    title: 'Paused',
-    resume: 'Resume',
-    restart: 'Restart race',
-    quit: 'Quit to title',
-  },
   results: {
     title: 'Race results',
     finalStandings: 'Standings',
@@ -245,12 +239,6 @@ export const tdKartText: Localized<TdKartText> = {
       drift: 'Pulo / derrapagem',
       item: 'Usar item',
       autoGas: 'Acelerador automático',
-    },
-    pause: {
-      title: 'Pausado',
-      resume: 'Continuar',
-      restart: 'Reiniciar corrida',
-      quit: 'Sair para o título',
     },
     results: {
       title: 'Resultado da corrida',

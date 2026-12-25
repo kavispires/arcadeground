@@ -1,7 +1,7 @@
 import { DEMO_TEXT } from '@shared/demo';
 import { type Language, useLanguage, useTranslation } from '@shared/i18n';
 import { type Binding, ButtonPrompt, ControlsLine, ControlsTable } from '@shared/ui/controls';
-import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
+import { MenuButton, Overlay, PauseMenu, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
 import {
   ArrowRight,
@@ -13,7 +13,6 @@ import {
   Lock,
   Map as MapIcon,
   MonitorPlay,
-  Play,
   RotateCcw,
   Trophy,
 } from 'lucide-react';
@@ -42,7 +41,6 @@ function formatNumber(value: number, language: Language): string {
 }
 
 const HEADING = 'font-display text-2xl font-black italic sm:text-3xl';
-const SMALL_BUTTON = 'px-4! py-1.5! text-base!';
 
 interface TitleProps {
   save: SaveData;
@@ -261,26 +259,9 @@ export function PhaseOverlay(props: OverlayProps) {
   switch (hud.phase) {
     case 'paused':
       return (
-        <Overlay wide>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <p className={clsx(HEADING, 'mr-2 text-accent-bright')}>{t.paused}</p>
-            <MenuButton primary autoFocus back onClick={onResume} className={SMALL_BUTTON}>
-              <span className="inline-flex items-center gap-2">
-                <Play className="size-4" aria-hidden="true" /> {t.resume}
-              </span>
-            </MenuButton>
-            <MenuButton onClick={onRestart} className={SMALL_BUTTON}>
-              <span className="inline-flex items-center gap-2">
-                <RotateCcw className="size-4" aria-hidden="true" /> {t.restart}
-              </span>
-            </MenuButton>
-            <MenuButton onClick={onMenu} className={SMALL_BUTTON}>
-              {t.quit}
-            </MenuButton>
-          </div>
+        <PauseMenu onResume={onResume} onRestart={onRestart} onSettings={onSettings} onQuit={onMenu}>
           <ControlsCard />
-          <SettingsButton onClick={onSettings} className={SMALL_BUTTON} />
-        </Overlay>
+        </PauseMenu>
       );
     case 'round_end': {
       const youWon = hud.lastRoundWinnerId === 'p1';

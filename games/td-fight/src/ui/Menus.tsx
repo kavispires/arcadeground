@@ -10,6 +10,7 @@ import {
   Overlay,
   Screen,
   SettingsButton,
+  PauseMenu as SharedPauseMenu,
   TitleBackdrop,
   type VolumeChannel,
 } from '@shared/ui/kit';
@@ -530,19 +531,7 @@ export function PauseMenu({
   };
 
   return (
-    <Overlay wide>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <h2 className="font-display mr-2 text-3xl font-black text-yellow-300">{t.title}</h2>
-        <MenuButton primary autoFocus back onClick={onResume} className="px-4! py-1.5! text-base!">
-          {t.resume}
-        </MenuButton>
-        <MenuButton onClick={onRetry} className="px-4! py-1.5! text-base!">
-          {t.restart}
-        </MenuButton>
-        <MenuButton onClick={onQuit} className="px-4! py-1.5! text-base!">
-          {t.quit}
-        </MenuButton>
-      </div>
+    <SharedPauseMenu onResume={onResume} onRestart={onRetry} onSettings={onSettings} onQuit={onQuit}>
       <div
         role="tablist"
         aria-label={t.menu}
@@ -582,8 +571,7 @@ export function PauseMenu({
       >
         {activeTab === 'controls' ? <ControlsCard /> : <MovesCard fighterId={fighterId} />}
       </section>
-      <SettingsButton onClick={onSettings} className="px-4! py-1.5! text-base!" />
-    </Overlay>
+    </SharedPauseMenu>
   );
 }
 

@@ -80,10 +80,7 @@ const en = {
     stunned: 'STUNNED!',
   },
   pause: {
-    title: 'Paused',
-    resume: 'Resume',
-    retry: 'Restart fight',
-    quit: 'Back to the map',
+    backToMap: 'Back to the map',
   },
   recruit: {
     cleared: (boss: string) => `${boss} defeated!`,
@@ -305,10 +302,7 @@ export const bossBattlesText: Localized<BossBattlesText> = {
       stunned: 'ATORDOADO!',
     },
     pause: {
-      title: 'Pausado',
-      resume: 'Continuar',
-      retry: 'Recomeçar a luta',
-      quit: 'Voltar ao mapa',
+      backToMap: 'Voltar ao mapa',
     },
     recruit: {
       cleared: (boss) => `${boss} derrotado!`,

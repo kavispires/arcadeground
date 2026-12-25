@@ -431,7 +431,7 @@ export function GameStage({
                     Resume
                   </button>
                   <button type="button" className={SECONDARY} onClick={onQuit}>
-                    Quit day
+                    Quit
                   </button>
                 </div>
               </div>

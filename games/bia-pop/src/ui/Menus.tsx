@@ -1,7 +1,7 @@
 import { DEMO_TEXT } from '@shared/demo';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { type Binding, ControlsLine, ControlsTable } from '@shared/ui/controls';
-import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
+import { MenuButton, Overlay, PauseMenu, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
 import { HelpCircle, Infinity as InfinityIcon, MonitorPlay, Play, RotateCcw, Trophy } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
@@ -246,26 +246,9 @@ export function PhaseOverlay({
       );
     case 'paused':
       return (
-        <Overlay wide>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <p className={clsx(HEADING, 'mr-2 text-accent-bright')}>{t.paused}</p>
-            <MenuButton primary autoFocus back onClick={onResume} className="px-4! py-1.5! text-base!">
-              <span className="inline-flex items-center gap-2">
-                <Play className="size-4" aria-hidden="true" /> {t.resume}
-              </span>
-            </MenuButton>
-            <MenuButton onClick={onRetry} className="px-4! py-1.5! text-base!">
-              <span className="inline-flex items-center gap-2">
-                <RotateCcw className="size-4" aria-hidden="true" /> {t.restart}
-              </span>
-            </MenuButton>
-            <MenuButton onClick={onMenu} className="px-4! py-1.5! text-base!">
-              {t.menu}
-            </MenuButton>
-          </div>
+        <PauseMenu onResume={onResume} onRestart={onRetry} onSettings={onSettings} onQuit={onMenu}>
           <ControlsCard />
-          <SettingsButton onClick={onSettings} className="px-4! py-1.5! text-base!" />
-        </Overlay>
+        </PauseMenu>
       );
     case 'stage_clear':
       return (

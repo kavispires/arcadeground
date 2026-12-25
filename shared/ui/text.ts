@@ -10,6 +10,12 @@ const en = {
     volume: (channel: string) => `${channel} volume`,
     done: 'Done',
   },
+  pause: {
+    title: 'Paused',
+    resume: 'Resume',
+    restart: 'Restart',
+    quit: 'Quit',
+  },
 };
 
 export const kitText: Localized<typeof en> = {
@@ -24,6 +30,12 @@ export const kitText: Localized<typeof en> = {
       effects: 'Efeitos',
       volume: (channel) => `Volume: ${channel.toLowerCase()}`,
       done: 'Pronto',
+    },
+    pause: {
+      title: 'Pausado',
+      resume: 'Continuar',
+      restart: 'Recomeçar',
+      quit: 'Sair',
     },
   },
 };

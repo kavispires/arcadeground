@@ -3,7 +3,7 @@ import { DOGS, DogPicture } from '@shared/dogs';
 import { useTranslation } from '@shared/i18n';
 import type { Binding, ControlRow } from '@shared/ui/controls';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
-import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
+import { MenuButton, Overlay, PauseMenu, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import { HelpCircle, Map as MapIcon, MonitorPlay, ScanEye, Star, Swords } from 'lucide-react';
 import { useState } from 'react';
 import { CHARACTERS } from '../engine/characters';
@@ -173,28 +173,16 @@ export function PauseOverlay({
   onRetry,
   onSettings,
   onQuit,
-  quitLabel,
 }: {
   onResume: () => void;
   onRetry: () => void;
   onSettings: () => void;
   onQuit: () => void;
-  quitLabel?: string;
 }) {
-  const t = useTranslation(bossBattlesText).pause;
   return (
-    <Overlay wide>
-      <h2 className="font-display text-3xl font-black text-accent-bright">{t.title}</h2>
-      <div className="grid w-full gap-2">
-        <MenuButton primary autoFocus back onClick={onResume}>
-          {t.resume}
-        </MenuButton>
-        <MenuButton onClick={onRetry}>{t.retry}</MenuButton>
-        <SettingsButton onClick={onSettings} />
-        <MenuButton onClick={onQuit}>{quitLabel ?? t.quit}</MenuButton>
-      </div>
+    <PauseMenu onResume={onResume} onRestart={onRetry} onSettings={onSettings} onQuit={onQuit}>
       <ControlsHelp />
-    </Overlay>
+    </PauseMenu>
   );
 }
 
