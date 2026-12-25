@@ -31,7 +31,7 @@ function fitStage(width: number, height: number): { width: number; height: numbe
 
 /**
  * Owns the requestAnimationFrame loop for one race: fixed-step engine ticks, the Mode 7 render at the
- * 384x216 logical resolution (scaled up crisp by CSS), the minimap, sounds, keyboard listeners and
+ * 384x288 logical resolution (scaled up crisp by CSS), the minimap, sounds, keyboard listeners and
  * the HUD snapshot (only pushed to React when something changed).
  */
 export function GameCanvas({ controller, sound, onHud, onEvents, minimapRef, children }: Props) {

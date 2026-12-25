@@ -33,7 +33,7 @@ export function aimCamera(cam: Camera, tx: number, ty: number, angle: number): C
 export type Projected = { sx: number; sy: number; scale: number; depth: number };
 
 /**
- * Projects a world point at height `z` into the 384x216 view. `scale` is screen px per world unit.
+ * Projects a world point at height `z` into the 384x288 view. `scale` is screen px per world unit.
  * Returns false when it is behind the near plane.
  */
 export function project(cam: Camera, x: number, y: number, z: number, out: Projected): boolean {

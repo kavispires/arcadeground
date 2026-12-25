@@ -1,5 +1,5 @@
 /**
- * Draws one race frame into the 384x216 canvas: sky -> Mode 7 floor -> depth-sorted billboards -> FX.
+ * Draws one race frame into the 384x288 canvas: sky -> Mode 7 floor -> depth-sorted billboards -> FX.
  * Reads engine state only; interpolates between fixed steps with `alpha`.
  */
 import {

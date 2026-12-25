@@ -1,5 +1,5 @@
 /**
- * The Mode 7 floor: one preallocated 384x124 ImageData filled with a per-row affine walk through the
+ * The Mode 7 floor: one preallocated 384x176 ImageData filled with a per-row affine walk through the
  * course texture. Each row costs two multiplies to set up; pixels only add a step (no per-pixel trig).
  */
 import { FLOOR_HEIGHT, MAX_DRAW_DEPTH, VIEW_WIDTH } from '../engine/constants';

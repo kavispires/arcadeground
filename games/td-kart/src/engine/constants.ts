@@ -17,11 +17,13 @@ export const DEFAULT_LAPS = 3;
  * Mode 7 camera, shared by the floor projector and the billboards so sprites never slide.
  * A floor row `r` pixels below the horizon is `CAM_HEIGHT * FOCAL_LEN / (r + 0.5)` world px ahead.
  */
+// A 4:3 view: the horizon sits a little lower and the camera a little higher than the old 16:9 one, so the
+// kart stays near the bottom with more road ahead of it.
 export const VIEW_WIDTH = 384;
-export const VIEW_HEIGHT = 216;
-export const HORIZON_Y = 92;
+export const VIEW_HEIGHT = 288;
+export const HORIZON_Y = 112;
 export const FLOOR_HEIGHT = VIEW_HEIGHT - HORIZON_Y;
-export const CAM_HEIGHT = 30;
+export const CAM_HEIGHT = 40;
 export const FOCAL_LEN = 200;
 export const CAM_DIST = 60;
 /** Floor rows farther than this fade into the horizon haze. */
