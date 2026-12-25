@@ -2,10 +2,10 @@
 @import "../../../shared/ui/theme.css";
 
 @theme {
-  --color-accent: #ef4444;
-  --color-accent-bright: #f87171;
-  --color-accent-edge: #fca5a5;
-  --color-accent-deep: #991b1b;
+  --color-accent: #22c55e;
+  --color-accent-bright: #4ade80;
+  --color-accent-edge: #bbf7d0;
+  --color-accent-deep: #166534;
 }
 
 html,
@@ -13,9 +13,9 @@ body {
   margin: 0;
   min-height: 100%;
   background:
-    radial-gradient(ellipse at 15% 0%, #991b1b66, transparent 55%),
+    radial-gradient(ellipse at 15% 0%, #16653466, transparent 55%),
     radial-gradient(ellipse at 85% 100%, #1e3a8a66, transparent 60%), #0d0a1a;
-  color: #fef2f2;
+  color: #f0fdf4;
   overscroll-behavior: none;
 }
 

@@ -134,7 +134,7 @@ describe('controls picker', () => {
   it('shows the build version and hard-refreshes on demand', async () => {
     const { hardRefresh } = await import('@shared/hardRefresh');
     render(<Hub />);
-    expect(screen.getByText(`TD Fliperama · Version ${packageJson.version}`)).toBeVisible();
+    expect(screen.getByText(`Version ${packageJson.version}`)).toBeVisible();
     const button = screen.getByRole('button', { name: 'Force refresh' });
     fireEvent.click(button);
     expect(hardRefresh).toHaveBeenCalledTimes(1);

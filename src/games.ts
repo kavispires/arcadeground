@@ -105,7 +105,7 @@ export const games: GameEntry[] = [
       en: ['Racing', 'Retro', 'Single player'],
       pt: ['Corrida', 'Retrô', 'Um jogador'],
     },
-    accent: '#ef4444',
+    accent: '#22c55e',
     poster: 'td-kart/poster.jpg',
   },
 ];

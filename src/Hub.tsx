@@ -55,8 +55,8 @@ function VersionRow({ language }: { language: Language }) {
   const t = hubText[language];
   const [refreshing, setRefreshing] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <span>TD Fliperama · {t.version(__APP_VERSION__)}</span>
+    <div className="flex flex-wrap items-center gap-2 text-sm text-white/40">
+      <span>{t.version(__APP_VERSION__)}</span>
       <button
         type="button"
         disabled={refreshing}
@@ -81,9 +81,10 @@ export function Hub() {
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-6 py-12 font-sans">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Gamepad2 aria-hidden="true" className="size-10 text-cyan-300" />
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">TD Fliperama</h1>
+            <VersionRow language={language} />
           </div>
           <div className="flex items-center gap-3">
             <InstallButton />
@@ -104,7 +105,6 @@ export function Hub() {
       </section>
       <footer className="mt-auto flex flex-col gap-2 text-sm text-white/40">
         <p>{t.disclaimer}</p>
-        <VersionRow language={language} />
       </footer>
     </main>
   );
