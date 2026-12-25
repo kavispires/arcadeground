@@ -1,5 +1,6 @@
 import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
+import { cpuInput } from '../engine/ai';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { stepMatch } from '../engine/runner';
 import { cheatWin, createMatch, drainEvents, nextRound, setPaused } from '../engine/simulation';
@@ -62,7 +63,8 @@ export function toInput(held: (control: Control) => boolean, pressed: ReadonlySe
   };
 }
 
-export type Session = { config: MatchConfig; id: number };
+/** `demo`: the title-screen demo, where a Normal CPU plays P1 and nothing is recorded. */
+export type Session = { config: MatchConfig; id: number; demo?: boolean };
 
 /**
  * Owns one match: the engine state, held controls from keyboard, gamepad and touch, the fixed-timestep
@@ -82,10 +84,15 @@ export class GameController {
   private padStartHeld = false;
   private accumulator = 0;
   private cheat: CheatCode | null;
+  private demo: boolean;
 
-  constructor(config: MatchConfig, { cheats = false }: { cheats?: boolean } = {}) {
+  constructor(
+    config: MatchConfig,
+    { cheats = false, demo = false }: { cheats?: boolean; demo?: boolean } = {},
+  ) {
     this.state = createMatch(config);
     this.cheat = cheats ? new CheatCode(() => cheatWin(this.state)) : null;
+    this.demo = demo;
   }
 
   get paused(): boolean {
@@ -187,10 +194,11 @@ export class GameController {
 
   /** Runs as many fixed ticks as `frameDt` allows; returns the interpolation alpha for rendering. */
   advance(frameDt: number): number {
-    this.pollGamepad();
+    if (!this.demo) this.pollGamepad();
     this.accumulator += Math.min(Math.max(frameDt, 0), MAX_FRAME_DT);
     while (this.accumulator >= FIXED_DT) {
-      stepMatch(this.state, toInput(this.held, this.latched));
+      const input = this.demo ? cpuInput(this.state, 'p1', 'normal') : toInput(this.held, this.latched);
+      stepMatch(this.state, input);
       this.latched.clear();
       this.accumulator -= FIXED_DT;
     }

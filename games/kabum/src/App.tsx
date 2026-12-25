@@ -1,4 +1,5 @@
 import { isDebugMode } from '@shared/debug';
+import { DemoBadge, useDemoExit } from '@shared/demo';
 import { HubLink } from '@shared/HubLink';
 import { getLanguage } from '@shared/i18n';
 import { SettingsModal } from '@shared/ui/kit';
@@ -90,7 +91,7 @@ export function App() {
   useEffect(() => () => sound.dispose(), [sound]);
 
   const controller = useMemo(
-    () => (session ? new GameController(session.config, { cheats: debug }) : null),
+    () => (session ? new GameController(session.config, { cheats: debug, demo: session.demo }) : null),
     [session, debug],
   );
 
@@ -143,7 +144,7 @@ export function App() {
   const shortLandscape = useMediaQuery('(orientation: landscape) and (max-height: 520px)');
 
   const launch = useCallback(
-    (config: Session['config']) => {
+    (config: Session['config'], demo = false) => {
       sound.unlock();
       sessionCount.current += 1;
       stats.current = emptyStats();
@@ -156,6 +157,7 @@ export function App() {
       setSession({
         config: { ...config, seed: `${Date.now()}-${sessionCount.current}` },
         id: sessionCount.current,
+        demo,
       });
     },
     [sound],
@@ -185,6 +187,33 @@ export function App() {
     launch(intro.config);
   };
 
+  /** A one-trophy match on unlocked content with a random unlocked character, played by a CPU. */
+  const startDemo = () => {
+    setCampaignStage(null);
+    const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+    const setup = {
+      ...save.setup,
+      mode: unlocks.modes.length ? pick(unlocks.modes) : ('battle' as const),
+      arena: pick(unlocks.arenas),
+      layout: 'classic' as const,
+      cpuCount: 3 as const,
+      cpuPicks: [null, null, null],
+      cpuDifficulty: 'normal' as const,
+      trophiesToWin: 1 as const,
+      roundSeconds: 90 as const,
+      equalStats: false,
+    };
+    launch(buildMatchConfig(setup, pick(unlocks.characters), '', unlocks), true);
+  };
+
+  const demoEnd = useRef(0);
+  const leaveDemo = useCallback(() => {
+    window.clearTimeout(demoEnd.current);
+    setSession(null);
+    setScreen('title');
+  }, []);
+  useDemoExit(!!session?.demo, leaveDemo);
+
   const toMap = () => {
     setSession(null);
     setScreen('map');
@@ -205,7 +234,9 @@ export function App() {
         sound.bark(got.dog.barkPitch, 0.25);
       }
       for (const event of events) {
-        if (event.type === 'match_end') {
+        if (event.type === 'match_end' && session?.demo) {
+          demoEnd.current = window.setTimeout(leaveDemo, 3000);
+        } else if (event.type === 'match_end') {
           const { state } = controller;
           const p1 = state.bombers.find((b) => b.id === 'p1');
           setResults(structuredClone(stats.current));
@@ -228,7 +259,7 @@ export function App() {
         }
       }
     },
-    [controller, cameos, sound, campaignStage],
+    [controller, cameos, sound, campaignStage, session, leaveDemo],
   );
 
   const settings = showSettings && (
@@ -331,6 +362,7 @@ export function App() {
             setScreen('select');
           }}
           onHowTo={() => setShowHowTo(true)}
+          onDemo={startDemo}
           onSettings={() => setShowSettings(true)}
           onReset={save.resetSave}
           onSprites={debug ? () => setScreen('sprites') : undefined}
@@ -370,7 +402,7 @@ export function App() {
         }
       >
         {fusionReveal && <FusionReveal paused={phase === 'paused'} />}
-        {hud && !(campaignStage !== null && phase === 'match_end' && !outcome) && (
+        {hud && !session.demo && !(campaignStage !== null && phase === 'match_end' && !outcome) && (
           <PhaseOverlay
             hud={hud}
             stats={results}
@@ -414,7 +446,7 @@ export function App() {
           />
         )}
       </GameCanvas>
-      {coarsePointer && (
+      {coarsePointer && !session.demo && (
         <TouchControls
           controller={controller}
           hud={hud}
@@ -423,6 +455,7 @@ export function App() {
         />
       )}
       {settings}
+      {session.demo && <DemoBadge />}
     </main>
   );
 }

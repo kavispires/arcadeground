@@ -1,3 +1,4 @@
+import { DEMO_TEXT } from '@shared/demo';
 import { type Language, useLanguage, useTranslation } from '@shared/i18n';
 import { type Binding, ButtonPrompt, ControlsLine, ControlsTable } from '@shared/ui/controls';
 import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
@@ -11,6 +12,7 @@ import {
   Image,
   Lock,
   Map as MapIcon,
+  MonitorPlay,
   Play,
   RotateCcw,
   Trophy,
@@ -53,6 +55,7 @@ interface TitleProps {
   /** Debug builds only: the "unlock everything" switch. */
   onUnlockAll?: (on: boolean) => void;
   onHowTo: () => void;
+  onDemo: () => void;
   onSettings: () => void;
   onReset: () => void;
   /** Debug builds only: opens the sprite inspector. */
@@ -63,6 +66,7 @@ export function TitleScreen(props: TitleProps) {
   const { save, player, modes, campaignComplete, onStart, onHowTo, onSettings, onReset, onSprites } = props;
   const controls = useKabumControls();
   const t = useTranslation(kabumText).title;
+  const demo = useTranslation(DEMO_TEXT);
   const language = useLanguage();
   const [confirmReset, setConfirmReset] = useState(false);
   const bestCoins = Math.max(0, ...Object.values(save.stats.bestCoins));
@@ -130,10 +134,15 @@ export function TitleScreen(props: TitleProps) {
             );
           })}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <MenuButton onClick={onHowTo} className="px-2! text-sm!">
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> {t.howToPlay}
+            </span>
+          </MenuButton>
+          <MenuButton onClick={props.onDemo} className="px-2! text-sm!">
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorPlay className="size-4" aria-hidden="true" /> {demo.button}
             </span>
           </MenuButton>
           <SettingsButton onClick={onSettings} className="px-2! text-sm!" />
