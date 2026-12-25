@@ -147,10 +147,35 @@ function hasCustomProp(frame: PropFrame): boolean {
   return !!getSpriteBank().get({ kind: 'props' }).customCells[SHEET_LAYOUTS.props.frames.indexOf(frame)];
 }
 
-export function drawPlatform(ctx: Ctx2D, pl: Platform): void {
+/** Halo layers, outermost first: a thick white glow, then a thin dark rim so light rooms still show the edge. */
+const PLATFORM_HALO: readonly { color: string; blur: number; passes: number }[] = [
+  { color: 'rgba(255, 255, 255, 1)', blur: 4, passes: 3 },
+  { color: 'rgba(20, 10, 0, 0.9)', blur: 1.5, passes: 1 },
+];
+/** The halo is cast from a copy drawn this far off-canvas, so only its shadow lands on screen. */
+const GLOW_SHIFT = 10_000;
+
+function paintPlatform(ctx: Ctx2D, pl: Platform): void {
   const frame = platformFrame(pl.kind);
   if (hasCustomProp(frame)) drawProp(ctx, frame, platformRect(pl));
   else paintPlatformCode(ctx, pl);
+}
+
+/** A platform with a thick glow around its silhouette, so it reads against busy arena art. */
+export function drawPlatform(ctx: Ctx2D, pl: Platform): void {
+  // Shadow blur and offset are in device pixels, unaffected by the canvas transform.
+  const m = ctx.getTransform();
+  const scale = Math.hypot(m.a, m.b) || 1;
+  for (const layer of PLATFORM_HALO) {
+    ctx.save();
+    ctx.shadowColor = layer.color;
+    ctx.shadowBlur = layer.blur * scale;
+    ctx.shadowOffsetX = GLOW_SHIFT * scale;
+    ctx.translate(-GLOW_SHIFT, 0);
+    for (let i = 0; i < layer.passes; i++) paintPlatform(ctx, pl);
+    ctx.restore();
+  }
+  paintPlatform(ctx, pl);
 }
 
 export function drawZone(ctx: Ctx2D, z: Zone, t: number, reducedMotion: boolean): void {
