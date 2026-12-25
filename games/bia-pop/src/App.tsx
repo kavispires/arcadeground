@@ -7,6 +7,7 @@ import { useGamepadMenu } from '@shared/useGamepadMenu';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundEngine } from './audio/soundEngine';
 import { musicRate, stageTrack } from './audio/soundtrack';
+import { GAME_SPEED_SCALE } from './engine/constants';
 import { STAGES } from './engine/stages';
 import type { GameEvent, GameMode, HudSnapshot } from './engine/types';
 import { biaPopText } from './i18n/text';
@@ -15,7 +16,7 @@ import { DogPraise, PRAISE_DOG, type Praise } from './ui/DogPraise';
 import { GameCanvas } from './ui/GameCanvas';
 import { GameHud } from './ui/GameHud';
 import { GameController, type SessionOptions } from './ui/gameController';
-import { HowToPlay, PhaseOverlay, TitleScreen } from './ui/Menus';
+import { HowToPlay, PhaseOverlay, SpeedSettings, TitleScreen } from './ui/Menus';
 import { type Callout, calloutFor, PickupCallout } from './ui/PickupCallout';
 import { TouchControls } from './ui/TouchControls';
 
@@ -53,6 +54,10 @@ export function App() {
     () => (session ? new GameController({ ...session, cheats: debug }) : null),
     [session, debug],
   );
+
+  useEffect(() => {
+    if (controller) controller.speed = GAME_SPEED_SCALE[save.speed];
+  }, [controller, save.speed]);
 
   const phase = hud?.phase;
   useGamepadMenu(
@@ -177,7 +182,9 @@ export function App() {
       }}
       onVolume={save.setVolume}
       onClose={() => setShowSettings(false)}
-    />
+    >
+      <SpeedSettings speed={save.speed} onSpeed={save.setSpeed} />
+    </SettingsModal>
   );
 
   if (!session || !controller) {

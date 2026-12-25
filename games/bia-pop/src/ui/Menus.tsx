@@ -6,7 +6,7 @@ import clsx from 'clsx';
 import { HelpCircle, Infinity as InfinityIcon, MonitorPlay, Play, RotateCcw, Trophy } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { STAGES } from '../engine/stages';
-import type { GameMode, HudSnapshot } from '../engine/types';
+import type { GameMode, GameSpeed, HudSnapshot } from '../engine/types';
 import { PRIZE_HELP, PRIZE_ORDER, stageText } from '../i18n/content';
 import { biaPopText } from '../i18n/text';
 import { BIA_SKINS, type BiaSkin, biaSheetUrl } from '../renderer/biaSprite';
@@ -313,6 +313,36 @@ export function PhaseOverlay({
     default:
       return null;
   }
+}
+
+const SPEED_OPTIONS: readonly GameSpeed[] = ['slow', 'normal', 'fast'];
+
+/** Settings section: Slow / Normal / Faster game speed. */
+export function SpeedSettings({ speed, onSpeed }: { speed: GameSpeed; onSpeed: (speed: GameSpeed) => void }) {
+  const t = useTranslation(biaPopText).speed;
+  return (
+    <section className="mt-4 grid gap-2" aria-labelledby="settings-speed">
+      <h3 id="settings-speed" className="font-display text-lg font-bold">
+        {t.heading}
+      </h3>
+      <div className="grid grid-cols-3 gap-2">
+        {SPEED_OPTIONS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={speed === option}
+            onClick={() => onSpeed(option)}
+            className={clsx(
+              'rounded-lg border px-3 py-1.5 text-sm font-bold focus-visible:outline-accent-bright',
+              speed === option ? 'border-accent bg-accent text-ink' : 'border-white/20 hover:bg-white/10',
+            )}
+          >
+            {t.options[option]}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export function HowToPlay({ onClose }: { onClose: () => void }) {

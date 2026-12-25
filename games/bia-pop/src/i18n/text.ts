@@ -1,10 +1,15 @@
 import type { Localized } from '@shared/i18n';
+import type { GameSpeed } from '../engine/types';
 import type { BiaSkin } from '../renderer/biaSprite';
 
 /**
  * Every player-facing string in Bia Pop!'s UI. Score numbers drawn on the canvas need no translation. Stage and pickup names live in `content.ts`.
  */
 const en = {
+  speed: {
+    heading: 'Game speed',
+    options: { slow: 'Slow', normal: 'Normal', fast: 'Faster' } satisfies Record<GameSpeed, string>,
+  },
   title: {
     tagline: 'Pop every balloon with Bia',
     outfit: 'Outfit',
@@ -100,6 +105,10 @@ export type BiaPopText = typeof en;
 export const biaPopText: Localized<BiaPopText> = {
   en,
   pt: {
+    speed: {
+      heading: 'Velocidade do jogo',
+      options: { slow: 'Lenta', normal: 'Normal', fast: 'Rápida' },
+    },
     title: {
       tagline: 'Estoure todos os balões com a Bia',
       outfit: 'Roupa',

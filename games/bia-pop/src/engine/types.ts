@@ -1,4 +1,7 @@
 export type GameMode = 'tour' | 'panic';
+
+/** Player setting: how fast game time runs against real time. */
+export type GameSpeed = 'slow' | 'normal' | 'fast';
 export type GamePhase =
   'ready' | 'playing' | 'paused' | 'player_hit' | 'stage_clear' | 'game_over' | 'victory';
 

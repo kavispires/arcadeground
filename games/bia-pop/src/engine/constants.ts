@@ -137,3 +137,6 @@ export const PANIC_DANGER_WEIGHT = 18;
 export const PANIC_MAX_LEVEL = 99;
 export const PANIC_FILL_PER_POP = 14;
 export const PANIC_RESPAWN_CLEAR_RADIUS = 72;
+
+/** Game time per real second for each speed setting (the fixed tick stays the same, so physics is unchanged). */
+export const GAME_SPEED_SCALE = { slow: 0.75, normal: 1, fast: 1.25 } as const;

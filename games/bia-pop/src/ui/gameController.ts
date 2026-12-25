@@ -51,6 +51,8 @@ export class GameController {
   private accumulator = 0;
   private cheat: CheatCode | null;
   private demo: boolean;
+  /** Game seconds per real second (the Speed setting). */
+  speed = 1;
 
   constructor(options: SessionOptions) {
     this.state = createInitialState(options);
@@ -142,7 +144,7 @@ export class GameController {
   /** Runs as many fixed ticks as `frameDt` allows; returns the interpolation alpha for rendering. */
   advance(frameDt: number): number {
     if (!this.demo) this.pollGamepad();
-    this.accumulator += Math.min(Math.max(frameDt, 0), MAX_FRAME_DT);
+    this.accumulator += Math.min(Math.max(frameDt, 0), MAX_FRAME_DT) * this.speed;
     while (this.accumulator >= FIXED_DT) {
       stepSimulation(this.state, this.demo ? autopilotInput(this.state) : this.input(), FIXED_DT);
       this.fireLatch = false;

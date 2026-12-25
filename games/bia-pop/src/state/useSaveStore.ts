@@ -1,7 +1,7 @@
 import type { VolumeChannel } from '@shared/ui/kit';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { GameMode } from '../engine/types';
+import type { GameMode, GameSpeed } from '../engine/types';
 import { BIA_SKINS, type BiaSkin } from '../renderer/biaSprite';
 
 export const STORAGE_KEY = 'bia-pop:v1';
@@ -19,6 +19,8 @@ export interface SaveData {
   effectsVolume: number;
   /** Bia's outfit, picked on the title screen. */
   skin: BiaSkin;
+  /** Settings: how fast the game runs. */
+  speed: GameSpeed;
 }
 
 interface SaveStore extends SaveData {
@@ -28,7 +30,8 @@ interface SaveStore extends SaveData {
   toggleMute: () => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
   setSkin: (skin: BiaSkin) => void;
-  /** Erases scores and unlocked stages; keeps sound settings and Bia's outfit. */
+  setSpeed: (speed: GameSpeed) => void;
+  /** Erases scores and unlocked stages; keeps sound settings, speed and Bia's outfit. */
   resetSave: () => void;
 }
 
@@ -41,7 +44,10 @@ export const initialSave: SaveData = {
   musicVolume: 100,
   effectsVolume: 100,
   skin: 'dress',
+  speed: 'normal',
 };
+
+const SPEEDS: readonly GameSpeed[] = ['slow', 'normal', 'fast'];
 
 function volumePercent(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value)
@@ -68,10 +74,11 @@ export const useSaveStore = create<SaveStore>()(
       toggleMute: () => set((state) => ({ muted: !state.muted })),
       setVolume: (channel, value) => set({ [channel]: volumePercent(value) }),
       setSkin: (skin) => set({ skin }),
+      setSpeed: (speed) => set({ speed }),
       resetSave: () => {
-        const { muted, musicVolume, effectsVolume, skin } = get();
+        const { muted, musicVolume, effectsVolume, skin, speed } = get();
         localStorage.removeItem(LEGACY_STORAGE_KEY);
-        set({ ...initialSave, muted, musicVolume, effectsVolume, skin });
+        set({ ...initialSave, muted, musicVolume, effectsVolume, skin, speed });
       },
     }),
     {
@@ -91,6 +98,7 @@ export const useSaveStore = create<SaveStore>()(
         musicVolume,
         effectsVolume,
         skin,
+        speed,
       }) => ({
         highScores,
         bestPanicLevel,
@@ -100,6 +108,7 @@ export const useSaveStore = create<SaveStore>()(
         musicVolume,
         effectsVolume,
         skin,
+        speed,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<SaveData>;
@@ -109,6 +118,7 @@ export const useSaveStore = create<SaveStore>()(
           musicVolume: volumePercent(saved.musicVolume),
           effectsVolume: volumePercent(saved.effectsVolume),
           skin: BIA_SKINS.includes(saved.skin as BiaSkin) ? (saved.skin as BiaSkin) : 'dress',
+          speed: SPEEDS.includes(saved.speed as GameSpeed) ? (saved.speed as GameSpeed) : 'normal',
         };
       },
     },

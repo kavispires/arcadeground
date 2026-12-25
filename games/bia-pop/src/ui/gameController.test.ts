@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FIXED_DT } from '../engine/constants';
+import { FIXED_DT, GAME_SPEED_SCALE } from '../engine/constants';
 import { GameController } from './gameController';
 
 function playing(): GameController {
@@ -44,6 +44,19 @@ describe('GameController input', () => {
     const tick = controller.state.tick;
     controller.advance(5);
     expect(controller.state.tick - tick).toBeLessThanOrEqual(3);
+  });
+
+  it.each([
+    ['slow', 45],
+    ['normal', 60],
+    ['fast', 75],
+  ] as const)('the %s speed runs %i ticks per real second', (speed, ticks) => {
+    const controller = playing();
+    controller.speed = GAME_SPEED_SCALE[speed];
+    const tick = controller.state.tick;
+    for (let i = 0; i < 60; i++) controller.advance(1 / 60);
+    expect(controller.state.tick - tick).toBeGreaterThanOrEqual(ticks - 1);
+    expect(controller.state.tick - tick).toBeLessThanOrEqual(ticks);
   });
 
   it('toggles pause from the keyboard and releases held keys on pause', () => {
