@@ -125,6 +125,9 @@ const en = {
     controls: 'Controls',
     autoGas: 'Touch auto-gas',
     autoGasDescription: 'On touch screens the kart accelerates by itself; hold Brake to slow down.',
+    items: 'Items',
+    itemsDescription: 'Item boxes only hand out the items checked here, in every race. Keep at least one.',
+    allItems: 'Turn every item on',
   },
   controls: {
     action: 'Action',
@@ -288,6 +291,9 @@ export const tdKartText: Localized<TdKartText> = {
       controls: 'Controles',
       autoGas: 'Acelerador automático (toque)',
       autoGasDescription: 'Em telas de toque o kart acelera sozinho; segure Frear para diminuir.',
+      items: 'Itens',
+      itemsDescription: 'As caixas só dão os itens marcados aqui, em todas as corridas. Deixe pelo menos um.',
+      allItems: 'Ligar todos os itens',
     },
     controls: {
       action: 'Ação',

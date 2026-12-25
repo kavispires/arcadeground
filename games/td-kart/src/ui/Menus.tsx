@@ -11,10 +11,12 @@ import {
   TitleBackdrop,
   type VolumeChannel,
 } from '@shared/ui/kit';
+import clsx from 'clsx';
 import { Flag, HelpCircle, Lock, ScanEye, Timer, Trophy } from 'lucide-react';
 import { useState } from 'react';
+import { ITEM_TYPES } from '../engine/constants';
 import { isCupOpen, type Progress } from '../engine/progression';
-import type { GameMode } from '../engine/types';
+import type { GameMode, ItemType } from '../engine/types';
 import { itemDescription, itemName, NEW_ITEMS } from '../i18n/content';
 import { type TdKartText, tdKartText } from '../i18n/text';
 import { ITEM_FRAMES } from '../renderer/sheets';
@@ -104,6 +106,8 @@ export function SettingsModal({
   onToggleMute,
   onVolume,
   onAutoGas,
+  enabledItems,
+  onItem,
   onClose,
 }: {
   preferences: AudioPreferences;
@@ -111,9 +115,12 @@ export function SettingsModal({
   onToggleMute: () => void;
   onVolume: (channel: VolumeChannel, value: number) => void;
   onAutoGas: (on: boolean) => void;
+  enabledItems: readonly ItemType[];
+  onItem: (item: ItemType, on: boolean) => void;
   onClose: () => void;
 }) {
   const t = useTranslation(tdKartText).settings;
+  const language = useLanguage();
   return (
     <KitSettingsModal
       preferences={preferences}
@@ -138,6 +145,53 @@ export function SettingsModal({
         <p id="settings-autogas-description" className="text-sm text-white/70">
           {t.autoGasDescription}
         </p>
+      </section>
+      <section className="mt-4 grid gap-2 border-t border-white/15 pt-4" aria-labelledby="settings-items">
+        <h3 id="settings-items" className="font-display text-lg font-bold">
+          {t.items}
+        </h3>
+        <p className="text-sm text-white/70">{t.itemsDescription}</p>
+        <div className="grid grid-cols-2 gap-1">
+          {ITEM_TYPES.map((item) => {
+            const on = enabledItems.includes(item);
+            const last = on && enabledItems.length === 1;
+            return (
+              <label
+                key={item}
+                className={clsx(
+                  'flex items-center gap-2 rounded-lg px-1 py-0.5 text-sm',
+                  last ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-white/10',
+                  !on && 'text-white/55',
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={last}
+                  onChange={(event) => onItem(item, event.currentTarget.checked)}
+                  className="accent-accent"
+                />
+                <SheetCell
+                  sheet={{ kind: 'items' }}
+                  frame={item}
+                  className={clsx('size-6 shrink-0', !on && 'opacity-40')}
+                />
+                {itemName(item, language)}
+              </label>
+            );
+          })}
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              for (const item of ITEM_TYPES) onItem(item, true);
+            }}
+            className="text-xs text-white/70 underline hover:text-white"
+          >
+            {t.allItems}
+          </button>
+        </div>
       </section>
     </KitSettingsModal>
   );

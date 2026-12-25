@@ -9,6 +9,7 @@ import {
   HOP_DURATION,
   HOP_PEAK,
   ITEM_BOX_RESPAWN,
+  ITEM_TYPES,
   KART_RADIUS,
   LIGHTNING_SHRINK_TIME,
   MUSHROOM_TIME,
@@ -112,14 +113,24 @@ export function paoAllowed(state: RaceState): boolean {
   return !state.projectiles.some((p) => p.kind === 'pao_de_queijo');
 }
 
-export function rollItem(state: RaceState, rank: number): ItemType {
+/**
+ * The roulette's item for a kart at `rank`, limited to the race's enabled items (Settings). When none of
+ * this rank's items is enabled, any enabled item can come up (evenly); null when nothing can right now
+ * (e.g. only the Pão de Queijo is enabled and one is already flying), and the box gives nothing.
+ */
+export function rollItem(state: RaceState, rank: number): ItemType | null {
   const row = ITEM_WEIGHTS[rankOnEightScale(rank, state.karts.length) - 1];
   const timeTrial = state.config.mode === 'time_trial';
   const pao = paoAllowed(state);
-  const entries = row.filter(
-    ([item]) => !(item === 'pao_de_queijo' && !pao) && !(item === 'rojao' && timeTrial),
-  );
-  return weightedPick(state, entries);
+  const enabled = state.config.items;
+  const ok = (item: ItemType) =>
+    !(item === 'pao_de_queijo' && !pao) &&
+    !(item === 'rojao' && timeTrial) &&
+    (!enabled || enabled.includes(item));
+  const entries = row.filter(([item]) => ok(item));
+  if (entries.length) return weightedPick(state, entries);
+  const fallback = (enabled ?? ITEM_TYPES).filter(ok).map((item) => [item, 1] as const);
+  return fallback.length ? weightedPick(state, fallback) : null;
 }
 
 const probe = makeProbe();
@@ -552,8 +563,11 @@ export function stepPickups(state: RaceState, dt: number): void {
       box.respawn = ITEM_BOX_RESPAWN;
       state.events.push({ type: 'item_box', kartId: k.id });
       if (!k.heldItem && k.rouletteTimer <= 0) {
-        k.rouletteTimer = ROULETTE_TIME;
-        k.rouletteItem = rollItem(state, k.rank);
+        const item = rollItem(state, k.rank);
+        if (item) {
+          k.rouletteTimer = ROULETTE_TIME;
+          k.rouletteItem = item;
+        }
       }
       break;
     }

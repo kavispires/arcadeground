@@ -270,7 +270,10 @@ function rank(state: RaceState) {
 
 function rolls(state: RaceState, r: number, n = 400): Set<ItemType> {
   const out = new Set<ItemType>();
-  for (let i = 0; i < n; i++) out.add(rollItem(state, r));
+  for (let i = 0; i < n; i++) {
+    const item = rollItem(state, r);
+    if (item) out.add(item);
+  }
   return out;
 }
 
@@ -424,5 +427,27 @@ describe('catch-up items', () => {
     expect(me.finished).toBe(false);
     expect(me.lap).toBe(finalLap);
     expect(track.length - (rodeTo % track.length)).toBeLessThan(200);
+  });
+});
+
+describe('item selection (Settings)', () => {
+  it('only rolls enabled items, falling back to any enabled item when the rank has none', () => {
+    const { state } = setup();
+    state.time = 100;
+    state.config = { ...state.config, items: ['coin', 'lightning'] };
+    expect(state.karts).toHaveLength(8);
+    for (let r = 1; r <= 8; r++) {
+      for (const item of rolls(state, r, 200)) expect(['coin', 'lightning']).toContain(item);
+    }
+    // 1st place's row has the Coin only; 3rd place's row has neither, so both come up evenly.
+    expect(rolls(state, 1)).toEqual(new Set(['coin']));
+    expect(rolls(state, 3)).toEqual(new Set(['coin', 'lightning']));
+  });
+
+  it('gives nothing when no enabled item can come up right now', () => {
+    const { state } = setup();
+    state.time = 0;
+    state.config = { ...state.config, items: ['pao_de_queijo'] };
+    expect(rollItem(state, state.karts.length)).toBeNull();
   });
 });

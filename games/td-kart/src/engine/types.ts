@@ -300,6 +300,8 @@ export type RaceConfig = {
   laps?: number;
   /** Time Trial: start holding this many Mushrooms. */
   mushrooms?: number;
+  /** The items boxes may hand out (Settings); missing means every item. */
+  items?: readonly ItemType[];
   /** Tests/demo: the engine drives the player kart too. */
   autopilot?: boolean;
 };

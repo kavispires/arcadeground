@@ -13,6 +13,10 @@
 > - **200cc:** a fourth engine class (×1.3 top speed) the spec doesn't have. It unlocks with a gold trophy in any cup
 >   on 150cc (or Party Mode); until then the button shows a lock and a hint, a remembered 200cc pick runs at 150cc, and
 >   the podium announces "200cc unlocked!" on the winning cup. Trophies and Time Trial bests are kept per class.
+> - **Item selection:** Settings → Items lets the player pick which items boxes hand out (at least one stays on) in
+>   every race mode. A box rolls from the enabled items in the kart's rank row; if that row has none of them, it picks
+>   evenly among the enabled items allowed right now, and gives nothing if none is (e.g. only the Pão de Queijo, still
+>   locked).
 > - **Pause and motion:** pausing freezes the simulation, sounds and every CSS animation (`data-paused`); hiding the tab pauses. With reduced motion the callouts only fade, the flag and warning stop animating and camera shake is off.
 > - **Boss fusion intro:** before every Rainbow Showdown (not the 8-kart Prism single race), the eight friends except Bia converge and fuse into Kafladidristemarmaris, mirroring TD Kabum's boss reveal (engine phase `fusion`, ~4 s, race clock and grid held, then the countdown; `cheatWin` still works). It is skippable with Enter / Space, pad A / Menu or a tap after 1 s, instantly on Race Again / Restart, and the skip press never reaches the race. Pause freezes it, reduced motion cross-fades, and it has its own riser and impact sounds; the boss song starts with the countdown.
 > - **Officials:** the four shared dogs are DOM overlays on the race view (countdown light, WRONG WAY! sign, rescue fishing line, checkered flag) rather than canvas sprites; only the rescue line itself is drawn on the canvas. The minimap is a small HUD canvas.

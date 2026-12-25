@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { renderSong } from './audio/music';
 import { SoundEngine } from './audio/sound';
 import { brigadeiroRush, type SongId } from './audio/soundtrack';
+import { ITEM_TYPES } from './engine/constants';
 import {
   addRacePoints,
   cupField,
@@ -70,7 +71,10 @@ const GP_RACES = 3;
 
 function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun | null): RaceConfig {
   const seed = Date.now();
-  const cc = playableCc(useSaveStore.getState().progress, setup.cc);
+  const { progress, enabledItems } = useSaveStore.getState();
+  const cc = playableCc(progress, setup.cc);
+  // Every item on is the default table (no filter).
+  const items = enabledItems.length < ITEM_TYPES.length ? [...enabledItems] : undefined;
   if (gp) {
     return {
       mode: 'grand_prix',
@@ -80,6 +84,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
       cpuRacers: cupField(gp.cup, player),
       equalStats: false,
       seed,
+      items,
     };
   }
   if (mode === 'boss_showdown') {
@@ -92,6 +97,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
         cpuRacers: cupField('rainbow', player),
         equalStats: false,
         seed,
+        items,
       };
     }
     return {
@@ -102,6 +108,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
       cpuRacers: [],
       equalStats: false,
       seed,
+      items,
     };
   }
   if (mode === 'time_trial') {
@@ -113,6 +120,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
       cpuRacers: [],
       equalStats: false,
       seed,
+      items,
       mushrooms: 3,
     };
   }
@@ -124,6 +132,7 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
     cpuRacers: cupField(TRACKS[setup.trackId].cup, player),
     equalStats: setup.equalStats,
     seed,
+    items,
   };
 }
 
@@ -386,6 +395,8 @@ export function App() {
       }}
       onVolume={save.setVolume}
       onAutoGas={save.setAutoGas}
+      enabledItems={save.enabledItems}
+      onItem={save.setItemEnabled}
       onClose={() => setShowSettings(false)}
     />
   );

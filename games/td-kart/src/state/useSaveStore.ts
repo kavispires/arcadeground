@@ -1,6 +1,7 @@
 import type { VolumeChannel } from '@shared/ui/kit';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { ITEM_TYPES } from '../engine/constants';
 import {
   applyBossWin,
   applyGpRace,
@@ -13,7 +14,7 @@ import {
 } from '../engine/progression';
 import { PLAYABLE_IDS, RACER_IDS } from '../engine/racers';
 import { CUP_IDS, TRACK_IDS } from '../engine/tracks';
-import type { CupId, EngineClass, RacerId, TrackId } from '../engine/types';
+import type { CupId, EngineClass, ItemType, RacerId, TrackId } from '../engine/types';
 
 export const STORAGE_KEY = 'td-kart:v1';
 
@@ -35,6 +36,8 @@ export interface SaveData {
   setup: RaceSetup;
   /** Touch screens: hold the gas automatically. */
   autoGas: boolean;
+  /** The items boxes hand out in every race (Settings); at least one. */
+  enabledItems: ItemType[];
   muted: boolean;
   musicVolume: number;
   effectsVolume: number;
@@ -56,6 +59,7 @@ interface SaveStore extends SaveData {
   ) => { lap: boolean; total: boolean };
   setUnlockAll: (on: boolean) => void;
   setAutoGas: (on: boolean) => void;
+  setItemEnabled: (item: ItemType, on: boolean) => void;
   toggleMute: () => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
   /** Erases progress and setup (back to "Who are you?"); keeps sound and touch settings. */
@@ -75,6 +79,7 @@ export const initialSave: SaveData = {
   progress: defaultProgress(),
   setup: DEFAULT_SETUP,
   autoGas: true,
+  enabledItems: [...ITEM_TYPES],
   muted: false,
   musicVolume: 100,
   effectsVolume: 100,
@@ -135,6 +140,13 @@ export function sanitizeProgress(raw: unknown): Progress {
   };
 }
 
+/** Known items in their canonical order; an empty or missing list means every item. */
+export function sanitizeItems(raw: unknown): ItemType[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const items = ITEM_TYPES.filter((item) => list.includes(item));
+  return items.length ? items : [...ITEM_TYPES];
+}
+
 export function sanitizeSetup(raw: unknown): RaceSetup {
   const saved = record(raw);
   return {
@@ -183,11 +195,24 @@ export const useSaveStore = create<SaveStore>()(
             p.unlockAllPartyMode = on;
           }),
         setAutoGas: (autoGas) => set({ autoGas }),
+        setItemEnabled: (item, on) =>
+          set(({ enabledItems }) => {
+            const next = ITEM_TYPES.filter((i) => (i === item ? on : enabledItems.includes(i)));
+            return next.length ? { enabledItems: next } : {};
+          }),
         toggleMute: () => set((state) => ({ muted: !state.muted })),
         setVolume: (channel, value) => set({ [channel]: volumePercent(value) }),
         resetSave: () => {
-          const { muted, musicVolume, effectsVolume, autoGas } = get();
-          set({ ...initialSave, progress: defaultProgress(), muted, musicVolume, effectsVolume, autoGas });
+          const { muted, musicVolume, effectsVolume, autoGas, enabledItems } = get();
+          set({
+            ...initialSave,
+            progress: defaultProgress(),
+            muted,
+            musicVolume,
+            effectsVolume,
+            autoGas,
+            enabledItems,
+          });
         },
       };
     },
@@ -195,10 +220,11 @@ export const useSaveStore = create<SaveStore>()(
       name: STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ progress, setup, autoGas, muted, musicVolume, effectsVolume }) => ({
+      partialize: ({ progress, setup, autoGas, enabledItems, muted, musicVolume, effectsVolume }) => ({
         progress,
         setup,
         autoGas,
+        enabledItems,
         muted,
         musicVolume,
         effectsVolume,
@@ -210,6 +236,7 @@ export const useSaveStore = create<SaveStore>()(
           progress: sanitizeProgress(saved.progress),
           setup: sanitizeSetup(saved.setup),
           autoGas: saved.autoGas !== false,
+          enabledItems: sanitizeItems(saved.enabledItems),
           muted: saved.muted === true,
           musicVolume: volumePercent(saved.musicVolume),
           effectsVolume: volumePercent(saved.effectsVolume),
