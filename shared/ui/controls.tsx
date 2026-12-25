@@ -15,7 +15,8 @@ export function Keycap({ children }: { children: string }) {
   );
 }
 
-const FACE_COLORS: Record<string, string> = { A: '#7fd858', B: '#ff5a5f', X: '#4ea1ff', Y: '#ffd23f' };
+/** Xbox face-button letter colours (also for games that draw their own A / B / X / Y). */
+export const FACE_COLORS: Record<string, string> = { A: '#7fd858', B: '#ff5a5f', X: '#4ea1ff', Y: '#ffd23f' };
 
 function XboxShell({
   label,

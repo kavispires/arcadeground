@@ -1,25 +1,53 @@
-/** Layered draw pipeline: stadium → seated Josistas → table → balls → FX → broadcast overlays. */
-import { CANVAS_HEIGHT, CANVAS_WIDTH, LANDING_CIRCLES, SEAT_ANCHORS } from '../engine/constants';
+/** Layered draw pipeline: stadium → table → seated Josistas → balls → FX → broadcast overlays. */
+import { FACE_COLORS } from '@shared/ui/controls';
+import { isFaceButton } from '../engine/chartBuilder';
+import { canCollect } from '../engine/colours';
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  LANDING_CIRCLES,
+  NORTH_TUCK_Y,
+  SEAT_ANCHORS,
+  SOUTH_BACK_DROP,
+  TABLE,
+} from '../engine/constants';
 import { BOSS_ID } from '../engine/josistas';
-import type { Match } from '../engine/match';
-import { ballStates, seatPose } from '../engine/simulation';
+import { collectShowing, displayPose, type Match } from '../engine/match';
+import { COLLECT_BUTTON } from '../engine/moves';
+import { ballStates } from '../engine/simulation';
 import type {
+  BallColour,
   BallState,
   BeatEvent,
   BossFoul,
   D20Pick,
+  FaceButton,
   JosistaId,
   LyricSyllable,
   SeatIndex,
   SeatOccupant,
 } from '../engine/types';
-import type { Ctx2D } from './proceduralFallback';
-import { type BallFxFrame, ballFrame, ballFxIndex, CELL, poseIndex, SEAT_Y } from './sheets';
+import { BALL_HEX, WHITE_BALL } from './ballColours';
+import { type Ctx2D, paintBall } from './proceduralFallback';
+import {
+  BACK_OFFSET,
+  type BallFxFrame,
+  ballFrame,
+  ballFxIndex,
+  CELL,
+  CHAR_CELL,
+  COLLECT_BALL_ANCHOR,
+  PORTRAIT_INDEX,
+  poseIndex,
+  SEAT_Y,
+  seatFrame,
+} from './sheets';
 import type { SpriteBank } from './spriteBank';
 import { drawStadium, drawTable } from './tableRenderer';
 
 export interface Fx {
-  kind: 'puff' | 'spark' | 'flag' | 'ring' | 'frost' | 'bolt';
+  /** `sparkle`: a colour ball collected; `fade`: one lost back at North (both in `color`). */
+  kind: 'puff' | 'spark' | 'flag' | 'ring' | 'frost' | 'bolt' | 'sparkle' | 'fade';
   x: number;
   y: number;
   /** Performance time (ms) it appeared. */
@@ -54,6 +82,8 @@ export interface RenderView {
   d20: { roll: number; saved: boolean; at: number; pick?: D20Pick } | null;
   bossFoul: { foul: BossFoul; at: number } | null;
   labels: RenderLabels;
+  /** Keyboard picked: face-button cues show these keycaps (I / J / K / L); null draws the Xbox buttons. */
+  faceKeys: Record<FaceButton, string> | null;
 }
 
 const BALL_SIZE = 17;
@@ -69,10 +99,11 @@ function drawCell(
   dx: number,
   dy: number,
   size: number,
+  cell = CELL,
 ): void {
-  const sx = (index % cols) * CELL;
-  const sy = Math.floor(index / cols) * CELL;
-  ctx.drawImage(sheet, sx, sy, CELL, CELL, dx, dy, size, size);
+  const sx = (index % cols) * cell;
+  const sy = Math.floor(index / cols) * cell;
+  ctx.drawImage(sheet, sx, sy, cell, cell, dx, dy, size, size);
 }
 
 function drawFxFrame(
@@ -94,22 +125,65 @@ function drawFxFrame(
   );
 }
 
+/** East / West legs tuck under the table below this far beneath their landing circle (hands stay on top). */
+const SIDE_TUCK_BELOW_CIRCLE = 14;
+
+/** Clips out the table (top and rim) below `cutY`, so whatever sits beside it tucks under its edge. */
+function clipUnderTable(ctx: Ctx2D, cutY: number): void {
+  const rx = TABLE.rx;
+  const ry = TABLE.ry + 4;
+  const cy = TABLE.y + 4;
+  const a = Math.asin(Math.max(-1, Math.min(1, (cutY - cy) / ry)));
+  ctx.beginPath();
+  ctx.rect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.moveTo(TABLE.x + rx * Math.cos(a), cy + ry * Math.sin(a));
+  ctx.ellipse(TABLE.x, cy, rx, ry, 0, a, Math.PI - a);
+  ctx.closePath();
+  ctx.clip('evenodd');
+}
+
 function drawSeated(ctx: Ctx2D, bank: SpriteBank, id: SeatOccupant, seat: SeatIndex, view: RenderView): void {
   const { match, beat } = view;
-  const anchor = SEAT_ANCHORS[seat];
-  const size = CELL * anchor.scale;
-  const fumble = seat === 0 ? match.fumble : null;
-  const pose = match.finished && match.result?.cleared ? 'cheer' : seatPose(match.chart, beat, seat, fumble);
-  const sheet = bank.get({ kind: 'character', id }).canvas;
-  const top = anchor.y - (SEAT_Y / CELL) * size;
+  const { x, y, size } = SEAT_ANCHORS[seat];
+  const pose = displayPose(match, seat, beat);
+  const sheet = bank.get({ kind: 'character', id });
+  const frame = seatFrame(seat, pose, sheet.views);
+  const drop = frame.index >= BACK_OFFSET && frame.index < PORTRAIT_INDEX ? SOUTH_BACK_DROP : 0;
+  const top = y + drop - (SEAT_Y / CHAR_CELL) * size;
   ctx.save();
-  // East/West face the table: mirror West so "reaching" always points inward.
-  if (seat === 3) {
-    ctx.translate(anchor.x * 2, 0);
+  if (seat === 1 || seat === 3) clipUnderTable(ctx, LANDING_CIRCLES[seat].y + SIDE_TUCK_BELOW_CIRCLE);
+  // North sits behind the table: its bench and legs tuck under the far rim, its hands reach over it.
+  if (seat === 2) clipUnderTable(ctx, NORTH_TUCK_Y);
+  // Side seats face the table centre: the side view faces right (West); East mirrors it.
+  if (frame.mirror) {
+    ctx.translate(x * 2, 0);
     ctx.scale(-1, 1);
   }
-  drawCell(ctx, sheet, poseIndex(pose), 4, anchor.x - size / 2, top, size);
+  drawCell(ctx, sheet.canvas, frame.index, 4, x - size / 2, top, size, CHAR_CELL);
   ctx.restore();
+}
+
+/** The colour ball South just collected, held up between the raised fists of its front `cheer` over the table's balls. */
+function drawCollectedBall(ctx: Ctx2D, view: RenderView): void {
+  const { match, beat } = view;
+  const colour = displayPose(match, 0, beat) === 'cheer' ? collectShowing(match, beat) : null;
+  const canvas = colour ? ballCanvas(BALL_HEX[colour]) : null;
+  if (!canvas) return;
+  const { x, y, r } = collectBallCentre();
+  // paintBall fills 80 px of its 128 px canvas.
+  const drawn = (r * 2 * CELL) / 80;
+  ctx.drawImage(canvas, x - drawn / 2, y - drawn / 2, drawn, drawn);
+}
+
+/** Where South holds up a colour ball it collected (`COLLECT_BALL_ANCHOR` on its front `cheer`), on the stage. */
+export function collectBallCentre(): { x: number; y: number; r: number } {
+  const { x, y, size } = SEAT_ANCHORS[0];
+  const scale = size / CHAR_CELL;
+  return {
+    x: x - size / 2 + COLLECT_BALL_ANCHOR.x * scale,
+    y: y - SEAT_Y * scale + COLLECT_BALL_ANCHOR.y * scale,
+    r: COLLECT_BALL_ANCHOR.r * scale,
+  };
 }
 
 /** Upcoming player cue: the next unjudged event within two beats. */
@@ -126,23 +200,19 @@ function nextCue(match: Match, beat: number): BeatEvent | null {
 
 const ARROWS: Record<string, string> = { right: '→', left: '←', up: '↑', down: '↓' };
 
-/** The glyph a beat is cued with (on the table and in the karaoke strip). */
+type Glitch = { dx: number; dy: number; alpha: number };
+
+/** The face button a beat is cued with (signature moves, A on collect beats), or null for a direction / rest. */
+function cueButton(event: BeatEvent): FaceButton | null {
+  if (event.collect) return COLLECT_BUTTON;
+  const input = event.expectedInput;
+  return input && isFaceButton(input) ? input : null;
+}
+
+/** The text glyph a direction / rest beat is cued with (on the table and in the karaoke strip). */
 function cueGlyph(event: BeatEvent): string {
-  const arrow = event.expectedInput ? ARROWS[event.expectedInput] : '✋';
-  switch (event.action) {
-    case 'sip':
-      return '⇑';
-    case 'sip_release':
-      return '○';
-    case 'across':
-      return '↟';
-    case 'freeze':
-      return `❄${arrow}`;
-    case 'slam':
-      return '⇓';
-    default:
-      return arrow;
-  }
+  if (event.action === 'sip_release') return '○';
+  return event.expectedInput ? (ARROWS[event.expectedInput] ?? '') : '✋';
 }
 
 function cueColor(event: BeatEvent): string {
@@ -203,12 +273,79 @@ function drawGlyph(
   ctx.fillText(text, x, y);
 }
 
+/** One face button: the coloured Xbox button, or its keycap when keyboard is the picked controller. */
+function drawFaceButton(
+  ctx: Ctx2D,
+  button: FaceButton,
+  x: number,
+  y: number,
+  r: number,
+  keys: Record<FaceButton, string> | null,
+  letterColor?: string,
+): void {
+  ctx.save();
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  if (keys) {
+    ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.35);
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = FACE_COLORS[button];
+  } else {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#17171b';
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = `900 ${Math.round(r * 1.25)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = letterColor ?? (keys ? '#f8fafc' : FACE_COLORS[button]);
+  ctx.fillText(keys ? keys[button] : button, x, y + r * 0.08);
+  ctx.restore();
+}
+
+/** A face-button cue, stuttering with cyan / magenta ghost rings on Glitch phrases like the arrows. */
+function drawButtonCue(
+  ctx: Ctx2D,
+  button: FaceButton,
+  x: number,
+  y: number,
+  r: number,
+  keys: Record<FaceButton, string> | null,
+  glitch: Glitch | null,
+  letterColor?: string,
+): void {
+  if (!glitch) {
+    drawFaceButton(ctx, button, x, y, r, keys, letterColor);
+    return;
+  }
+  ctx.save();
+  ctx.globalAlpha *= 0.7;
+  ctx.lineWidth = 2;
+  for (const [color, gx] of [
+    ['#22d3ee', x - 3 - glitch.dx * 0.5],
+    ['#e879f9', x + 3 + glitch.dx * 0.5],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(gx, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= glitch.alpha;
+  drawFaceButton(ctx, button, x + glitch.dx, y + glitch.dy, r, keys, letterColor);
+  ctx.restore();
+}
+
 function drawCueOverlay(ctx: Ctx2D, view: RenderView, ghostOnly: boolean): void {
   const event = nextCue(view.match, view.beat);
   if (!event) return;
   const c = LANDING_CIRCLES[0];
   const until = Math.max(0, event.beat - view.beat);
   const label = event.action === 'hold' ? view.labels.hold : cueGlyph(event);
+  const button = cueButton(event);
   const alpha = ghostOnly ? 0.35 : 1;
   const glitch = event.glitch ? glitchFor(event, view.beat, view.reducedMotion) : null;
   // Approach ring closing onto the South circle on the beat.
@@ -229,8 +366,15 @@ function drawCueOverlay(ctx: Ctx2D, view: RenderView, ghostOnly: boolean): void 
     ctx.font = 'bold 12px sans-serif';
     const text = until > 0.25 ? view.labels.sip : view.labels.release;
     drawGlyph(ctx, text, c.x + 52, c.y - 6, cueColor(event), glitch);
+  } else if (button) {
+    drawButtonCue(ctx, button, c.x + 44, c.y - 6, 10, view.faceKeys, glitch);
   } else {
     drawGlyph(ctx, label, c.x + 44, c.y - 6, cueColor(event), glitch);
+    if (event.action === 'freeze' && !event.collect) {
+      // Freeze rides the pass direction: the arrow plus a snowflake.
+      ctx.font = 'bold 12px sans-serif';
+      drawGlyph(ctx, '❄', c.x + 62, c.y - 14, cueColor(event), glitch);
+    }
   }
   ctx.globalAlpha = 1;
 }
@@ -346,12 +490,25 @@ function drawKaraoke(ctx: Ctx2D, view: RenderView, hum: boolean): void {
               ? cueColor(e)
               : 'rgba(255,255,255,0.75)';
     const glitch = e.glitch && !e.judged ? glitchFor(e, beat, view.reducedMotion) : null;
-    if (glitch) {
+    const button = e.action === 'sip_release' ? null : cueButton(e);
+    if (button) {
+      const judgedColor = e.judged === 'miss' ? '#f87171' : e.judged ? '#4ade80' : undefined;
+      const strip = glitch ? { ...glitch, dx: glitch.dx * 0.4, dy: 0 } : null;
+      drawButtonCue(ctx, button, x, KARAOKE_Y - 18, 6, view.faceKeys, strip, judgedColor);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+    } else if (glitch) {
       ctx.strokeStyle = 'transparent';
       drawGlyph(ctx, cueGlyph(e), x, KARAOKE_Y - 18, color, { ...glitch, dx: glitch.dx * 0.4, dy: 0 });
     } else {
       ctx.fillStyle = color;
       ctx.fillText(cueGlyph(e), x, KARAOKE_Y - 18);
+    }
+    if (e.action === 'freeze' && !e.collect) {
+      ctx.font = 'bold 7px sans-serif';
+      ctx.fillText('❄', x + 7, KARAOKE_Y - 24);
+      ctx.font = 'bold 10px sans-serif';
     }
     const pair = e.pairId === undefined ? null : match.chart.events[e.pairId];
     if (pair && (e.action === 'sip_release' || e.action === 'thaw')) {
@@ -399,7 +556,8 @@ function drawSpeedometer(ctx: Ctx2D, view: RenderView): void {
 
 function drawBoss(ctx: Ctx2D, bank: SpriteBank, view: RenderView): void {
   const sheet = bank.get({ kind: 'character', id: BOSS_ID }).canvas;
-  const sway = view.reducedMotion ? 0 : Math.sin(view.beat * Math.PI * 0.5) * 6;
+  // Looms over the stands left of centre, clear of the North seat.
+  const sway = (view.reducedMotion ? 0 : Math.sin(view.beat * Math.PI * 0.5) * 6) - 96;
   const size = 96;
   ctx.globalAlpha = 0.95;
   drawCell(
@@ -410,6 +568,7 @@ function drawBoss(ctx: Ctx2D, bank: SpriteBank, view: RenderView): void {
     240 - size / 2 + sway,
     0,
     size,
+    CHAR_CELL,
   );
   ctx.globalAlpha = 1;
   // Giant stopwatch and megaphone.
@@ -428,10 +587,11 @@ function drawBoss(ctx: Ctx2D, bank: SpriteBank, view: RenderView): void {
   ctx.stroke();
   ctx.fillStyle = '#ef4444';
   ctx.beginPath();
-  ctx.moveTo(292 + sway, 48);
-  ctx.lineTo(318 + sway, 36);
-  ctx.lineTo(318 + sway, 66);
-  ctx.lineTo(292 + sway, 56);
+  // Left of the stopwatch, pointing away from the North seat.
+  ctx.moveTo(sx - 18, 30);
+  ctx.lineTo(sx - 44, 18);
+  ctx.lineTo(sx - 44, 48);
+  ctx.lineTo(sx - 18, 38);
   ctx.closePath();
   ctx.fill();
   if (view.bossFoul && view.now - view.bossFoul.at < 1800) {
@@ -441,8 +601,8 @@ function drawBoss(ctx: Ctx2D, bank: SpriteBank, view: RenderView): void {
     ctx.fillStyle = '#f472b6';
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 3;
-    ctx.strokeText(text, 240, 104);
-    ctx.fillText(text, 240, 104);
+    ctx.strokeText(text, 240 + sway, 104);
+    ctx.fillText(text, 240 + sway, 104);
   }
 }
 
@@ -469,6 +629,27 @@ function drawFx(ctx: Ctx2D, bank: SpriteBank, view: RenderView): void {
         ctx.ellipse(fx.x, fx.y, 10 + 30 * t, 5 + 15 * t, 0, 0, Math.PI * 2);
         ctx.stroke();
         break;
+      case 'sparkle': {
+        // Eight rays bursting out of the collected colour ball.
+        ctx.strokeStyle = fx.color ?? '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const r0 = 6 + 18 * t;
+          const r1 = r0 + 8 * (1 - t);
+          ctx.moveTo(fx.x + Math.cos(a) * r0, fx.y + Math.sin(a) * r0);
+          ctx.lineTo(fx.x + Math.cos(a) * r1, fx.y + Math.sin(a) * r1);
+        }
+        ctx.stroke();
+        break;
+      }
+      case 'fade': {
+        const canvas = ballCanvas(fx.color ?? WHITE_BALL);
+        const size = BALL_SIZE * (1 - 0.5 * t);
+        if (canvas) ctx.drawImage(canvas, fx.x - size / 2, fx.y - size + 3, size, size);
+        break;
+      }
       case 'bolt':
         ctx.strokeStyle = '#a7f3d0';
         ctx.lineWidth = 2;
@@ -547,6 +728,71 @@ function drawBallAura(ctx: Ctx2D, ball: BallState, beat: number, reducedMotion: 
   }
 }
 
+const ballCache = new Map<string, HTMLCanvasElement>();
+
+/** League balls (white and the six goal colours), painted once like the procedural sheet's cells. */
+function ballCanvas(color: string): HTMLCanvasElement | null {
+  const cached = ballCache.get(color);
+  if (cached) return cached;
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = CELL;
+  canvas.height = CELL;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  paintBall(ctx, CELL / 2, CELL / 2, color);
+  ballCache.set(color, canvas);
+  return canvas;
+}
+
+/** A soft halo behind the colour ball (pulsing on the beat unless reduced motion). */
+function drawColourHalo(
+  ctx: Ctx2D,
+  ball: BallState,
+  colour: BallColour,
+  beat: number,
+  reducedMotion: boolean,
+): void {
+  const cx = ball.x;
+  const cy = ball.y - ball.z - BALL_SIZE / 2 + 3;
+  const pulse = reducedMotion ? 0.5 : 1 - (beat - Math.floor(beat));
+  const gradient = ctx.createRadialGradient(cx, cy, BALL_SIZE * 0.3, cx, cy, BALL_SIZE * (1.1 + 0.3 * pulse));
+  gradient.addColorStop(0, `${BALL_HEX[colour]}cc`);
+  gradient.addColorStop(1, `${BALL_HEX[colour]}00`);
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(cx, cy, BALL_SIZE * (1.1 + 0.3 * pulse), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** Lantern Guide: a glow trail behind the incoming colour ball. */
+function drawLanternTrail(ctx: Ctx2D, view: RenderView, ballId: number, colour: BallColour): void {
+  const { match, beat } = view;
+  for (let k = 4; k >= 1; k--) {
+    const past = ballStates(match.chart, beat - k * 0.08, match.seats, match.fumble)[ballId];
+    ctx.globalAlpha = 0.12 * (5 - k);
+    ctx.fillStyle = BALL_HEX[colour];
+    ctx.beginPath();
+    ctx.arc(past.x, past.y - past.z - BALL_SIZE / 2 + 3, BALL_SIZE * (0.5 - k * 0.06), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** The collect (A) prompt beside your hands while the colour ball is collectable. */
+function drawCollectPrompt(ctx: Ctx2D, view: RenderView, colour: BallColour): void {
+  const c = LANDING_CIRCLES[0];
+  const bob = view.reducedMotion ? 0 : Math.sin(view.beat * Math.PI * 2) * 2;
+  ctx.save();
+  ctx.strokeStyle = BALL_HEX[colour];
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(c.x - 44, c.y - 8 + bob, 14, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  drawFaceButton(ctx, COLLECT_BUTTON, c.x - 44, c.y - 8 + bob, 10, view.faceKeys);
+}
+
 /** The verse on screen: the last one whose lead-in has started. */
 function verseAt(match: Match, beat: number): number {
   const { verses } = match.chart;
@@ -575,7 +821,6 @@ export function renderFrame(ctx: Ctx2D, bank: SpriteBank, view: RenderView): voi
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   drawStadium(ctx, { beat, bench: view.bench, dim: verse.dim ? 1 : 0, reducedMotion: view.reducedMotion });
   if (match.stage?.boss) drawBoss(ctx, bank, view);
-  for (const seat of [2, 1, 3] as SeatIndex[]) drawSeated(ctx, bank, match.seats[seat], seat, view);
   const inHold =
     nextCue(match, beat)?.action === 'hold' ||
     match.chart.events.some((e) => e.action === 'hold' && Math.abs(e.beat - beat) < 0.5);
@@ -585,18 +830,30 @@ export function renderFrame(ctx: Ctx2D, bank: SpriteBank, view: RenderView): voi
     goldCircles: perks.highlightRests && inHold,
     pulse: lantern ? 1 - (beat - Math.floor(beat)) : 0,
   });
-  drawSeated(ctx, bank, match.seats[0], 0, view);
+  // North sits behind the far rim, East / West reach onto the table, South sits in front.
+  for (const seat of [2, 1, 3, 0] as SeatIndex[]) drawSeated(ctx, bank, match.seats[seat], seat, view);
 
   const balls = ballStates(match.chart, beat, match.seats, match.fumble);
+  const colourBall = match.colours?.ball ?? null;
+  if (colourBall && perks.lanternGuide) drawLanternTrail(ctx, view, colourBall.ballId, colourBall.colour);
   for (const ball of balls) {
     const shadow = Math.max(0.4, 1 - ball.z / 30);
     drawFxFrame(ctx, bank, 'shadow_circle', ball.x, ball.y + 2, BALL_SIZE * shadow);
   }
   for (const ball of balls) {
-    const skin = rainbow ? 'kafladidristemarmaris' : ball.skin;
-    const sheet = bank.get({ kind: 'balls_fx' }).canvas;
     const w = BALL_SIZE * ball.scaleX;
     const h = BALL_SIZE * ball.scaleY;
+    if (match.colours) {
+      // League: every ball is white but the one colour ball.
+      const colour = colourBall?.ballId === ball.id ? colourBall.colour : null;
+      if (colour) drawColourHalo(ctx, ball, colour, beat, view.reducedMotion);
+      const canvas = ballCanvas(colour ? BALL_HEX[colour] : WHITE_BALL);
+      if (canvas) ctx.drawImage(canvas, ball.x - w / 2, ball.y - ball.z - h + 3, w, h);
+      if (ball.frozen || ball.sipping) drawBallAura(ctx, ball, beat, view.reducedMotion);
+      continue;
+    }
+    const skin = rainbow ? 'kafladidristemarmaris' : ball.skin;
+    const sheet = bank.get({ kind: 'balls_fx' }).canvas;
     ctx.drawImage(
       sheet,
       (ballFxIndex(ballFrame(skin)) % 4) * CELL,
@@ -610,6 +867,7 @@ export function renderFrame(ctx: Ctx2D, bank: SpriteBank, view: RenderView): voi
     );
     if (ball.frozen || ball.sipping) drawBallAura(ctx, ball, beat, view.reducedMotion);
   }
+  drawCollectedBall(ctx, view);
   drawFx(ctx, bank, view);
 
   if (verse.dim && beat >= verse.startBeat - 8) {
@@ -632,6 +890,15 @@ export function renderFrame(ctx: Ctx2D, bank: SpriteBank, view: RenderView): voi
 
   const hidden = (verse.modifier === 'boca_fechada' && beat >= verse.startBeat - 1) || blackout;
   if (!view.pureEar && (!hidden || perks.lanternGuide)) drawCueOverlay(ctx, view, hidden);
+  // The collect (A) prompt beside your hands, unless the table cue already shows the collect beat.
+  if (
+    colourBall &&
+    match.colours &&
+    !nextCue(match, beat)?.collect &&
+    canCollect(match.colours, match.chart, beat, perks)
+  ) {
+    drawCollectPrompt(ctx, view, colourBall.colour);
+  }
 
   const warning = reverseWarning(match, beat);
   const reversed = nextCue(match, beat)?.direction === -1;

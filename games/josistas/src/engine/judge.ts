@@ -2,7 +2,7 @@ import { type Chart, isReleaseAction } from './chartBuilder';
 import { GOOD_WINDOW_MS, PERFECT_WINDOW_MS, POINTS_GOOD, POINTS_PERFECT } from './constants';
 import { streakMultiplier } from './perks';
 import { type Rng, rollD20 } from './prng';
-import type { ActivePerks, BeatEvent, GameEvent, InputDir, Judgment } from './types';
+import type { ActivePerks, BeatEvent, GameEvent, Judgment, PlayerInput } from './types';
 
 /** Running tallies of a match's judging (pure data, mutated in place by the judge). */
 export interface JudgeState {
@@ -121,13 +121,14 @@ function advanceCursor(chart: Chart, state: JudgeState): void {
 }
 
 /**
- * Judges a directional press at `songSec` (audio clock minus calibration). It hits the nearest
- * unjudged event inside the Good window; presses outside every window are ignored.
+ * Judges a press (direction or face button) at `songSec` (audio clock minus calibration). It hits the
+ * nearest unjudged event inside the Good window, and the wrong input there is a miss; presses outside
+ * every window are ignored.
  */
 export function judgeInput(
   chart: Chart,
   state: JudgeState,
-  input: InputDir,
+  input: PlayerInput,
   songSec: number,
   rng: Rng,
 ): GameEvent[] {
@@ -173,7 +174,7 @@ const RELEASE_LOOKAHEAD_SEC = 4;
 export function judgeRelease(
   chart: Chart,
   state: JudgeState,
-  input: InputDir,
+  input: PlayerInput,
   songSec: number,
   rng: Rng,
 ): GameEvent[] {

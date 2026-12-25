@@ -2,11 +2,12 @@ import { useLanguage, useTranslation } from '@shared/i18n';
 import { Logo, MenuButton, Screen } from '@shared/ui/kit';
 import clsx from 'clsx';
 import { ArrowLeft, Crown, Lock, Play } from 'lucide-react';
+import { type CupRun, cupDef } from '../engine/cups';
 import { ALL_JOSISTA_IDS, BOSS_ID, JOSISTAS, ROOKIE } from '../engine/josistas';
 import { canStartMatch, type Roster, SQUAD_SIZE, tableSeats } from '../engine/roster';
 import type { StageDef } from '../engine/stages';
 import type { JosistaId } from '../engine/types';
-import { josistaText, stageText } from '../i18n/content';
+import { cupName, josistaText, stageText } from '../i18n/content';
 import { josistasText } from '../i18n/text';
 import { Portrait } from './Portrait';
 
@@ -19,6 +20,7 @@ const SMALL = 'px-3! py-1! text-xs!';
 export function SquadSelect({
   roster,
   stage,
+  run,
   onToggle,
   onCaptain,
   onStart,
@@ -26,6 +28,8 @@ export function SquadSelect({
 }: {
   roster: Roster;
   stage: StageDef | null;
+  /** The cup being played, if any. */
+  run: CupRun | null;
   onToggle: (id: JosistaId) => void;
   onCaptain: (id: JosistaId) => void;
   onStart: () => void;
@@ -37,10 +41,24 @@ export function SquadSelect({
   const seats = tableSeats(roster);
   const drafting = roster.unlockedIds.length > SQUAD_SIZE;
   const ready = canStartMatch(roster);
-  const shown = ALL_JOSISTA_IDS.filter((id) => id !== BOSS_ID || roster.unlockedIds.includes(id));
+  const isUnlocked = (id: JosistaId) => roster.unlockedIds.includes(id);
+  const shown = ALL_JOSISTA_IDS.filter((id) => id !== BOSS_ID || isUnlocked(id)).sort(
+    (a, b) =>
+      Number(!isUnlocked(a)) - Number(!isUnlocked(b)) ||
+      JOSISTAS[a].name.localeCompare(JOSISTAS[b].name, undefined, { sensitivity: 'base' }),
+  );
   return (
     <Screen>
       <Logo small>{stage ? t.title : t.endlessTitle}</Logo>
+      {run && stage && (
+        <p className="text-xs font-bold tracking-wider text-accent-bright uppercase">
+          {t.cupStage(
+            cupName(run.cup, language),
+            cupDef(run.cup).stages.indexOf(stage.id) + 1,
+            cupDef(run.cup).stages.length,
+          )}
+        </p>
+      )}
       <p className="text-center text-sm text-white/75">
         {stage ? stageText(stage.id, language).name : t.endlessIntro}
       </p>

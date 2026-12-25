@@ -1,4 +1,5 @@
 import type { Language, Localized } from '@shared/i18n';
+import { type CardId, cupDef } from '../engine/cups';
 import { JOSISTAS } from '../engine/josistas';
 import { MOVES, VARIANTS } from '../engine/moves';
 import { type StageDef, stageDef } from '../engine/stages';
@@ -27,8 +28,9 @@ const PT_JOSISTAS: Record<JosistaId, JosistaText> = {
   drica: {
     role: 'Leitura',
     perkName: 'Lanterna Guia',
-    perkDescription: 'Mantém um anel de batida e uma seta fantasma visíveis na Boca Fechada e nos apagões.',
-    captainBoost: 'Também destaca as pausas do Deixa ficar em dourado.',
+    perkDescription:
+      'Mantém um anel de batida e uma seta fantasma visíveis na Boca Fechada e nos apagões; ilumina a bola colorida que vem e deixa pegá-la até 1 batida depois que ela sai da sua mão.',
+    captainBoost: 'Também destaca as pausas do Deixa ficar em dourado; pegar fica aberto por 2 batidas.',
   },
   flaviane: {
     role: 'Precisão',
@@ -39,8 +41,9 @@ const PT_JOSISTAS: Record<JosistaId, JosistaText> = {
   didigo: {
     role: 'Segurança',
     perkName: 'Protetor de Surto',
-    perkDescription: 'Mantém 50% do combo após um erro; bloqueia 1 toque acidental no Deixa ficar.',
-    captainBoost: '2 bloqueios de toque acidental.',
+    perkDescription:
+      'Mantém 50% do combo após um erro; bloqueia 1 toque acidental no Deixa ficar ou 1 bonk ao pegar cor.',
+    captainBoost: '2 bloqueios de toque acidental (divididos com os bonks ao pegar cor).',
   },
   kavis: {
     role: 'Pontos / Empolgação',
@@ -93,18 +96,18 @@ export function josistaText(id: JosistaId, language: Language): JosistaText {
 }
 
 const PT_STAGES: Record<number, { name: string; twist: string }> = {
-  1: { name: 'Eliminatória', twist: 'Abertura tranquila; a torcida vibra no zá!' },
-  2: { name: 'Aberto', twist: 'Primeiro ritardando e as luzes baixam de leve' },
-  3: { name: 'Copa', twist: 'Balanço leve e uma estrofe de Boca Fechada' },
-  4: { name: 'Masters', twist: 'Quedas bruscas ("lag de buffer") e picos' },
-  5: { name: 'Invitational', twist: 'Uma subida suave do balanço ao sprint' },
+  1: { name: 'Pontapé da Padaria', twist: 'Abertura tranquila; a torcida vibra no zá!' },
+  2: { name: 'Arraiá à Luz de Lampião', twist: 'Primeiro ritardando e as luzes baixam de leve' },
+  3: { name: 'Aberto do Quiosque da Praia', twist: 'Balanço leve e uma estrofe de Boca Fechada' },
+  4: { name: 'Torneio da Lan House', twist: 'Quedas bruscas ("lag de buffer") e picos' },
+  5: { name: 'Baile do Viaduto', twist: 'Uma subida suave do balanço ao sprint' },
   6: {
-    name: 'Clássico da Taverna',
+    name: 'Noite dos Dados na Taverna',
     twist: 'Rolagens de d20 escolhem os movimentos; a segunda também escolhe Lento, Rápido ou Inverso',
   },
-  7: { name: 'Clássico de Inverno', twist: 'Uma estrofe ultralenta que testa o controle' },
-  8: { name: 'Semifinal', twist: 'Inverso: a direção vira depois de cada zá!' },
-  9: { name: 'Playoff', twist: 'Velocidade alucinante com freadas repentinas' },
+  7: { name: 'Clássico de Inverno da Serra', twist: 'Uma estrofe ultralenta que testa o controle' },
+  8: { name: 'Semifinal Neon na Contramão', twist: 'Inverso: a direção vira depois de cada zá!' },
+  9: { name: 'Playoff do Freio de Mão', twist: 'Velocidade alucinante com freadas repentinas' },
   10: { name: 'Grande Final da LNEJ', twist: 'Partida contra um rival misterioso' },
 };
 
@@ -112,6 +115,17 @@ export function stageText(id: number, language: Language): Pick<StageDef, 'name'
   if (language === 'pt' && PT_STAGES[id]) return PT_STAGES[id];
   const stage = stageDef(id);
   return { name: stage.name, twist: stage.twist };
+}
+
+const PT_CUPS: Record<CardId, string> = {
+  municipal: 'Copa Municipal',
+  state: 'Copa Estadual',
+  national: 'Copa Nacional',
+  final: 'Grande Final da LNEJ',
+};
+
+export function cupName(id: CardId, language: Language): string {
+  return language === 'pt' ? PT_CUPS[id] : cupDef(id).name;
 }
 
 export const STYLE_NAMES: Localized<Record<RemixStyle, string>> = {
@@ -176,13 +190,13 @@ export const MOVE_NAMES: Localized<Record<MoveId, string>> = {
 export const MOVE_HELP: Localized<Record<MoveId, string>> = {
   en: mapValues(MOVES, (move) => move.help),
   pt: {
-    sip: 'Aperte Cima no começo de uma nota longa ("Jó", "gá") e segure enquanto a bola sobe para um gole; solte exatamente no fim da nota. Soltar cedo ou tarde é erro.',
-    glitch: 'As setas travam e piscam por frases inteiras. Confie na música: o tempo nunca muda.',
+    sip: 'Aperte o botão do movimento no começo de uma nota longa ("Jó", "gá") e segure enquanto a bola sobe para um gole; solte exatamente no fim da nota. Soltar cedo ou tarde é erro.',
+    glitch: 'As deixas travam e piscam por frases inteiras. Confie na música: o tempo nunca muda.',
     across:
-      'Numa batida ↟ aperte Cima em vez de passar: todas as bolas voam reto pela mesa, dois lugares adiante.',
+      'Quando o botão do movimento aparecer, aperte-o em vez de passar: todas as bolas voam reto pela mesa, dois lugares adiante.',
     freeze:
-      'Passe na batida ❄ e a bola congela no ar; passe de novo na próxima sílaba rápida para ela pousar.',
-    slam: 'Baixo no "bo" e Baixo de novo no "ta!": uma pancada dupla, a segunda mais forte (vale como ênfase).',
+      'Passe na batida ❄ e a bola congela no ar; passe de novo na próxima sílaba rápida para ela pousar. Como todo passe, o Inverso o troca.',
+    slam: 'O botão do movimento no "bo" e de novo no "ta!": uma pancada dupla, a segunda mais forte (vale como ênfase).',
   },
 };
 

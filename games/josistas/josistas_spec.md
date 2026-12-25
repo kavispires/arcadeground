@@ -24,24 +24,83 @@
 >   automatically unless the player presses during it (Didigo's Block absorbs those); a d20 rescue is rolled
 >   before Frost; rescued misses count as Good. Grade `Perfect` = zero misses (gold ribbon also needs zero
 >   Goods). Endless results always report grade `try_again` / not cleared (Endless has no grade).
-> - **Boss Composure** = `1 - hits / (0.7 x total beats)`, so it empties exactly at the 70% clear line.
+>   League results add the stage's `targetColours` and the `colours` collected (see Colour balls).
+> - **Boss Composure** reflects the colour goal: `1 - collected / 3`, so it empties exactly when the Final is won.
 > - **Endless Circle:** the first verse is 100 BPM, then each verse gets a random BPM in 80-165 and every other
 >   verse a twist (Boca Fechada or Reverse); it ends at 3 misses (after perk rescues).
-> - **Party Mode (unlock all)** and the sprite inspector are only offered in debug builds (`isDebugMode()`), not
->   in normal Title settings. The XYBAXYBA cheat (`cheatWin`) is debug-only too, like the other hub games; it
->   wins the current League stage through the normal results flow and does nothing in Endless.
+> - **Party Mode (unlock all: every Josista, every cup and the Final)** and the sprite inspector are only offered in debug builds (`isDebugMode()`), not
+>   in normal Title settings. The SKIP / LB RB LB RB cheat (`cheatWin`) is debug-only too, like the other hub
+>   games; it wins the current League stage through the normal results flow and does nothing in Endless.
 > - **Squad Select** is shown before every match (also before 5 recruits, as a table preview / Captain picker).
+> - **Pre-stage briefing:** after Squad Select and before the count-in, a card lists what to do with the picked
+>   controller's glyphs: stage 1 the basics (pass, Tira / Bota, Deixa ficar, zigue-zá, the 3-colour goal), later
+>   stages only what is new in League order (moves, variants, tempo / lights / d20 / Reverse twists, derived in
+>   `engine/briefing.ts`), the Final the boss rules. It shows the first time each stage is played
+>   (`briefedStages` in the save, cleared by reset; Party Mode too, never in Endless) and the pause menu's
+>   Briefing button reopens it. The match clock waits for it; the A / B confirm is ignored until released.
 > - **Save shape:** roster fields are grouped under `roster`; the save also keeps `touchDpad`, `musicVolume` and
 >   `effectsVolume` (separate music / SFX gains) alongside mute, Pure Ear and the audio offset.
-> - **Touch:** swipes on the stage always work; an optional on-screen D-pad can be turned on in Settings.
+> - **Controls:** the basic song stays on directions (arrows / WASD, D-pad / left stick, swipes): pass / feint
+>   Right / Left (flipped by Reverse), Tira Up, Bota Down; Freeze / thaw ride the pass direction too. Sip, Across
+>   and Slam have their own face buttons, never flipped by Reverse: **Y** Across, **X** Sip, **B** Slam. **A** only
+>   collects colour balls and is never part of the music. Keyboard mirrors the pad as an
+>   I / J / K / L diamond (I = Y, J = X, K = A, L = B). A wrong button on a beat is a miss, like a wrong
+>   direction. Cues (table, karaoke strip, NEW MOVE!, How to play) draw the button glyph: the coloured Xbox
+>   button, or its keycap when keyboard is the picked controller; Glitch jitters it like an arrow.
+> - **Touch:** swipes on the stage always work; an optional on-screen D-pad can be turned on in Settings. Four
+>   round A / B / X / Y buttons (Xbox diamond) sit beside the stage whenever touch is the picked controller (or
+>   the D-pad is on); A is labelled Collect.
+> - **Colour balls (League goal, incl. the Final; Endless unchanged):** all balls are white. Each stage asks for 3
+>   colours from yellow / green / blue / red / purple / orange, seeded by stage id (`engine/colours.ts`); the HUD
+>   shows 3 outlined slots that fill when collected, plus a thin charge bar.
+>   - **Meter:** the final awarded points of correct beats (multipliers and perks included) charge it; it pauses
+>     while a colour ball is pending / on the table and stops once the goal is complete. Base threshold =
+>     `COLOUR_METER_SHARE` (0.125) × beats × 100, tuned so clean play spawns ~5-7 colour balls in 2 verses and
+>     ~75% play 3-4. Full = chime, then at the next moment the table isn't mid-Across / frozen and North's ball is
+>     still (nearly) in their hands, that ball turns into a still-needed colour and travels with the normal passes
+>     (Reverse, holds, Across...). Only one at a time; none spawns unless it can reach South ≥ 1 beat before the end.
+>   - **Collect:** A while it is in your hands (South) collects it: sparkle + sound, slot fills, ball turns white.
+>     Back at North uncollected, it fades ("lost" sound) and every loss cuts the next threshold 15% (floor 50%).
+>   - **Collect beats:** when it spawns (its route is fixed by the chart) the player's beats from just after it
+>     lands at South through the beat that carries it away (+ Lantern grace) are marked `collect` and cued with
+>     the A glyph in the karaoke strip and on the table instead of their arrow/button (rests and Sips never).
+>     A collects and excuses one collect beat (the one it lands on, else the next open one): `judged = 'excused'`,
+>     no points / combo change / miss, and excluded from accuracy totals. The original input is still judged
+>     normally (ball moves on); nothing pressed is a normal miss. After collecting (or losing it) the remaining
+>     collect beats revert to their usual cue. A on a collect beat's Good window counts as in your hands.
+>   - **A is otherwise not a beat input:** it never judges or misses a beat. A with no colour ball in your hands
+>     fumbles (bonk) and locks collecting for 1 beat. Constants live in `constants.ts`.
+>   - **Clearing:** the 3rd colour shows **COMPLETE!** and the song plays on (bonus points). Cleared iff 3 colours;
+>     grade still from accuracy but only when cleared (at least OK); uncleared = Try again. Cup trophies keep
+>     using accuracy. `cheatWin` grants the 3 colours. Results show the 3 colour slots.
+>   - **Perks:** Drica's Lantern Guide also lights the colour ball (glow trail) and keeps collecting open 1 beat
+>     after it leaves your hands (Captain 2). Didigo's Surge Protector blocks also absorb A fumbles (shared count).
+>     Points perks fill the meter faster naturally.
+>   - **Teaching:** How to play has a Colour balls section; stage 1 shows "Collect 3 colours!" with the A glyph on
+>     its first colour ball; collect beats show A in the cue line / table cue, plus an A prompt in the HUD (and beside
+>     South when no collect beat is cued) while it is collectable.
 > - **Title screen** uses the shared `Logo` (no poster art).
 > - **Surprises:** "Who are you?" lists names only (3×3, alphabetical, like the other games). League stages have
->   host-free names (Qualifier, Open, Cup, Masters, Invitational, Tavern Classic, Winter Classic, Semifinal,
->   Playoff, LNEJ Grand Final). Stages not reached yet show only their number and name; the current and cleared
->   stages also show style, key, BPM and twist. The map never names or pictures a host, even after a clear, so
->   each host is a surprise in the match. Squad Select shows unrecruited Josistas as locked silhouettes named "???".
+>   host-free names (EN / PT): 1 Bakery Corner Kickoff / Pontapé da Padaria, 2 Festa Junina by Lanternlight /
+>   Arraiá à Luz de Lampião, 3 Beach Kiosk Open / Aberto do Quiosque da Praia, 4 LAN House Invitational / Torneio
+>   da Lan House, 5 Overpass Baile Funk / Baile do Viaduto, 6 Tavern Dice Night / Noite dos Dados na Taverna, 7
+>   Mountain Winter Classic / Clássico de Inverno da Serra, 8 Neon Wrong-Way Semifinal / Semifinal Neon na
+>   Contramão, 9 Handbrake Playoff / Playoff do Freio de Mão, 10 LNEJ Grand Final. The cup select never names or
+>   pictures a host, even after a clear, so each host is a surprise in the match. Squad Select shows unrecruited
+>   Josistas as locked silhouettes named "???".
+> - **Cups (replace the 10-stage map):** Mario Kart-style cards: **Municipal Cup** (Copa Municipal, stages 1-3),
+>   **State Cup** (Copa Estadual, 4-6), **National Cup** (Copa Nacional, 7-9) and the **LNEJ Grand Final** (10)
+>   as a single-stage fourth card. Locked cards show only a lock; open cups list their stage names with grades,
+>   plus moves / variants for cleared stages and the next one. Picking a cup → Squad Select → its 3 stages back to
+>   back: the results show "Stage n/3" and **Next stage** (default); a failed stage (fewer than 3 colours) offers **Retry
+>   stage** (default) or **Quit cup**. Recruits and grades are recorded on each clear as before, even if the cup is
+>   then quit. After the third clear a trophy screen awards **Gold** (average accuracy ≥ 90%), **Silver** (≥ 80%)
+>   or **Bronze**; the best trophy per cup is saved (`cupTrophies`) and shown on its card. Municipal is open;
+>   finishing a cup opens the next and the National Cup opens the Final. Older saves count a cup whose stages are
+>   all cleared as finished (Bronze), and the Final as open once stages 7-9 (or 10) are cleared. The SKIP cheat
+>   wins the current stage and the cup run carries on.
 > - **Stage length:** every stage, the Grand Final included, plays the song **twice** (2 verses) so it stays snappy.
->   Each §8 tempo curve is cut to two tempos (e.g. Qualifier 92 → 112, Playoff 148 → 92). The Tavern rolls a d20
+>   Each §8 tempo curve is cut to two tempos (e.g. Bakery Corner 92 → 112, Handbrake Playoff 148 → 92). The Tavern rolls a d20
 >   for each round (see Signature moves). The Grand Final is samba at 110, then a rock round ramping to 146 that opens with a
 >   Reverse-horn foul.
 > - **Menu music:** the title loop is Escravos de Jó itself, super fast (216 BPM) and an octave up.
@@ -50,21 +109,21 @@
 >   (`src/engine/moves.ts`, plans in `stages.ts`): `verseActions(moves, level, variants)` transforms the basic
 >   chart; variants go in first, then moves, and a move only takes over beats that are still plain passes. All
 >   four Josistas do every move together; only the player's input is judged. Move names never mention a host.
->   - **Sip** (`sip` + `sip_release`): press Up on a long note and keep holding, let go on its end beat ("Jó" 2 →
->     "jo" 3.5, "Jó" 10 → 11.5, "gá" 14 → 15.5). Judged on the press and on the release; letting go outside the
+>   - **Sip** (`sip` + `sip_release`, X): press X on a long note and keep holding, let go on its end beat ("Jó"
+>     2 → "jo" 3.5, "Jó" 10 → 11.5, "gá" 14 → 15.5). Judged on the press and on the release; letting go outside the
 >     Good window (early or late) is a miss, and a release only counts once its press landed. The ball is held
->     up (steam) while sipping. Release = key-up, pad direction released (detected on the poll), finger lift
->     (on-screen D-pad `pointerup`, or the end of a swipe).
->   - **Glitch:** visual only. The cue arrows (table and karaoke strip) stutter, jitter and flicker with cyan /
+>     up (steam) while sipping. Release = J key-up, pad X released (detected on the poll), or the finger lifting
+>     off the on-screen X (`pointerup`).
+>   - **Glitch:** visual only. The cues (arrows and button glyphs, table and karaoke strip) stutter, jitter and flicker with cyan /
 >     magenta ghosts for whole phrases (0-6 and 26-32; full: 0-14 and 26-40). The jitter is keyed to the beat, so
 >     pause freezes it; reduced motion shows a still chromatic split instead. Beats, inputs and timing are
 >     unchanged.
->   - **Across** (`across`, cue ↟): Up on a pass beat (6, 28; full: 0, 6, 8, 28, 36) lobs every ball straight
+>   - **Across** (`across`, Y): Y on a pass beat (6, 28; full: 0, 6, 8, 28, 36) lobs every ball straight
 >     over the table centre to the seat opposite (2 seats).
->   - **Freeze** (`freeze` + `thaw`, cue ❄): pass (Right, Left when reversed) on the ❄ beat and the ball hangs
->     mid-arc in frost; pass again on the next eighth to land it (4 → 5.5, 12 → 13.5; full adds 26 → 27.5,
->     34 → 35.5).
->   - **Slam** (`slam`, cue ⇓): Down on "bo" (18) and Down again on "ta" (19), with a heavy double squash. The
+>   - **Freeze** (`freeze` + `thaw`, pass direction, cue arrow + ❄): pass on the ❄ beat (Right, or Left when
+>     reversed) and the ball hangs mid-arc in frost; pass again on the next eighth to land it (4 → 5.5, 12 → 13.5;
+>     full adds 26 → 27.5, 34 → 35.5).
+>   - **Slam** (`slam`, B): B on "bo" (18) and B again on "ta" (19), with a heavy double squash. The
 >     second is the emphasis, so Mariana's multiplier applies to it. Once per verse (only "bo-ta" fits it).
 >   - **d20 picks (Tavern):** an opener roll on beat 1 picks the first round's move from those met so far (Sip,
 >     Glitch, Across); the chorus roll (still at beat 34 before round 2) keeps its Slow / Fast / Reverse outcome
@@ -75,16 +134,29 @@
 >   30.5, 31, 31.5 then zá 32; same 38-40), **double time** (extra passes on 3.5, 4.5, 5.5, 11.5, 12.5, 13.5,
 >   "jo-ga-vam ca-xan"), **trap** (on two Deixa ficar rests, 21 and 23, the teammate feeding the player fakes a
 >   pass at them; still no press).
-> - **Per-stage layout** (verse 1 introduces the move, verse 2 uses it more and adds the variant): 1 Qualifier
->   basics; 2 Open: dim lights, v2 tira-bota twice; 3 Cup: Sip, v2 Sip full + Boca Fechada; 4 Masters: Glitch, v2
->   Glitch full + double zigue; 5 Invitational: Across, v2 Across full + double time; 6 Tavern: d20 picks; 7
->   Winter: Freeze, v2 Freeze full + trap; 8 Semifinal: Reverse flips, v2 double zigue; 9 Playoff: Slam, v2 Slam +
+> - **Per-stage layout** (verse 1 introduces the move, verse 2 uses it more and adds the variant): 1 Bakery
+>   basics; 2 Festa Junina: dim lights, v2 tira-bota twice; 3 Beach Kiosk: Sip, v2 Sip full + Boca Fechada; 4 LAN
+>   House: Glitch, v2 Glitch full + double zigue; 5 Overpass: Across, v2 Across full + double time; 6 Tavern: d20
+>   picks; 7 Winter: Freeze, v2 Freeze full + trap; 8 Neon Semifinal: Reverse flips, v2 double zigue; 9 Handbrake
+>   Playoff: Slam, v2 Slam +
 >   double time; 10 Grand Final: v1 Sip, Across, Slam, Glitch + double time, double zigue, Boca Fechada; v2
 >   (Reverse rock) Freeze, Across, Glitch full + tira-bota twice, trap. Tempo and twists stay as before. Endless
 >   adds one random move per verse from verse 2 on (full from verse 5) and a random variant on non-twist verses.
 > - **NEW MOVE!** a callout burst (EN/PT) a few beats before a move first appears in a match. How to play lists
->   every move and variant. The League map lists a stage's moves / variants only for the current and cleared
->   stages.
+>   every move and variant and explains the cups and trophies.
+> - **Seated sheets (replace §A's 512x256 4x2):** `1024x1536`, a 4x6 grid of 256 px cells, baseline y = 248.
+>   Rows 1-2: the 8 front poses (North; South's `oops` / `cheer`). Rows 3-4: the same poses in side view facing
+>   right (West as drawn, East mirrored). Rows 5-6: the back view of `bob_1`-`hands_up`: the player's South seat
+>   plays with its back to the camera, facing into the table, and turns to the camera only for mistakes and
+>   celebrations. Row 6 ends with `portrait` (a bust used by every menu portrait; sheets without one crop a front
+>   pose) and a spare cell (not used). For 1 beat after collecting a colour ball South shows its front `cheer`
+>   with the ball drawn between the fists at `COLLECT_BALL_ANCHOR` (128, 28, r 16); `oops` wins over it. From
+>   behind its right is screen right. The procedural chibi paints all
+>   three views. Older sheets still load: 1024x1024 (no back view: South uses the front view) and 512x256 (front
+>   view at every seat, West mirrored). Seats are drawn bigger (about 112-136 px of the 480x270 stage), the side
+>   seats' hands on their landing circles, South's back view 8 px lower so its head clears its circle, North
+>   (104 px) drawn behind the table with its bench and legs clipped under the far rim (`NORTH_TUCK_Y`), and the
+>   boss shifted left of North with its props on its far side.
 
 # TD Josistas — Liga Nacional de Escravos de Jó (LNEJ)
 
@@ -151,7 +223,7 @@ In a rhythm game, **never** drive note judgment from `requestAnimationFrame` del
 games/td-josistas/
 ├── assets/
 │   ├── characters/
-│   │   ├── _template/seated_4x2.png
+│   │   ├── _template/seated_4x6.png
 │   │   └── <id>/sheet.png              # 9 playable + kafladidristemarmaris + rookie
 │   └── objects/
 │       ├── _template/balls_fx_4x4.png
@@ -191,7 +263,7 @@ games/td-josistas/
 │   │   ├── LeagueMap.tsx               # 10-stage LNEJ bracket + Endless mode entry
 │   │   ├── Hud.tsx                     # Karaoke bar, BPM speedometer, Hype/Composure bars, combo
 │   │   ├── CalibrationModal.tsx        # Tap-to-sync +/- ms audio offset tool
-│   │   ├── SpriteInspector.tsx         # Preview & verify replaceable 4x2 / 4x4 PNG sheets
+│   │   ├── SpriteInspector.tsx         # Preview & verify replaceable 4x6 / 4x4 PNG sheets
 │   │   ├── TouchControls.tsx           # Swipe overlay + optional compact D-pad buttons
 │   │   └── Menus.tsx                   # Title, Pause, Recruit Modal, Stage Grade, Trophy Victory
 │   ├── App.tsx

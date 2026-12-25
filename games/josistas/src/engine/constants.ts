@@ -13,6 +13,24 @@ export const GRADE_OK = 0.7;
 export const POINTS_PERFECT = 100;
 export const POINTS_GOOD = 50;
 
+/** League goal: collect this many colour balls to clear a stage. */
+export const COLOURS_TO_CLEAR = 3;
+/**
+ * The charge meter's base threshold, as a share of the stage's flat points (every beat Perfect, no
+ * multipliers). Tuned so clean play fills it about 5–6 times over a 2-verse stage and ~75% play about 4.
+ */
+export const COLOUR_METER_SHARE = 0.125;
+/** Every lost colour ball cuts the next threshold by this share of the base... */
+export const COLOUR_LOST_CUT = 0.15;
+/** ...down to this share of the base. */
+export const COLOUR_THRESHOLD_FLOOR = 0.5;
+/** A colour ball only spawns if it can land in the player's hands this many beats before the song ends. */
+export const COLOUR_MIN_HANDS_BEATS = 1;
+/** An A (collect) press with no colour ball in your hands locks collecting for this many beats. */
+export const COLLECT_FUMBLE_LOCK_BEATS = 1;
+/** Beats South turns to the camera holding up a colour ball it just collected (front `cheer`). */
+export const COLLECT_SHOW_BEATS = 1;
+
 /** 1 - 2 - 3 - GO! clacks before the first verse. */
 export const COUNT_IN_CLICKS = 4;
 /** The count-in plus the "Os es-" pickup beat, so the song's first downbeat lands after it. */
@@ -49,13 +67,23 @@ export const TABLE = { x: 240, y: 156, rx: 128, ry: 64 } as const;
 export const LANDING_CIRCLES: Record<SeatIndex, { x: number; y: number }> = {
   0: { x: 240, y: 198 },
   1: { x: 332, y: 156 },
-  2: { x: 240, y: 116 },
+  2: { x: 240, y: 106 },
   3: { x: 148, y: 156 },
 };
-/** Where each seated Josista is drawn (feet/seat anchor). */
-export const SEAT_ANCHORS: Record<SeatIndex, { x: number; y: number; scale: number }> = {
-  0: { x: 240, y: 272, scale: 0.62 },
-  1: { x: 410, y: 186, scale: 0.5 },
-  2: { x: 240, y: 104, scale: 0.44 },
-  3: { x: 70, y: 186, scale: 0.5 },
+/**
+ * Where each seated Josista is drawn: the cell's seat line (`SEAT_Y`) lands on (x, y) and the 256-px character
+ * cell is drawn `size` px wide. North uses the front view, a little smaller, sitting behind the table: below
+ * `NORTH_TUCK_Y` the tabletop hides its bench and legs, so only its hands reach over the far rim to its circle;
+ * East / West the side view, hands reaching onto the table next to their landing circle; South the back view, its head below its landing circle and hands either
+ * side of it (the body runs under the karaoke strip), drawn `SOUTH_BACK_DROP` lower than its front view.
+ */
+/** South's back view sits this much lower than its front view, so its head clears the landing circle. */
+export const SOUTH_BACK_DROP = 8;
+/** North's sprite tucks behind the tabletop below this line (just inside the far rim, under its hands). */
+export const NORTH_TUCK_Y = 104;
+export const SEAT_ANCHORS: Record<SeatIndex, { x: number; y: number; size: number }> = {
+  0: { x: 240, y: 290, size: 128 },
+  1: { x: 386, y: 196, size: 136 },
+  2: { x: 240, y: 112, size: 104 },
+  3: { x: 94, y: 196, size: 136 },
 };

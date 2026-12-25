@@ -1,6 +1,9 @@
 @import "tailwindcss" source("./");
 @import "../../../shared/ui/theme.css";
 
+/* Phones in landscape (the briefing card tightens up to fit). */
+@custom-variant short (@media (max-height: 480px));
+
 @theme {
   --color-accent: #eab308;
   --color-accent-bright: #facc15;

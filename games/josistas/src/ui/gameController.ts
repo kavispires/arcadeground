@@ -11,9 +11,10 @@ import {
   releaseMatch,
 } from '../engine/match';
 import type { StageDef } from '../engine/stages';
-import type { GameEvent, InputDir, SeatOccupant } from '../engine/types';
+import type { FaceButton, GameEvent, InputDir, PlayerInput, SeatOccupant } from '../engine/types';
+import { FACE_KEYS } from './controlBindings';
 
-const KEY_DIRS: Record<string, InputDir> = {
+const KEY_INPUTS: Record<string, PlayerInput> = {
   ArrowUp: 'up',
   KeyW: 'up',
   ArrowDown: 'down',
@@ -22,14 +23,25 @@ const KEY_DIRS: Record<string, InputDir> = {
   KeyA: 'left',
   ArrowRight: 'right',
   KeyD: 'right',
+  ...Object.fromEntries(
+    (Object.entries(FACE_KEYS) as [FaceButton, string][]).map(([button, key]) => [`Key${key}`, button]),
+  ),
 };
 const PAUSE_KEYS = new Set(['KeyP', 'Escape', 'Enter']);
 const DIRS: InputDir[] = ['up', 'down', 'left', 'right'];
+/** Standard-mapping face buttons. */
+const PAD_FACE: [number, FaceButton][] = [
+  [0, 'A'],
+  [1, 'B'],
+  [2, 'X'],
+  [3, 'Y'],
+];
 /** Swipes shorter than this (CSS px) don't count (spec §11.7). */
 export const SWIPE_THRESHOLD_PX = 24;
 
-export function keyDirection(code: string): InputDir | undefined {
-  return KEY_DIRS[code];
+/** What a key presses: arrows / WASD are directions, the I / J / K / L diamond the face buttons. */
+export function keyInput(code: string): PlayerInput | undefined {
+  return KEY_INPUTS[code];
 }
 
 export function isPauseKey(code: string): boolean {
@@ -70,10 +82,12 @@ export class GameController {
   private clock: SongClock | null = null;
   private wallStart = 0;
   private wallPausedAt: number | null = null;
-  private heldKeys = new Set<InputDir>();
-  private padHeld = new Set<InputDir>();
+  private heldKeys = new Set<PlayerInput>();
+  private padHeld = new Set<PlayerInput>();
   private padStartHeld = false;
   private suppressedPad = false;
+  /** False until the song clock starts (the pre-stage briefing is up): inputs and pause are ignored. */
+  private started = false;
   private cheat: CheatCode | null;
 
   constructor(
@@ -89,6 +103,13 @@ export class GameController {
   start(clock: SongClock | null, now = performance.now()): void {
     this.clock = clock && clock.songTime() !== null ? clock : null;
     this.wallStart = now + LEAD_IN_SEC * 1000;
+    this.started = true;
+    // Whatever is held as the song starts (the briefing's A / B confirm) stays ignored until released.
+    this.suppressedPad = true;
+  }
+
+  get running(): boolean {
+    return this.started;
   }
 
   /** Song seconds as judged: audio clock minus the calibration offset. */
@@ -102,36 +123,38 @@ export class GameController {
     return this.match.finished;
   }
 
-  press(dir: InputDir): void {
-    if (this.paused || this.match.finished) return;
-    inputMatch(this.match, dir, this.songSec());
+  press(input: PlayerInput): void {
+    if (!this.started || this.paused || this.match.finished) return;
+    inputMatch(this.match, input, this.songSec());
   }
 
-  /** Letting go of a direction (key-up, pad release, finger lift): a Sip ends on it. */
-  release(dir: InputDir): void {
-    if (this.paused || this.match.finished) return;
-    releaseMatch(this.match, dir, this.songSec());
+  /** Letting go of an input (key-up, pad release, finger lift): a Sip ends on letting go of X. */
+  release(input: PlayerInput): void {
+    if (!this.started || this.paused || this.match.finished) return;
+    releaseMatch(this.match, input, this.songSec());
   }
 
   /** Returns true when the key is a game control (so the caller can prevent scrolling). */
   keyDown(code: string, repeat: boolean): boolean {
+    if (!this.started) return false;
+    // The cheat sees keys before pause, so SKIP's P wins instead of pausing.
+    if (this.cheat?.key(code, repeat, !this.paused)) return true;
     if (isPauseKey(code)) {
       if (!repeat && !this.match.finished) this.togglePause();
       return true;
     }
-    this.cheat?.key(code, repeat, !this.paused);
-    const dir = keyDirection(code);
-    if (!dir) return code === 'Space';
-    if (!repeat && !this.heldKeys.has(dir)) this.press(dir);
-    this.heldKeys.add(dir);
+    const input = keyInput(code);
+    if (!input) return code === 'Space';
+    if (!repeat && !this.heldKeys.has(input)) this.press(input);
+    this.heldKeys.add(input);
     return true;
   }
 
   keyUp(code: string): void {
-    const dir = keyDirection(code);
-    if (!dir) return;
-    const wasHeld = this.heldKeys.delete(dir);
-    if (wasHeld) this.release(dir);
+    const input = keyInput(code);
+    if (!input) return;
+    const wasHeld = this.heldKeys.delete(input);
+    if (wasHeld) this.release(input);
   }
 
   releaseAll(): void {
@@ -153,6 +176,7 @@ export class GameController {
   }
 
   togglePause(): void {
+    if (!this.started) return;
     if (this.onPauseToggle) this.onPauseToggle();
     else this.setPaused(!this.paused);
   }
@@ -160,25 +184,28 @@ export class GameController {
   pollGamepad(): void {
     const pad = connectedGamepad();
     const directions = padDirections(pad);
-    const next = new Set<InputDir>(DIRS.filter((dir) => directions[dir]));
-    // Directions held when resuming from the pause menu stay ignored until released.
+    const next = new Set<PlayerInput>(DIRS.filter((dir) => directions[dir]));
+    for (const [index, button] of PAD_FACE) if (padPressed(pad, index)) next.add(button);
+    // Inputs held when resuming from the pause menu (its A confirms) stay ignored until released.
     if (this.suppressedPad) {
       if (next.size === 0) this.suppressedPad = false;
     } else if (!this.paused) {
-      for (const dir of next) if (!this.padHeld.has(dir)) this.press(dir);
-      for (const dir of this.padHeld) if (!next.has(dir)) this.release(dir);
+      for (const input of next) if (!this.padHeld.has(input)) this.press(input);
+      for (const input of this.padHeld) if (!next.has(input)) this.release(input);
     }
     this.padHeld = next;
-    this.cheat?.pad(pad, !this.paused);
     const start = padPressed(pad, PAD_START);
-    if (start && !this.padStartHeld && pad && !this.match.finished) this.togglePause();
+    const startPressed = start && !this.padStartHeld;
     this.padStartHeld = start;
+    if (!this.started) return;
+    this.cheat?.pad(pad, !this.paused);
+    if (startPressed && pad && !this.match.finished) this.togglePause();
   }
 
   /** Advances the engine to the current song time (frozen while paused). */
   tick(now = performance.now()): void {
     this.pollGamepad();
-    if (this.paused) return;
+    if (!this.started || this.paused) return;
     advanceMatch(this.match, this.songSec(now));
   }
 

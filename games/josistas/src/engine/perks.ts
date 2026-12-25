@@ -5,6 +5,7 @@ export const NO_PERKS: ActivePerks = {
   perfectWindowBonusMs: 0,
   lanternGuide: false,
   highlightRests: false,
+  collectGraceBeats: 0,
   missSaves: 0,
   keepHalfComboOnMiss: false,
   holdBlocks: 0,
@@ -29,6 +30,7 @@ export function applyPerk(perks: ActivePerks, id: JosistaId, captain: boolean): 
       break;
     case 'drica':
       p.lanternGuide = true;
+      p.collectGraceBeats = Math.max(p.collectGraceBeats, captain ? 2 : 1);
       if (captain) p.highlightRests = true;
       break;
     case 'flaviane':

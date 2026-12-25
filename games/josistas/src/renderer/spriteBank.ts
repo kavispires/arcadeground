@@ -5,7 +5,18 @@
 import { loadedImage, loadImage } from '@shared/preload';
 import { chromaKey, hasMagentaBackground } from './chroma';
 import { type Ctx2D, paintBallFxSheet, paintCharacterSheet } from './proceduralFallback';
-import { type SheetKey, sheetName, sheetPath, sheetSize } from './sheets';
+import {
+  CHAR_CELL,
+  type CharacterViews,
+  characterFormatInfo,
+  characterSheetFormat,
+  frameCell,
+  PORTRAIT_INDEX,
+  type SheetKey,
+  sheetName,
+  sheetPath,
+  sheetSize,
+} from './sheets';
 
 const URLS = import.meta.glob('../../assets/**/*.png', {
   eager: true,
@@ -25,6 +36,8 @@ export function customSheetUrl(key: SheetKey): string | undefined {
 export interface LoadedSheet {
   canvas: HTMLCanvasElement;
   custom: boolean;
+  /** Character sheets: which views it holds (older custom formats lack the side and / or back rows). */
+  views: CharacterViews;
   /** The unkeyed custom image (for the inspector's chroma toggle). */
   raw: HTMLImageElement | null;
 }
@@ -66,6 +79,18 @@ export function mockSheet(key: SheetKey): HTMLCanvasElement {
   return c;
 }
 
+const ALL_VIEWS: CharacterViews = { side: true, back: true, portrait: true };
+
+/** Whether a frame of a (keyed) character sheet has anything drawn in it. */
+function cellFilled(canvas: HTMLCanvasElement, index: number): boolean {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return true;
+  const { col, row } = frameCell('character', index);
+  const { data } = ctx.getImageData(col * CHAR_CELL, row * CHAR_CELL, CHAR_CELL, CHAR_CELL);
+  for (let i = 3; i < data.length; i += 4) if (data[i] > 0) return true;
+  return false;
+}
+
 export class SpriteBank {
   private sheets = new Map<string, LoadedSheet>();
   private loading = new Set<string>();
@@ -78,7 +103,7 @@ export class SpriteBank {
       const preloaded = url ? loadedImage(url) : undefined;
       if (preloaded) sheet = this.customSheet(key, preloaded);
       else {
-        sheet = { canvas: mockSheet(key), custom: false, raw: null };
+        sheet = { canvas: mockSheet(key), custom: false, views: ALL_VIEWS, raw: null };
         this.loadCustom(key);
       }
       this.sheets.set(name, sheet);
@@ -88,7 +113,26 @@ export class SpriteBank {
 
   private customSheet(key: SheetKey, img: HTMLImageElement): LoadedSheet {
     const { width, height } = sheetSize(key.kind);
-    return { canvas: keyedCanvas(img, width, height), custom: true, raw: img };
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    if (key.kind === 'character') {
+      const { views, rows } = characterFormatInfo(characterSheetFormat(w, h));
+      if (rows * CHAR_CELL === height) {
+        // Sheets drawn on the earlier template may leave the `portrait` cell empty.
+        const canvas = keyedCanvas(img, width, height);
+        return {
+          canvas,
+          custom: true,
+          views: { ...views, portrait: cellFilled(canvas, PORTRAIT_INDEX) },
+          raw: img,
+        };
+      }
+      // An older format: key it at its own size, then scale it into the rows it has.
+      const canvas = makeCanvas(width, height);
+      canvas.getContext('2d')?.drawImage(keyedCanvas(img, w, h), 0, 0, width, rows * CHAR_CELL);
+      return { canvas, custom: true, views, raw: img };
+    }
+    return { canvas: keyedCanvas(img, width, height), custom: true, views: ALL_VIEWS, raw: img };
   }
 
   /** Custom art that wasn't preloaded (e.g. added while the dev server runs) swaps in when it arrives. */

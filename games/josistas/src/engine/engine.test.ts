@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { buildChart, endlessPlan, extendChart } from './chartBuilder';
+import { canCollect } from './colours';
 import { COUNT_IN_BEATS, ENDLESS_MAX_BPM, ENDLESS_MIN_BPM, VERSE_BEATS } from './constants';
 import { createJudgeState, judgeInput, judgeTimeouts, nextWholeBeat } from './judge';
-import { advanceMatch, bossComposure, cheatWin, createMatch, drainEvents, inputMatch } from './match';
+import {
+  advanceMatch,
+  bossComposure,
+  cheatWin,
+  createMatch,
+  currentPerks,
+  drainEvents,
+  inputMatch,
+} from './match';
 import { applyPerk, NO_PERKS, resolvePerks, softenBpm, streakMultiplier } from './perks';
 import { mulberry32 } from './prng';
 import {
@@ -276,12 +285,23 @@ describe('stages', () => {
 });
 
 describe('match', () => {
+  /** Plays every beat it's told to, stepping the clock finely and collecting each colour ball (X). */
   const play = (match: ReturnType<typeof createMatch>, accuracy: (e: BeatEvent) => boolean) => {
+    const step = (sec: number) => {
+      advanceMatch(match, sec);
+      if (match.colours && canCollect(match.colours, match.chart, match.beat, currentPerks(match)))
+        inputMatch(match, 'A', sec);
+    };
+    let last = match.songSec;
     for (const event of match.chart.events) {
-      advanceMatch(match, event.timeSec - 0.01);
+      for (let t = last; t < event.timeSec - 0.01; t += 0.05) step(t);
+      step(event.timeSec - 0.01);
       if (event.expectedInput && accuracy(event)) inputMatch(match, event.expectedInput as InputDir);
+      last = event.timeSec;
     }
-    advanceMatch(match, match.chart.tempo.beatToSec(match.chart.endBeat) + 1);
+    const end = match.chart.tempo.beatToSec(match.chart.endBeat) + 1;
+    for (let t = last; t < end; t += 0.05) step(t);
+    advanceMatch(match, end);
   };
 
   it('grades a flawless run Perfect with a gold ribbon', () => {
@@ -296,6 +316,8 @@ describe('match', () => {
     advanceMatch(match, match.chart.events[5].timeSec);
     expect(cheatWin(match)).toBe(true);
     expect(match.result).toMatchObject({ cleared: true, cheated: true, stageId: 10 });
+    expect(match.result?.colours).toEqual(match.result?.targetColours);
+    expect(match.result?.colours).toHaveLength(3);
     expect(bossComposure(match)).toBe(0);
     expect(cheatWin(createMatch({ stage: null, seats: SOLO, seed: 1 }))).toBe(false);
   });

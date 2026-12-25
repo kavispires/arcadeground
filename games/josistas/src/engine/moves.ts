@@ -1,5 +1,5 @@
 import { lyricAt, VERSE_ACTIONS, type VerseAction } from './melody';
-import type { D20Pick, MoveId, MoveLevel, VariantId } from './types';
+import type { D20Pick, FaceButton, MoveId, MoveLevel, VariantId } from './types';
 
 /**
  * Per-stage signature moves and verse variants. English names and help live here (Portuguese in
@@ -9,35 +9,48 @@ import type { D20Pick, MoveId, MoveLevel, VariantId } from './types';
 export interface MoveSpec {
   name: string;
   help: string;
-  /** Cue glyph on the table and in the karaoke strip ('' = the direction arrow). */
-  glyph: string;
+  /** The face button the move is played on (Glitch is visual only; Freeze rides the pass direction). */
+  button: FaceButton | null;
 }
+
+/**
+ * Each face-button move: Y = Across, X = Sip, B = Slam. Freeze is played on the pass direction, and A is
+ * reserved for collecting colour balls (never part of the music).
+ */
+export const MOVE_BUTTONS = {
+  sip: 'X',
+  across: 'Y',
+  slam: 'B',
+} as const satisfies Record<Exclude<MoveId, 'glitch' | 'freeze'>, FaceButton>;
+
+/** A: collect the colour ball in your hands (League stages). */
+export const COLLECT_BUTTON = 'A' satisfies FaceButton;
 
 export const MOVES: Record<MoveId, MoveSpec> = {
   sip: {
     name: 'Sip',
-    help: 'Press Up at the start of a long note ("Jó", "gá") and keep holding while the ball is raised for a sip; let go exactly on the note\'s end. Letting go early or late is a miss.',
-    glyph: '⇑',
+    help: 'Press the move\'s button at the start of a long note ("Jó", "gá") and keep holding it while the ball is raised for a sip; let go exactly on the note\'s end. Letting go early or late is a miss.',
+    button: MOVE_BUTTONS.sip,
   },
   glitch: {
     name: 'Glitch',
-    help: 'The cue arrows stutter and flicker for whole phrases. Trust the song: the timing never changes.',
-    glyph: '',
+    help: 'The cues stutter and flicker for whole phrases. Trust the song: the timing never changes.',
+    button: null,
   },
   across: {
     name: 'Across',
-    help: 'On a ↟ beat press Up instead of passing: every ball flies straight across the table, two seats over.',
-    glyph: '↟',
+    help: "When the move's button is cued, press it instead of passing: every ball flies straight across the table, two seats over.",
+    button: MOVE_BUTTONS.across,
   },
   freeze: {
     name: 'Freeze',
-    help: 'Pass on the ❄ beat and the ball freezes mid-air; pass again on the next quick syllable to land it.',
-    glyph: '❄',
+    help: 'Pass on the ❄ beat and the ball freezes mid-air; pass again on the next quick syllable to land it. Like any pass, Reverse flips it.',
+    button: null,
   },
   slam: {
     name: 'Slam',
-    help: 'Down on "bo" and Down again on "ta!": a double slam, the second one heavier (it counts as the emphasis).',
-    glyph: '⇓',
+    help: 'The move\'s button on "bo" and again on "ta!": a double slam, the second one heavier (it counts as the emphasis).',
+    button: MOVE_BUTTONS.slam,
   },
 };
 

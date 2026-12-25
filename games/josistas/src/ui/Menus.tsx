@@ -4,6 +4,7 @@ import { Logo, MenuButton, Overlay, Screen, SettingsButton } from '@shared/ui/ki
 import clsx from 'clsx';
 import {
   ArrowRight,
+  ClipboardList,
   Crown,
   HelpCircle,
   Image,
@@ -15,14 +16,18 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useState } from 'react';
+import type { CardId, CupRun, CupTrophy } from '../engine/cups';
 import { JOSISTAS } from '../engine/josistas';
-import { MOVE_IDS, MOVES, VARIANT_IDS } from '../engine/moves';
+import { MOVE_IDS, VARIANT_IDS } from '../engine/moves';
 import { BOSS_STAGE, STAGE_COUNT } from '../engine/stages';
 import type { JosistaId, MatchResult } from '../engine/types';
-import { josistaText, MOVE_HELP, MOVE_NAMES, VARIANT_HELP, VARIANT_NAMES } from '../i18n/content';
+import { cupName, josistaText, MOVE_HELP, MOVE_NAMES, VARIANT_HELP, VARIANT_NAMES } from '../i18n/content';
 import { josistasText } from '../i18n/text';
 import type { SaveData } from '../state/useSaveStore';
-import { controlRows, SUMMARY_ACTIONS } from './controlBindings';
+import { TROPHY_COLOR } from './CupSelect';
+import { BUTTON_MOVES, controlRows, SUMMARY_ACTIONS } from './controlBindings';
+import { ColourSlots } from './Hud';
+import { CollectGlyph, MoveButtonGlyph } from './MoveButton';
 import { Portrait } from './Portrait';
 
 const HEADING = 'font-display text-2xl font-black italic sm:text-3xl';
@@ -30,12 +35,13 @@ const SMALL_BUTTON = 'px-4! py-1.5! text-base!';
 
 function useControlsText() {
   const text = useTranslation(josistasText);
+  const language = useLanguage();
   const t = text.controls;
   return {
     headings: { action: t.action, scheme: { keyboard: t.keyboard, xbox: t.xbox, touch: t.touch } },
     move: { label: t.move, touch: t.touchMove },
-    rows: controlRows(text, ['pause', 'mute']),
-    summary: controlRows(text, SUMMARY_ACTIONS),
+    rows: controlRows(text, language, [...BUTTON_MOVES, 'collect', 'pause', 'mute']),
+    summary: controlRows(text, language, SUMMARY_ACTIONS),
   };
 }
 
@@ -169,7 +175,18 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
       <h2 className={clsx(HEADING, 'text-accent-bright')}>{t.title}</h2>
       <div className="grid gap-2 text-left text-sm text-white/85">
         <p>{t.rules}</p>
+        <section className="grid gap-1" aria-labelledby="howto-colours">
+          <h3
+            id="howto-colours"
+            className="flex items-center gap-1.5 font-display text-base font-bold text-teal-200"
+          >
+            {t.coloursTitle}
+            <CollectGlyph />
+          </h3>
+          <p>{t.colours}</p>
+        </section>
         <p>{t.grading}</p>
+        <p>{t.progression}</p>
         <p>{t.recruiting}</p>
         <p>{t.endless}</p>
       </div>
@@ -181,8 +198,8 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
         <ul className="grid gap-1">
           {MOVE_IDS.map((move) => (
             <li key={move}>
-              <span className="font-bold text-white">
-                {MOVES[move].glyph && <span aria-hidden="true">{MOVES[move].glyph} </span>}
+              <span className="inline-flex items-center gap-1 font-bold text-white">
+                <MoveButtonGlyph move={move} />
                 {MOVE_NAMES[language][move]}
               </span>
               : {MOVE_HELP[language][move]}
@@ -259,11 +276,14 @@ export function PauseOverlay({
   onRestart,
   onQuit,
   onSettings,
+  onBriefing,
 }: {
   onResume: () => void;
   onRestart: () => void;
   onQuit: () => void;
   onSettings: () => void;
+  /** League stages: shows the stage's briefing again (stage 1 shows the basics). */
+  onBriefing?: () => void;
 }) {
   const t = useTranslation(josistasText).pause;
   return (
@@ -285,7 +305,16 @@ export function PauseOverlay({
         </MenuButton>
       </div>
       <ControlsCard />
-      <SettingsButton onClick={onSettings} className={SMALL_BUTTON} />
+      <div className="flex flex-wrap justify-center gap-2">
+        {onBriefing && (
+          <MenuButton onClick={onBriefing} className={SMALL_BUTTON}>
+            <span className="inline-flex items-center gap-2">
+              <ClipboardList className="size-4" aria-hidden="true" /> {t.briefing}
+            </span>
+          </MenuButton>
+        )}
+        <SettingsButton onClick={onSettings} className={SMALL_BUTTON} />
+      </div>
     </Overlay>
   );
 }
@@ -295,9 +324,22 @@ export interface ResultExtras {
   newBest: boolean;
 }
 
+/** A stage played inside a cup run: where the run stands, and its trophy once the last stage is cleared. */
+export interface CupResult {
+  id: CardId;
+  run: CupRun;
+  /** 1-based position of the stage just played. */
+  stageNumber: number;
+  total: number;
+  trophy: CupTrophy | null;
+  average: number;
+  newBest: boolean;
+}
+
 export function ResultOverlay({
   result,
   extras,
+  cup,
   onRetry,
   onSquad,
   onNext,
@@ -305,8 +347,10 @@ export function ResultOverlay({
 }: {
   result: MatchResult;
   extras: ResultExtras;
-  onRetry: () => void;
-  onSquad: () => void;
+  cup: CupResult | null;
+  /** Null for a cleared stage of a cup run (the run moves on). */
+  onRetry: (() => void) | null;
+  onSquad: (() => void) | null;
   onNext: (() => void) | null;
   onMap: () => void;
 }) {
@@ -315,6 +359,9 @@ export function ResultOverlay({
   const language = useLanguage();
   const endless = result.mode === 'endless';
   const percent = `${Math.round(result.accuracy * 100)}%`;
+  const inCup = !!cup && !cup.trophy;
+  const retryPrimary = !onNext && !!onRetry;
+  const mapPrimary = !onNext && !onRetry;
   const rows: [string, string | number][] = endless
     ? [
         [t.bestStreak, result.bestStreak],
@@ -331,6 +378,11 @@ export function ResultOverlay({
       ];
   return (
     <Overlay wide>
+      {cup && (
+        <p className="text-xs font-bold tracking-wider text-white/70 uppercase">
+          {t.cupProgress(cupName(cup.id, language), cup.stageNumber, cup.total)}
+        </p>
+      )}
       <p className={clsx(HEADING, result.cleared || endless ? 'text-accent-bright' : 'text-white')}>
         {endless ? t.endlessOver : result.cleared ? t.stageClear : text.grades.try_again}
       </p>
@@ -341,6 +393,12 @@ export function ResultOverlay({
           )}
           {text.grades[result.grade]}
         </p>
+      )}
+      {!endless && (
+        <div className="flex items-center gap-2 text-sm" data-testid="result-colours">
+          <span className="text-white/60">{t.colours}</span>
+          <ColourSlots targets={result.targetColours} collected={result.colours} label={t.colours} />
+        </div>
       )}
       {!endless && !result.cleared && <p className="text-sm text-white/75">{t.tryAgainText}</p>}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
@@ -355,6 +413,11 @@ export function ResultOverlay({
       {extras.homeExhibition && <p className="font-bold text-accent-edge">{t.homeExhibition}</p>}
       {extras.newBest && <p className="font-bold text-accent-bright">{t.newBest}</p>}
       {result.cheated && <p className="text-xs text-white/50">{t.cheated}</p>}
+      {cup?.trophy && (
+        <p className={clsx('inline-flex items-center gap-2 font-bold', TROPHY_COLOR[cup.trophy])}>
+          <Trophy className="size-5" aria-hidden="true" /> {text.cup.trophy(text.trophies[cup.trophy])}
+        </p>
+      )}
       <div className="flex flex-wrap justify-center gap-2">
         {onNext && (
           <MenuButton primary autoFocus onClick={onNext} className={SMALL_BUTTON}>
@@ -363,16 +426,25 @@ export function ResultOverlay({
             </span>
           </MenuButton>
         )}
-        <MenuButton primary={!onNext} autoFocus={!onNext} onClick={onRetry} className={SMALL_BUTTON}>
-          <span className="inline-flex items-center gap-2">
-            <RotateCcw className="size-4" aria-hidden="true" /> {endless ? t.playAgain : t.retry}
-          </span>
-        </MenuButton>
-        <MenuButton onClick={onSquad} className={SMALL_BUTTON}>
-          {t.changeSquad}
-        </MenuButton>
-        <MenuButton back onClick={onMap} className={SMALL_BUTTON}>
-          {endless ? t.menu : t.map}
+        {onRetry && (
+          <MenuButton
+            primary={retryPrimary}
+            autoFocus={retryPrimary}
+            onClick={onRetry}
+            className={SMALL_BUTTON}
+          >
+            <span className="inline-flex items-center gap-2">
+              <RotateCcw className="size-4" aria-hidden="true" /> {endless ? t.playAgain : t.retry}
+            </span>
+          </MenuButton>
+        )}
+        {onSquad && (
+          <MenuButton onClick={onSquad} className={SMALL_BUTTON}>
+            {t.changeSquad}
+          </MenuButton>
+        )}
+        <MenuButton primary={mapPrimary} autoFocus={mapPrimary} back onClick={onMap} className={SMALL_BUTTON}>
+          {endless ? t.menu : inCup ? t.quitCup : t.map}
         </MenuButton>
       </div>
     </Overlay>
@@ -435,6 +507,28 @@ export function RecruitModal({
           {t.continue}
         </MenuButton>
       </div>
+    </Overlay>
+  );
+}
+
+/** The cup's trophy after its last stage: Bronze, Silver or Gold by average accuracy. */
+export function CupTrophyOverlay({ cup, onClose }: { cup: CupResult; onClose: () => void }) {
+  const text = useTranslation(josistasText);
+  const t = text.cup;
+  const language = useLanguage();
+  if (!cup.trophy) return null;
+  return (
+    <Overlay wide>
+      <Trophy className={clsx('trophy-shine size-20', TROPHY_COLOR[cup.trophy])} aria-hidden="true" />
+      <p className={clsx(HEADING, 'text-accent-bright')}>{t.heading(cupName(cup.id, language))}</p>
+      <p className={clsx('font-display text-3xl font-black italic', TROPHY_COLOR[cup.trophy])}>
+        {t.trophy(text.trophies[cup.trophy])}
+      </p>
+      <p className="text-sm text-white/85">{t.average(Math.round(cup.average * 100))}</p>
+      {cup.newBest && <p className="font-bold text-accent-bright">{t.newBest}</p>}
+      <MenuButton primary autoFocus back onClick={onClose}>
+        {t.continue}
+      </MenuButton>
     </Overlay>
   );
 }

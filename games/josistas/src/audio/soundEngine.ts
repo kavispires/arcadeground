@@ -332,6 +332,29 @@ export class SoundEngine {
         case 'fumble':
           this.scratch();
           break;
+        case 'colour_meter_full':
+          // Chime: the meter is charged.
+          this.arpeggio([1319, 1760], 0.06, 'sine', 0.09);
+          break;
+        case 'colour_spawn':
+          this.fx(1568, 1568, 0.12, 'sine', 0.06);
+          break;
+        case 'colour_collected':
+          this.arpeggio(
+            event.complete ? [1046, 1319, 1568, 2093, 2637] : [1568, 2093, 2637],
+            0.04,
+            'triangle',
+            0.1,
+          );
+          this.hiss(0.18, 0.05, 6000);
+          break;
+        case 'colour_lost':
+          this.fx(660, 330, 0.4, 'sine', 0.07);
+          break;
+        case 'collect_fumble':
+          if (event.absorbed) this.arpeggio([660, 990], 0.05, 'square', 0.05);
+          else this.fx(200, 120, 0.1, 'sine', 0.16);
+          break;
         case 'cue':
           switch (event.cue.type) {
             case 'count':

@@ -1,5 +1,7 @@
 import type { Localized } from '@shared/i18n';
-import type { StageGrade } from '../engine/types';
+import type { BasicItem, TwistId } from '../engine/briefing';
+import type { CupTrophy } from '../engine/cups';
+import type { BallColour, MoveId, StageGrade, VariantId } from '../engine/types';
 
 /**
  * Every player-facing UI string. Josista, perk, stage, style and foul text lives in `content.ts`.
@@ -32,11 +34,13 @@ const en = {
   map: {
     title: 'National League',
     back: 'Back',
-    stage: (n: number) => `Stage ${n}`,
     final: 'Grand Final',
+    stages: (from: number, to: number) => `Stages ${from}–${to}`,
     locked: 'Locked',
-    lockedHint: 'Clear the previous stage',
+    lockedHint: 'Finish the previous cup',
+    lockedFinal: 'Finish the National Cup',
     play: 'Play',
+    best: (trophy: string) => `Best: ${trophy}`,
     homeDone: 'Home Exhibition stamp',
     trophy: 'Golden Caxangá Trophy',
     moves: 'Moves',
@@ -48,9 +52,15 @@ const en = {
     superb: 'Superb',
     perfect: 'Perfect',
   } satisfies Record<StageGrade, string>,
+  trophies: {
+    bronze: 'Bronze',
+    silver: 'Silver',
+    gold: 'Gold',
+  } satisfies Record<CupTrophy, string>,
   squad: {
     title: 'Squad Select',
     endlessTitle: 'Endless Circle',
+    cupStage: (cup: string, n: number, total: number) => `${cup} · Stage ${n}/${total}`,
     endlessIntro: 'Random tempo and twists until 3 misses.',
     back: 'Back',
     table: 'The table',
@@ -88,18 +98,90 @@ const en = {
     reverse: 'REVERSE IN',
     fumble: 'Fumble!',
     newMove: (name: string) => `NEW MOVE! ${name}`,
-    sip: 'KEEP UP',
+    sip: 'KEEP HOLDING',
     release: 'LET GO',
+    colours: 'Colours',
+    meter: 'Colour charge',
+    colourReady: 'Colour ball!',
+    collected: (colour: string) => `${colour}!`,
+    lost: 'Lost…',
+    complete: 'COMPLETE!',
+    bonk: 'Bonk!',
+    collectTip: "Collect 3 colours! Press it when it's your cue",
   },
+  colourNames: {
+    yellow: 'Yellow',
+    green: 'Green',
+    blue: 'Blue',
+    red: 'Red',
+    purple: 'Purple',
+    orange: 'Orange',
+  } satisfies Record<BallColour, string>,
   pause: {
     paused: 'Paused',
     resume: 'Resume',
     restart: 'Restart',
     quit: 'Quit',
+    briefing: 'Briefing',
+  },
+  briefing: {
+    stage: (n: number, name: string) => `Stage ${n} · ${name}`,
+    basicsTitle: 'The basics',
+    newTitle: 'New!',
+    bossTitle: 'Boss match!',
+    go: "Let's go!",
+    back: 'Back',
+    basics: {
+      pass: { name: 'Pass', text: 'on every beat of the song' },
+      tira_bota: { name: 'Tira! · Bota!', text: 'Up on "Ti-ra!", Down on "Bo-ta!"' },
+      deixa: { name: 'Deixa ficar', text: 'hands off: press nothing until the cues come back' },
+      zigue: { name: 'Zigue-zigue-zá', text: 'fake it out and back on "zi-gue zi-gue", then pass on "zá!"' },
+      colours: {
+        name: 'Goal: 3 colours',
+        text: 'when a colour ball lands in your hands, the cue shows this button: press it to collect',
+      },
+    } satisfies Record<BasicItem, { name: string; text: string }>,
+    moves: {
+      sip: 'press at the start of a long note, hold, and let go right on its end',
+      glitch: 'the cues stutter and flicker; trust the song, the timing never changes',
+      across: 'press it instead of passing: every ball flies across the table',
+      freeze: 'pass on ❄ to freeze the ball mid-air, then pass on the next syllable to land it',
+      slam: 'press it on "bo" and again on "ta!": a double slam',
+    } satisfies Record<MoveId, string>,
+    variants: {
+      tira_bota_twice: 'Up, Down, Up, Down on "Ti-ra, bo-ta!"',
+      boca_fechada: 'the song is only hummed and the cues fade: keep the beat by ear',
+      double_zigue: 'the "zi-gue zi-gue" feints come twice as fast, on every syllable',
+      double_time: 'pass on every syllable of "jo-ga-vam ca-xan"',
+      trap: 'on "deixa o Zé Pereira ficar" a teammate fakes a pass at you: stay still!',
+    } satisfies Record<VariantId, string>,
+    twists: {
+      slow_down: { name: 'Slow-down', text: 'the song eases off mid-match; stay on the beat' },
+      tempo_drop: { name: 'Tempo drops', text: 'the beat can change in an instant: listen for it' },
+      dim: { name: 'Lights down', text: 'the stadium lights dim for a verse' },
+      reverse: {
+        name: 'Reverse',
+        text: 'the table flips after every zá!: pass left while it is reversed (a warning counts down first)',
+      },
+      d20: {
+        name: 'd20',
+        text: "a die picks each verse's move; the second roll can also make it Slow, Fast or Reverse (pass left)",
+      },
+      boss: {
+        name: 'Fouls',
+        text: 'a mystery rival fouls the table; every foul is announced before it hits',
+      },
+      composure: {
+        name: 'Composure',
+        text: "the rival's bar empties with every colour you collect: 3 colours win the Final",
+      },
+    } satisfies Record<TwistId, { name: string; text: string }>,
   },
   result: {
     stageClear: 'Stage clear!',
-    tryAgainText: 'Below 70% accuracy. Retry, or change your squad.',
+    tryAgainText: 'Not all 3 colours collected. Retry, or change your squad.',
+    colours: 'Colours',
+    cupProgress: (cup: string, n: number, total: number) => `${cup} · Stage ${n}/${total}`,
     endlessOver: 'Circle broken!',
     accuracy: 'Accuracy',
     perfects: 'Perfect',
@@ -116,7 +198,8 @@ const en = {
     playAgain: 'Play again',
     changeSquad: 'Change squad',
     next: 'Next stage',
-    map: 'League map',
+    quitCup: 'Quit cup',
+    map: 'Cup select',
     menu: 'Title',
   },
   recruit: {
@@ -125,6 +208,13 @@ const en = {
     toBench: 'Joins the bench. Draft them on Squad Select.',
     makeCaptain: 'Make Captain',
     isCaptain: 'Captain',
+    continue: 'Continue',
+  },
+  cup: {
+    heading: (cup: string) => `${cup} complete!`,
+    trophy: (trophy: string) => `${trophy} trophy`,
+    average: (percent: number) => `Average accuracy ${percent}%`,
+    newBest: 'New best trophy!',
     continue: 'Continue',
   },
   victory: {
@@ -157,12 +247,18 @@ const en = {
     rules:
       'Four Josistas pass four balls around the table to the song. Press on the beat: Right to pass (Left when the table is reversed), Up on "Ti-ra!", Down on "Bo-ta!". On "dei-xa o Zé Pe-rei-ra fi-car!" press nothing. On "zi-gue zi-gue zá!" press Right, Left, Right.',
     grading:
-      'Perfect is within 45 ms, Good within 100 ms. 70% accuracy clears a stage, 90% is Superb, no misses is Perfect.',
+      'Perfect is within 45 ms, Good within 100 ms. Clearing a stage needs its 3 colours; then accuracy grades it: OK, 90% is Superb, no misses is Perfect.',
+    coloursTitle: 'Colour balls',
+    colours:
+      'Every ball starts white, and each League stage asks for 3 colours (the slots at the top). Correct beats charge the colour meter; when it fills (chime!), North turns a ball into a colour you still need and it travels with the passes. While it is in your hands, your beat shows A instead of its usual cue: press A to collect it (that beat is excused, no points and no miss). Play the usual input instead and the ball moves on; press nothing and it is a miss. Uncollected, it fades when it gets back to North, and the next one charges 15% faster. Pressing A with no colour ball in your hands bonks and locks A for a beat. A is never part of the song otherwise. Collect all 3 to clear the stage (COMPLETE!); the rest of the song is bonus points.',
+    progression:
+      'The League is three cups of three stages, played back to back: Municipal, State and National, then the LNEJ Grand Final. Fail a stage and retry it or quit the cup. A finished cup earns a trophy by average accuracy (Gold 90%, Silver 80%, else Bronze) and opens the next cup; the National Cup opens the Final.',
     recruiting:
       'Clearing a stage recruits its host. Up to 4 recruits sit at the table automatically (Rookie Stand-ins fill empty seats); from 5 on, draft exactly 4. Your Captain sits South and gets a Captain Boost.',
     endless: 'Endless Circle: random tempo and twists until 3 misses.',
     moves: 'Signature moves',
-    movesIntro: 'From stage 3 on, each stage brings a move everyone at the table does together.',
+    movesIntro:
+      'From stage 3 on, each stage brings a move everyone at the table does together. Sip, Across and Slam have their own buttons (Reverse never flips them); Freeze is played on the pass direction, so Reverse flips it like a pass.',
     variants: 'Verse variants',
     d20: 'd20: at the Tavern a rolled d20 picks the move or variant of the next round.',
   },
@@ -176,12 +272,14 @@ const en = {
     pass: 'Pass',
     lift: 'Tira! (lift)',
     drop: 'Bota! (drop)',
+    collect: 'Collect colour',
     pause: 'Pause',
     mute: 'Mute',
   },
   touch: {
     pause: 'Pause',
     dpad: 'D-pad',
+    buttons: 'Move and collect buttons',
   },
   inspector: {
     title: 'Sprite inspector',
@@ -190,6 +288,12 @@ const en = {
     custom: 'Custom art',
     procedural: 'Procedural fallback',
     chroma: 'Chroma key',
+    front: 'Front view · North, and South for oops & cheer (a collected colour ball in the dashed circle)',
+    side: 'Side view, facing right · West (East mirrored)',
+    backView: 'Back view · South (its right is screen right) · portrait · spare',
+    noSide: 'Old 512×256 sheet: no side view, front view at every seat (West mirrored)',
+    noBack: 'No back view (1024×1024 or older sheet): South uses the front view',
+    noPortrait: 'No portrait: menus crop a front pose.',
   },
   rotate: 'Rotate your phone to landscape',
   referee: 'Referee!',
@@ -226,11 +330,13 @@ export const josistasText: Localized<JosistasText> = {
     map: {
       title: 'Liga Nacional',
       back: 'Voltar',
-      stage: (n) => `Fase ${n}`,
       final: 'Grande Final',
+      stages: (from, to) => `Fases ${from}–${to}`,
       locked: 'Bloqueada',
-      lockedHint: 'Vença a fase anterior',
+      lockedHint: 'Termine a copa anterior',
+      lockedFinal: 'Termine a Copa Nacional',
       play: 'Jogar',
+      best: (trophy) => `Melhor: ${trophy}`,
       homeDone: 'Selo da Exibição em Casa',
       trophy: 'Troféu Caxangá de Ouro',
       moves: 'Movimentos',
@@ -242,9 +348,15 @@ export const josistasText: Localized<JosistasText> = {
       superb: 'Excelente',
       perfect: 'Perfeito',
     },
+    trophies: {
+      bronze: 'Bronze',
+      silver: 'Prata',
+      gold: 'Ouro',
+    },
     squad: {
       title: 'Escalação',
       endlessTitle: 'Roda Sem Fim',
+      cupStage: (cup, n, total) => `${cup} · Fase ${n}/${total}`,
       endlessIntro: 'Andamento e surpresas aleatórios até 3 erros.',
       back: 'Voltar',
       table: 'A mesa',
@@ -284,16 +396,91 @@ export const josistasText: Localized<JosistasText> = {
       newMove: (name) => `MOVIMENTO NOVO! ${name}`,
       sip: 'SEGURA',
       release: 'SOLTA',
+      colours: 'Cores',
+      meter: 'Carga de cor',
+      colourReady: 'Bola colorida!',
+      collected: (colour) => `${colour}!`,
+      lost: 'Perdeu…',
+      complete: 'COMPLETO!',
+      bonk: 'Bonk!',
+      collectTip: 'Pegue 3 cores! Aperte quando for a sua deixa',
+    },
+    colourNames: {
+      yellow: 'Amarelo',
+      green: 'Verde',
+      blue: 'Azul',
+      red: 'Vermelho',
+      purple: 'Roxo',
+      orange: 'Laranja',
     },
     pause: {
       paused: 'Pausado',
       resume: 'Continuar',
       restart: 'Recomeçar',
       quit: 'Sair',
+      briefing: 'Instruções',
+    },
+    briefing: {
+      stage: (n, name) => `Fase ${n} · ${name}`,
+      basicsTitle: 'O básico',
+      newTitle: 'Novidade!',
+      bossTitle: 'Partida contra o chefão!',
+      go: 'Bora!',
+      back: 'Voltar',
+      basics: {
+        pass: { name: 'Passe', text: 'em toda batida da música' },
+        tira_bota: { name: 'Tira! · Bota!', text: 'Cima no "Ti-ra!", Baixo no "Bo-ta!"' },
+        deixa: { name: 'Deixa ficar', text: 'mãos paradas: não aperte nada até as deixas voltarem' },
+        zigue: {
+          name: 'Zigue-zigue-zá',
+          text: 'finja pra lá e pra cá no "zi-gue zi-gue" e passe no "zá!"',
+        },
+        colours: {
+          name: 'Meta: 3 cores',
+          text: 'quando uma bola colorida chegar na sua mão, a deixa mostra este botão: aperte para pegar',
+        },
+      },
+      moves: {
+        sip: 'aperte no começo de uma nota longa, segure e solte bem no fim dela',
+        glitch: 'as deixas travam e piscam; confie na música, o tempo nunca muda',
+        across: 'aperte em vez de passar: todas as bolas voam para o outro lado da mesa',
+        freeze: 'passe no ❄ para congelar a bola no ar e passe de novo na sílaba seguinte para ela pousar',
+        slam: 'aperte no "bo" e de novo no "ta!": uma pancada dupla',
+      },
+      variants: {
+        tira_bota_twice: 'Cima, Baixo, Cima, Baixo no "Ti-ra, bo-ta!"',
+        boca_fechada: 'a música só é cantarolada e as deixas somem: siga a batida de ouvido',
+        double_zigue: 'as fintas do "zi-gue zi-gue" vêm duas vezes mais rápidas, em cada sílaba',
+        double_time: 'passe em cada sílaba de "jo-ga-vam ca-xan"',
+        trap: 'no "deixa o Zé Pereira ficar" um colega finge passar para você: fique parado!',
+      },
+      twists: {
+        slow_down: { name: 'Desaceleração', text: 'a música desacelera no meio da partida; siga a batida' },
+        tempo_drop: { name: 'Quedas de andamento', text: 'a batida pode mudar de repente: fique de ouvido' },
+        dim: { name: 'Luzes baixas', text: 'as luzes do estádio baixam numa estrofe' },
+        reverse: {
+          name: 'Inverso',
+          text: 'a mesa vira depois de cada zá!: passe para a esquerda enquanto ela estiver invertida (um aviso faz a contagem antes)',
+        },
+        d20: {
+          name: 'd20',
+          text: 'um dado escolhe o movimento de cada estrofe; a segunda rolagem também pode deixá-la Lenta, Rápida ou no Inverso (passe para a esquerda)',
+        },
+        boss: {
+          name: 'Faltas',
+          text: 'um rival misterioso faz faltas na mesa; cada falta é anunciada antes de acontecer',
+        },
+        composure: {
+          name: 'Compostura',
+          text: 'a barra do rival esvazia a cada cor que você pega: 3 cores vencem a Final',
+        },
+      },
     },
     result: {
       stageClear: 'Fase vencida!',
-      tryAgainText: 'Abaixo de 70% de precisão. Tente de novo ou mude a escalação.',
+      tryAgainText: 'Faltou pegar as 3 cores. Tente de novo ou mude a escalação.',
+      colours: 'Cores',
+      cupProgress: (cup, n, total) => `${cup} · Fase ${n}/${total}`,
       endlessOver: 'A roda quebrou!',
       accuracy: 'Precisão',
       perfects: 'Perfeito',
@@ -310,7 +497,8 @@ export const josistasText: Localized<JosistasText> = {
       playAgain: 'Jogar de novo',
       changeSquad: 'Mudar escalação',
       next: 'Próxima fase',
-      map: 'Mapa da liga',
+      quitCup: 'Sair da copa',
+      map: 'Escolher copa',
       menu: 'Início',
     },
     recruit: {
@@ -319,6 +507,13 @@ export const josistasText: Localized<JosistasText> = {
       toBench: 'Vai para o banco. Escale na tela de Escalação.',
       makeCaptain: 'Tornar Capitão',
       isCaptain: 'Capitão',
+      continue: 'Continuar',
+    },
+    cup: {
+      heading: (cup) => `${cup} concluída!`,
+      trophy: (trophy) => `Troféu de ${trophy}`,
+      average: (percent) => `Precisão média ${percent}%`,
+      newBest: 'Novo melhor troféu!',
       continue: 'Continuar',
     },
     victory: {
@@ -351,12 +546,18 @@ export const josistasText: Localized<JosistasText> = {
       rules:
         'Quatro Josistas passam quatro bolas pela mesa no ritmo da música. Aperte na batida: Direita para passar (Esquerda quando a mesa inverte), Cima no "Ti-ra!", Baixo no "Bo-ta!". No "dei-xa o Zé Pe-rei-ra fi-car!" não aperte nada. No "zi-gue zi-gue zá!" aperte Direita, Esquerda, Direita.',
       grading:
-        'Perfeito é até 45 ms, Bom até 100 ms. 70% de precisão vence a fase, 90% é Excelente, sem erros é Perfeito.',
+        'Perfeito é até 45 ms, Bom até 100 ms. Para vencer a fase, pegue as 3 cores; aí a precisão dá a nota: OK, 90% é Excelente, sem erros é Perfeito.',
+      coloursTitle: 'Bolas coloridas',
+      colours:
+        'Toda bola começa branca, e cada fase da Liga pede 3 cores (os espaços no topo). Batidas certas carregam o medidor de cor; quando enche (plim!), o Norte transforma uma bola numa cor que falta e ela segue com os passes. Enquanto ela estiver na sua mão, sua batida mostra A no lugar da deixa de sempre: aperte A para pegá-la (essa batida fica dispensada, sem pontos e sem erro). Toque a deixa de sempre e a bola segue; sem apertar nada é erro. Se ninguém pegar, ela some ao voltar ao Norte, e a próxima carrega 15% mais rápido. Apertar A sem bola colorida na mão dá bonk e trava o A por uma batida. Fora disso, o A nunca faz parte da música. Pegue as 3 para vencer a fase (COMPLETO!); o resto da música é bônus.',
+      progression:
+        'A Liga tem três copas de três fases, jogadas em sequência: Municipal, Estadual e Nacional, e depois a Grande Final da LNEJ. Perdeu uma fase? Repita ou saia da copa. Cada copa concluída dá um troféu pela precisão média (Ouro 90%, Prata 80%, senão Bronze) e abre a próxima; a Copa Nacional abre a Final.',
       recruiting:
         'Vencer uma fase recruta o anfitrião. Até 4 recrutas sentam à mesa sozinhos (Novatos Reservas ocupam os lugares vazios); a partir de 5, escale exatamente 4. O Capitão senta ao Sul e ganha o Bônus de Capitão.',
       endless: 'Roda Sem Fim: andamento e surpresas aleatórios até 3 erros.',
       moves: 'Movimentos especiais',
-      movesIntro: 'A partir da fase 3, cada fase traz um movimento que todos na mesa fazem juntos.',
+      movesIntro:
+        'A partir da fase 3, cada fase traz um movimento que todos na mesa fazem juntos. Gole, Cruzada e Pancada têm botões próprios (o Inverso nunca os troca); o Congela é feito na direção do passe, então o Inverso o troca como um passe.',
       variants: 'Variações do verso',
       d20: 'd20: na Taverna um d20 rolado escolhe o movimento ou a variação da próxima rodada.',
     },
@@ -370,12 +571,14 @@ export const josistasText: Localized<JosistasText> = {
       pass: 'Passa',
       lift: 'Tira! (levanta)',
       drop: 'Bota! (abaixa)',
+      collect: 'Pegar cor',
       pause: 'Pausar',
       mute: 'Silenciar',
     },
     touch: {
       pause: 'Pausar',
       dpad: 'Direcional',
+      buttons: 'Botões dos movimentos e de pegar cor',
     },
     inspector: {
       title: 'Inspetor de sprites',
@@ -384,6 +587,13 @@ export const josistasText: Localized<JosistasText> = {
       custom: 'Arte própria',
       procedural: 'Arte procedural',
       chroma: 'Chroma key',
+      front:
+        'De frente · Norte, e Sul no oops e na comemoração (bola colorida coletada no círculo tracejado)',
+      side: 'De perfil, virado à direita · Oeste (Leste espelhado)',
+      backView: 'De costas · Sul (a direita dele é a direita da tela) · retrato · reserva',
+      noSide: 'Folha antiga 512×256: sem perfil, de frente em todos os lugares (Oeste espelhado)',
+      noBack: 'Sem vista de costas (folha 1024×1024 ou mais antiga): o Sul fica de frente',
+      noPortrait: 'Sem retrato: os menus recortam uma pose de frente.',
     },
     rotate: 'Gire o celular para a horizontal',
     referee: 'Juiz!',

@@ -12,6 +12,7 @@ import {
   D20_OPENER_PICKS,
   d20Pick,
   isMoveId,
+  MOVE_BUTTONS,
   MOVE_IDS,
   VARIANT_IDS,
   verseActions,
@@ -26,11 +27,13 @@ import type {
   BeatEvent,
   Cue,
   D20Pick,
+  FaceButton,
   InputDir,
   LyricSyllable,
   MoveId,
   MoveLevel,
   PassDirection,
+  PlayerInput,
   SeatOccupant,
   VariantId,
   VerseInfo,
@@ -87,29 +90,41 @@ export function verseStartBeat(index: number): number {
   return COUNT_IN_BEATS + index * VERSE_BEATS;
 }
 
-export function expectedInputFor(action: BeatAction, direction: PassDirection): InputDir | null {
+/**
+ * What the player presses for an action: the basic song on directions (Reverse flips pass / feint /
+ * Freeze), the other signature moves on their own face buttons (never flipped).
+ */
+export function expectedInputFor(action: BeatAction, direction: PassDirection): PlayerInput | null {
   const forward: InputDir = direction === 1 ? 'right' : 'left';
   const back: InputDir = direction === 1 ? 'left' : 'right';
   switch (action) {
     case 'pass':
     case 'feint_fwd':
-      return forward;
-    case 'feint_back':
-      return back;
     case 'freeze':
     case 'thaw':
       return forward;
+    case 'feint_back':
+      return back;
     case 'lift':
-    case 'sip':
-    case 'sip_release':
-    case 'across':
       return 'up';
     case 'drop':
-    case 'slam':
       return 'down';
+    case 'sip':
+    case 'sip_release':
+      return MOVE_BUTTONS.sip;
+    case 'across':
+      return MOVE_BUTTONS.across;
+    case 'slam':
+      return MOVE_BUTTONS.slam;
     case 'hold':
       return null;
   }
+}
+
+const FACE_BUTTONS: readonly FaceButton[] = ['A', 'B', 'X', 'Y'];
+
+export function isFaceButton(input: PlayerInput): input is FaceButton {
+  return (FACE_BUTTONS as readonly string[]).includes(input);
 }
 
 /** Judged when the input is let go (key-up, pad release, finger lift) instead of pressed. */
@@ -251,12 +266,8 @@ function addVerseContent(chart: Chart, verse: ResolvedVerse, next: ResolvedVerse
       chart.introduced.add(announce);
       chart.cues.push({ type: 'new_move', beat: Math.max(0, beat - NEW_MOVE_LEAD), move: announce });
     }
-    if (
-      step.action === 'pass' ||
-      step.action === 'feint_fwd' ||
-      step.action === 'freeze' ||
-      step.action === 'thaw'
-    ) {
+    // Only direction inputs flip, so the Reverse warning leads the first flipped pass (or Freeze).
+    if (step.action === 'pass' || step.action === 'feint_fwd' || step.action === 'freeze') {
       if (direction !== chart.lastDirection) {
         chart.cues.push({
           type: 'reverse_warning',

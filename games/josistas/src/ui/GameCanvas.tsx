@@ -1,12 +1,15 @@
+import { useControls } from '@shared/controls';
 import { type Language, useLanguage, useTranslation } from '@shared/i18n';
 import { type ReactNode, type PointerEvent as ReactPointerEvent, useEffect, useRef } from 'react';
 import type { SoundEngine } from '../audio/soundEngine';
-import { CANVAS_HEIGHT, CANVAS_WIDTH, SEAT_ANCHORS } from '../engine/constants';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, LANDING_CIRCLES, SEAT_ANCHORS } from '../engine/constants';
 import type { BossFoul, GameEvent, InputDir, JosistaId } from '../engine/types';
 import { FOUL_NAMES, MODIFIER_NAMES, MOVE_NAMES, VARIANT_NAMES } from '../i18n/content';
 import { type JosistasText, josistasText } from '../i18n/text';
-import { type Fx, type RenderView, renderFrame } from '../renderer/canvasRenderer';
+import { BALL_HEX } from '../renderer/ballColours';
+import { collectBallCentre, type Fx, type RenderView, renderFrame } from '../renderer/canvasRenderer';
 import { getSpriteBank } from '../renderer/spriteBank';
+import { FACE_KEYS } from './controlBindings';
 import { type GameController, swipeDirection } from './gameController';
 
 interface Props {
@@ -26,7 +29,7 @@ const FX_LIFE_MS = 600;
 /** Turns engine events into short-lived canvas effects at the player's (South) seat. */
 function effectsFor(event: GameEvent, now: number): Fx[] {
   const south = SEAT_ANCHORS[0];
-  const at = { x: south.x, y: south.y - 46, born: now, life: FX_LIFE_MS };
+  const at = { x: south.x, y: south.y - 75, born: now, life: FX_LIFE_MS };
   if (event.type === 'judged') {
     if (event.saved === 'frost') return [{ ...at, kind: 'frost' }];
     if (event.judgment === 'perfect') return [{ ...at, kind: 'spark' }];
@@ -35,6 +38,16 @@ function effectsFor(event: GameEvent, now: number): Fx[] {
   }
   if (event.type === 'fumble') return [{ ...at, kind: 'flag', life: 1000 }];
   if (event.type === 'hold_blocked') return [{ ...at, kind: 'puff', color: '#f87171' }];
+  if (event.type === 'collect_fumble') return [{ ...at, kind: 'puff', color: '#f87171' }];
+  if (event.type === 'colour_collected') {
+    const held = collectBallCentre();
+    return [{ x: held.x, y: held.y, born: now, life: 700, kind: 'sparkle', color: BALL_HEX[event.colour] }];
+  }
+  if (event.type === 'colour_spawn' || event.type === 'colour_lost') {
+    const north = LANDING_CIRCLES[2];
+    const kind = event.type === 'colour_spawn' ? 'ring' : 'fade';
+    return [{ x: north.x, y: north.y, born: now, life: 800, kind, color: BALL_HEX[event.colour] }];
+  }
   if (event.type === 'cue' && event.cue.type === 'boss_foul')
     return [{ x: CANVAS_WIDTH / 2, y: 60, born: now, life: 900, kind: 'bolt' }];
   return [];
@@ -50,8 +63,9 @@ export function GameCanvas({ controller, sound, bench, pureEar, onEvents, header
   const columnRef = useRef<HTMLDivElement>(null);
   const text = useTranslation(josistasText);
   const language = useLanguage();
-  const options = useRef({ bench, pureEar, onEvents, labels: labelsFor(text, language) });
-  options.current = { bench, pureEar, onEvents, labels: labelsFor(text, language) };
+  const faceKeys = useControls() === 'keyboard' ? FACE_KEYS : null;
+  const options = useRef({ bench, pureEar, onEvents, labels: labelsFor(text, language), faceKeys });
+  options.current = { bench, pureEar, onEvents, labels: labelsFor(text, language), faceKeys };
   const swipe = useRef<{ id: number; x: number; y: number; fired: InputDir | null } | null>(null);
 
   useEffect(() => {
@@ -124,6 +138,7 @@ export function GameCanvas({ controller, sound, bench, pureEar, onEvents, header
           d20,
           bossFoul,
           labels: options.current.labels,
+          faceKeys: options.current.faceKeys,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -183,7 +198,7 @@ export function GameCanvas({ controller, sound, bench, pureEar, onEvents, header
   };
 
   return (
-    <div ref={frameRef} className="flex min-h-0 w-full flex-1 flex-col items-center justify-center">
+    <div ref={frameRef} className="flex min-h-0 w-full min-w-0 flex-1 flex-col items-center justify-center">
       <div
         ref={columnRef}
         className="flex max-w-full flex-col overflow-hidden rounded-xl shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] ring-1 ring-accent/30"

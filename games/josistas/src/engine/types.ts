@@ -25,17 +25,17 @@ export type BeatAction =
   | 'hold'
   | 'feint_fwd'
   | 'feint_back'
-  /** Press Up at the start of a long note and keep holding it... */
+  /** Press X at the start of a long note and keep holding it... */
   | 'sip'
-  /** ...then let go on the note's end beat (judged on key-up / finger lift). */
+  /** ...then let go of X on the note's end beat (judged on key-up / pad release / finger lift). */
   | 'sip_release'
-  /** Up on a passing beat: every ball flies straight across the table (2 seats). */
+  /** Y on a passing beat: every ball flies straight across the table (2 seats). */
   | 'across'
-  /** Forward on a pass beat: the ball freezes mid-arc... */
+  /** Pass on the ❄ beat: the ball freezes mid-arc... */
   | 'freeze'
-  /** ...forward again on a later off-beat syllable lands it. */
+  /** ...pass again on a later off-beat syllable to land it. */
   | 'thaw'
-  /** Down on "bo" and Down again on "ta!" (the second one is the emphasis). */
+  /** B on "bo" and B again on "ta!" (the second one is the emphasis). */
   | 'slam';
 
 /** Per-stage signature moves (see `moves.ts`). Glitch is visual only: the cue arrows stutter. */
@@ -47,8 +47,17 @@ export type D20Pick = MoveId | VariantId;
 /** 1 = counter-clockwise (Right: South → East → North → West), -1 = clockwise (Left). */
 export type PassDirection = 1 | -1;
 export type InputDir = 'left' | 'right' | 'up' | 'down';
+/**
+ * Face buttons (Xbox layout): X / B / Y play signature moves (Reverse never flips them); A only collects
+ * colour balls and is never part of the music.
+ */
+export type FaceButton = 'A' | 'B' | 'X' | 'Y';
+/** Everything the player can press: the basic song on directions, signature moves on face buttons. */
+export type PlayerInput = InputDir | FaceButton;
 export type Judgment = 'perfect' | 'good' | 'miss';
 export type StageGrade = 'try_again' | 'ok' | 'superb' | 'perfect';
+/** League colour balls: each stage asks for 3 of these (every other ball is plain white). */
+export type BallColour = 'yellow' | 'green' | 'blue' | 'red' | 'purple' | 'orange';
 
 export type TempoSegment = {
   startBeat: number;
@@ -81,12 +90,13 @@ export type BeatEvent = {
   action: BeatAction;
   direction: PassDirection;
   /** Null for `hold` (Deixa ficar: no input). */
-  expectedInput: InputDir | null;
+  expectedInput: PlayerInput | null;
   lyric: string;
   /** True for `drop` (Bota!) and the pass on zá!. */
   isEmphasis: boolean;
   verse: number;
-  judged: Judgment | null;
+  /** `excused`: a collect beat the player spent collecting the colour ball (never scored or counted). */
+  judged: Judgment | 'excused' | null;
   /** The signature move this event belongs to (drives the NEW MOVE! callout and cue glyphs). */
   move?: MoveId;
   /** Glitch phrase: the cue arrow stutters on screen (judging is unchanged). */
@@ -95,6 +105,8 @@ export type BeatEvent = {
   trap?: boolean;
   /** For `sip_release` and `thaw`: the id of the press that opened the move. */
   pairId?: number;
+  /** League collect beat: the colour ball is in your hands, so this beat is cued with A instead. */
+  collect?: boolean;
 };
 
 export type JosistaSpec = {
@@ -114,6 +126,8 @@ export type ActivePerks = {
   perfectWindowBonusMs: number;
   lanternGuide: boolean;
   highlightRests: boolean;
+  /** Lantern Guide: beats the collect window stays open after the colour ball leaves your hands. */
+  collectGraceBeats: number;
   /** Frost Cushion saves per match (Maris). */
   missSaves: number;
   keepHalfComboOnMiss: boolean;
@@ -155,7 +169,7 @@ export type BallState = {
   sipping?: boolean;
 };
 
-/** Which pose a seated Josista shows this frame (matches the 4×2 sheet). */
+/** Which pose a seated Josista shows this frame (the character sheet's eight seated poses). */
 export type SeatPose =
   'bob_1' | 'bob_2' | 'pass_right' | 'pass_left' | 'lift' | 'hands_up' | 'oops' | 'cheer';
 
@@ -227,6 +241,22 @@ export type GameEvent =
       points: number;
     }
   | { type: 'hold_blocked'; beat: number; remaining: number }
+  /** The charge meter filled (chime); the colour ball appears at North when the table is at rest. */
+  | { type: 'colour_meter_full'; beat: number }
+  | { type: 'colour_spawn'; beat: number; colour: BallColour; ballId: number }
+  | {
+      type: 'colour_collected';
+      beat: number;
+      colour: BallColour;
+      collected: number;
+      complete: boolean;
+      /** The collect beat the press excused, if one was still open. */
+      excusedEventId: number | null;
+    }
+  /** The colour ball got back to North uncollected and faded away. */
+  | { type: 'colour_lost'; beat: number; colour: BallColour }
+  /** X with no colour ball in your hands: a bonk and a 1-beat lock, unless Surge Protector absorbs it. */
+  | { type: 'collect_fumble'; beat: number; absorbed: boolean; remaining: number }
   | { type: 'd20'; roll: number; saved: boolean; hype: boolean }
   | { type: 'fumble'; beat: number; recoverBeat: number }
   | { type: 'cue'; cue: Cue }
@@ -247,6 +277,9 @@ export type MatchResult = {
   /** Endless: highest BPM fully survived. */
   bestBpm: number;
   cheated: boolean;
+  /** League: the stage's 3 target colours and those collected (empty in Endless). */
+  targetColours: BallColour[];
+  colours: BallColour[];
 };
 
 export type SaveData = {

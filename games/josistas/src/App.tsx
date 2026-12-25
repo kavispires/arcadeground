@@ -1,3 +1,4 @@
+import { useControls } from '@shared/controls';
 import { isDebugMode } from '@shared/debug';
 import { HubLink } from '@shared/HubLink';
 import { getLanguage } from '@shared/i18n';
@@ -8,21 +9,37 @@ import { RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundEngine } from './audio/soundEngine';
 import type { ThemeId } from './audio/soundtrack';
+import { type Briefing, stageBriefing } from './engine/briefing';
+import {
+  type CardId,
+  type CupRun,
+  clearRunStage,
+  cupDef,
+  isCupId,
+  isRunComplete,
+  runStage,
+  startCup,
+  trophyFor,
+} from './engine/cups';
 import { BOSS_ID } from './engine/josistas';
 import { tableSeats } from './engine/roster';
-import { STAGE_COUNT, type StageDef, stageDef } from './engine/stages';
-import type { GameEvent, JosistaId, MatchResult } from './engine/types';
+import { type StageDef, stageDef } from './engine/stages';
+import type { GameEvent, JosistaId, MatchResult, MoveId } from './engine/types';
 import { MOVE_NAMES } from './i18n/content';
 import { josistasText } from './i18n/text';
+import { BALL_HEX } from './renderer/ballColours';
 import { useSaveStore } from './state/useSaveStore';
+import { BriefingCard } from './ui/Briefing';
 import { CalibrationModal } from './ui/CalibrationModal';
 import { ChooseStarter } from './ui/ChooseStarter';
+import { CupSelect } from './ui/CupSelect';
 import { DogReferee, DogReferees, type RefereeCall } from './ui/DogReferee';
 import { GameCanvas } from './ui/GameCanvas';
 import { GameController, type Session } from './ui/gameController';
 import { Hud } from './ui/Hud';
-import { LeagueMap } from './ui/LeagueMap';
 import {
+  type CupResult,
+  CupTrophyOverlay,
   GameplaySettings,
   HowToPlay,
   PauseOverlay,
@@ -32,9 +49,10 @@ import {
   TitleScreen,
   VictoryOverlay,
 } from './ui/Menus';
+import { CollectGlyph, MoveButtonGlyph } from './ui/MoveButton';
 import { SpriteInspector } from './ui/SpriteInspector';
 import { SquadSelect } from './ui/SquadSelect';
-import { TouchControls } from './ui/TouchControls';
+import { TouchDpad, TouchFaceButtons } from './ui/TouchControls';
 
 type Screen = 'title' | 'map' | 'squad' | 'sprites';
 
@@ -43,12 +61,18 @@ interface Ended {
   extras: ResultExtras;
   recruited: JosistaId | null;
   victory: boolean;
+  /** Set when the stage was played as part of a cup run. */
+  cup: CupResult | null;
 }
 
 interface Callout {
   key: number;
   text: string;
   color: string;
+  /** NEW MOVE!: the move whose button glyph leads the burst. */
+  move?: MoveId;
+  /** The stage-1 colour tip: the collect button's glyph leads the burst. */
+  collect?: boolean;
 }
 
 const JUDGMENT_COLORS = { perfect: '#eab308', good: '#38bdf8', miss: '#64748b' } as const;
@@ -62,20 +86,53 @@ function calloutFor(event: GameEvent): Omit<Callout, 'key'> | null {
   }
   if (event.type === 'hold_blocked') return { text: t.blocked, color: '#f87171' };
   if (event.type === 'fumble') return { text: t.fumble, color: '#ef4444' };
+  if (event.type === 'collect_fumble')
+    return event.absorbed ? { text: t.blocked, color: '#f87171' } : { text: t.bonk, color: '#94a3b8' };
+  if (event.type === 'colour_collected' && !event.complete) {
+    const name = josistasText[getLanguage()].colourNames[event.colour];
+    return { text: t.collected(name), color: BALL_HEX[event.colour] };
+  }
+  if (event.type === 'colour_lost') return { text: t.lost, color: '#94a3b8' };
   return null;
 }
 
-/** NEW MOVE! the first time a signature move shows up in a match (a few beats ahead of it). */
-function moveCalloutFor(event: GameEvent): Omit<Callout, 'key'> | null {
-  if (event.type !== 'cue' || event.cue.type !== 'new_move') return null;
+/**
+ * The banner callouts: NEW MOVE! the first time a signature move shows up in a match (a few beats ahead
+ * of it), COMPLETE! on the third colour, and the stage-1 tip on its first colour ball.
+ */
+function moveCalloutFor(event: GameEvent, firstColourTip: boolean): Omit<Callout, 'key'> | null {
   const language = getLanguage();
-  return { text: josistasText[language].hud.newMove(MOVE_NAMES[language][event.cue.move]), color: '#14b8a6' };
+  const t = josistasText[language].hud;
+  if (event.type === 'colour_collected' && event.complete) return { text: t.complete, color: '#facc15' };
+  if (event.type === 'colour_spawn' && firstColourTip)
+    return { text: t.collectTip, color: BALL_HEX[event.colour], collect: true };
+  if (event.type !== 'cue' || event.cue.type !== 'new_move') return null;
+  const { move } = event.cue;
+  return { text: josistasText[language].hud.newMove(MOVE_NAMES[language][move]), color: '#14b8a6', move };
+}
+
+/** Advances the cup run with a League result (a clear moves on; a complete run earns its trophy). */
+function cupResult(run: CupRun | null, result: MatchResult): CupResult | null {
+  if (!run || result.stageId !== runStage(run)) return null;
+  const { stages } = cupDef(run.cup);
+  const next = result.cleared ? clearRunStage(run, result.accuracy) : run;
+  const complete = isRunComplete(next) && isCupId(run.cup);
+  return {
+    id: run.cup,
+    run: next,
+    stageNumber: stages.indexOf(result.stageId) + 1,
+    total: stages.length,
+    trophy: complete ? trophyFor(next.accuracies) : null,
+    average: next.accuracies.reduce((sum, a) => sum + a, 0) / Math.max(1, next.accuracies.length),
+    newBest: false,
+  };
 }
 
 export function App() {
   const save = useSaveStore();
   const { roster } = save;
   const debug = useMemo(() => isDebugMode(), []);
+  const touchScheme = useControls() === 'touch';
   const [screen, setScreen] = useState<Screen>('title');
   const [squadStage, setSquadStage] = useState<StageDef | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -83,12 +140,28 @@ export function App() {
   const [ended, setEnded] = useState<Ended | null>(null);
   const [showRecruit, setShowRecruit] = useState(false);
   const [showVictory, setShowVictory] = useState(false);
+  const [showTrophy, setShowTrophy] = useState(false);
+  // The cup being played (null for the Grand Final and Endless); a ref so the event handler reads it fresh.
+  const [run, setRunState] = useState<CupRun | null>(null);
+  const runRef = useRef<CupRun | null>(null);
+  const setRun = useCallback((next: CupRun | null) => {
+    runRef.current = next;
+    setRunState(next);
+  }, []);
   const [showSettings, setShowSettings] = useState(false);
   const [showCalibration, setShowCalibration] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
   const [callout, setCallout] = useState<Callout | null>(null);
   const [moveCallout, setMoveCallout] = useState<Callout | null>(null);
   const [referee, setReferee] = useState<RefereeCall | null>(null);
+  // The pre-stage briefing (before the count-in) and the pause menu's look at it again.
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
+  const [reviewBriefing, setReviewBriefingState] = useState(false);
+  const reviewRef = useRef(false);
+  const setReviewBriefing = useCallback((on: boolean) => {
+    reviewRef.current = on;
+    setReviewBriefingState(on);
+  }, []);
   const counter = useRef(0);
   const referees = useMemo(() => new DogReferees(), []);
 
@@ -104,7 +177,13 @@ export function App() {
     [session, debug],
   );
 
-  useGamepadMenu(!session || paused || !!ended || showSettings || showCalibration || showHowTo);
+  // Debug only: exposes the live match controller so browser checks can drive a stage.
+  useEffect(() => {
+    if (!debug) return;
+    (window as { __josistas?: unknown }).__josistas = { controller };
+  }, [debug, controller]);
+
+  useGamepadMenu(!session || !!briefing || paused || !!ended || showSettings || showCalibration || showHowTo);
 
   useEffect(() => {
     sound.setMuted(save.muted);
@@ -113,7 +192,7 @@ export function App() {
   }, [sound, save.muted, save.musicVolume, save.effectsVolume]);
 
   const theme: ThemeId | null = session
-    ? showVictory
+    ? showVictory || showTrophy
       ? 'victory'
       : null
     : screen === 'title'
@@ -142,10 +221,15 @@ export function App() {
     };
   }, [sound]);
 
-  // Start the song (or the wall clock without audio) for each new match.
+  // Start the song (or the wall clock without audio) for each new match, once its briefing is dismissed.
+  const briefingUp = !!briefing;
   useEffect(() => {
-    if (!controller) return;
-    controller.onPauseToggle = () => setPaused((p) => !p);
+    if (!controller || briefingUp) return;
+    // Pause / Start while the briefing is open from the pause menu goes back to the menu.
+    controller.onPauseToggle = () => {
+      if (reviewRef.current) setReviewBriefing(false);
+      else setPaused((p) => !p);
+    };
     sound.unlock();
     const stage = controller.match.stage;
     const playing = sound.startSong(controller.match.chart, {
@@ -158,7 +242,7 @@ export function App() {
       sound.stopSong();
       sound.pause(false);
     };
-  }, [controller, sound]);
+  }, [controller, sound, briefingUp, setReviewBriefing]);
 
   // Pause freezes everything: the engine, the AudioContext (and its song clock) and CSS animations.
   useEffect(() => {
@@ -175,9 +259,13 @@ export function App() {
       setEnded(null);
       setShowRecruit(false);
       setShowVictory(false);
+      setShowTrophy(false);
       setCallout(null);
       setMoveCallout(null);
       setReferee(null);
+      setReviewBriefing(false);
+      const briefed = useSaveStore.getState().briefedStages;
+      setBriefing(stage && !briefed.includes(stage.id) ? stageBriefing(stage.id) : null);
       setSession({
         id: counter.current,
         stage,
@@ -185,10 +273,13 @@ export function App() {
         seed: `${Date.now()}-${counter.current}`,
       });
     },
-    [sound],
+    [sound, setReviewBriefing],
   );
 
   const quit = (to: Screen) => {
+    setBriefing(null);
+    setReviewBriefing(false);
+    setRun(null);
     setSession(null);
     setEnded(null);
     setPaused(false);
@@ -202,6 +293,12 @@ export function App() {
     setScreen('squad');
   };
 
+  const openCup = (cup: CardId) => {
+    const next = cup === 'final' ? null : startCup(cup);
+    setRun(next);
+    openSquad(stageDef(next ? runStage(next) : cupDef(cup).stages[0]));
+  };
+
   const onEvents = useCallback(
     (events: GameEvent[]) => {
       for (const event of events) {
@@ -210,7 +307,9 @@ export function App() {
           counter.current += 1;
           setCallout({ ...c, key: counter.current });
         }
-        const move = moveCalloutFor(event);
+        const match = controller?.match;
+        const firstColourTip = match?.stage?.id === 1 && match.colours?.spawned === 1;
+        const move = moveCalloutFor(event, firstColourTip);
         if (move) {
           counter.current += 1;
           setMoveCallout({ ...move, key: counter.current });
@@ -227,22 +326,33 @@ export function App() {
       const store = useSaveStore.getState();
       if (result.mode === 'endless') {
         const newBest = store.recordEndless(result);
-        setEnded({ result, extras: { homeExhibition: false, newBest }, recruited: null, victory: false });
+        setEnded({
+          result,
+          extras: { homeExhibition: false, newBest },
+          recruited: null,
+          victory: false,
+          cup: null,
+        });
       } else if (result.stageId !== null) {
         const outcome = store.recordStage(result.stageId, result.grade);
+        const cup = cupResult(runRef.current, result);
+        if (cup) setRun(cup.run);
+        if (cup?.trophy && isCupId(cup.id)) cup.newBest = store.recordCup(cup.id, cup.trophy);
         setEnded({
           result,
           extras: { homeExhibition: outcome.homeExhibition, newBest: false },
           recruited: outcome.recruited,
           victory: outcome.leagueWon,
+          cup,
         });
         setShowRecruit(!!outcome.recruited);
         setShowVictory(outcome.leagueWon && !outcome.recruited);
+        setShowTrophy(!!cup?.trophy && !outcome.recruited);
       }
       sound.whistle(true);
       if (result.cleared) sound.cheer();
     },
-    [referees, sound],
+    [referees, sound, setRun, controller],
   );
 
   const settingsModal = showSettings && !showCalibration && (
@@ -292,9 +402,11 @@ export function App() {
     if (screen === 'map')
       return (
         <>
-          <LeagueMap
+          <CupSelect
             roster={roster}
-            onPlay={(id) => openSquad(stageDef(id))}
+            trophies={save.cupTrophies}
+            unlockAll={save.unlockAllPartyMode}
+            onPlay={openCup}
             onBack={() => setScreen('title')}
           />
           <HubLink />
@@ -305,10 +417,11 @@ export function App() {
         <SquadSelect
           roster={roster}
           stage={squadStage}
+          run={run}
           onToggle={save.toggleActive}
           onCaptain={save.makeCaptain}
           onStart={() => launch(squadStage)}
-          onBack={() => setScreen(squadStage ? 'map' : 'title')}
+          onBack={() => quit(squadStage ? 'map' : 'title')}
         />
       );
     return (
@@ -332,8 +445,9 @@ export function App() {
   }
 
   const stage = session.stage;
+  const cupDone = !!ended?.cup?.run && isRunComplete(ended.cup.run);
   const nextStage =
-    ended?.result.cleared && stage && stage.id < STAGE_COUNT ? () => openSquad(stageDef(stage.id + 1)) : null;
+    run && ended?.cup && ended.result.cleared && !cupDone ? () => launch(stageDef(runStage(run))) : null;
   const bench = roster.unlockedIds.filter((id) => !session.seats.includes(id) && id !== BOSS_ID);
   const frozen = paused || showSettings || showCalibration;
 
@@ -343,68 +457,100 @@ export function App() {
       data-paused={frozen}
       onPointerDown={() => sound.unlock()}
     >
-      <GameCanvas
-        controller={controller}
-        sound={sound}
-        bench={bench}
-        pureEar={save.pureEarMode}
-        onEvents={onEvents}
-        header={
-          <Hud
-            controller={controller}
-            muted={save.muted}
-            onPause={() => setPaused(true)}
-            onToggleMute={() => {
-              sound.unlock();
-              save.toggleMute();
-            }}
-          />
-        }
-      >
-        {callout && (
-          <CalloutBurst
-            key={callout.key}
-            text={callout.text}
-            side="left"
-            color={callout.color}
-            className="pointer-events-none top-[48%] left-[58%]"
-            textClassName="text-[clamp(12px,2vw,20px)]"
-            onDone={() => setCallout(null)}
-          />
-        )}
-        {moveCallout && (
-          <CalloutBurst
-            key={moveCallout.key}
-            text={moveCallout.text}
-            side="right"
-            color={moveCallout.color}
-            className="pointer-events-none top-[14%] left-[30%]"
-            textClassName="text-[clamp(13px,2.4vw,24px)]"
-            onDone={() => setMoveCallout(null)}
-          />
-        )}
-        {referee && (
-          <DogReferee key={referee.key} call={referee} paused={frozen} onDone={() => setReferee(null)} />
-        )}
-      </GameCanvas>
-      {save.touchDpad && !ended && <TouchControls controller={controller} />}
+      <div className="flex min-h-0 w-full flex-1 items-stretch justify-center gap-2">
+        {save.touchDpad && !ended && <TouchDpad controller={controller} />}
+        <GameCanvas
+          controller={controller}
+          sound={sound}
+          bench={bench}
+          pureEar={save.pureEarMode}
+          onEvents={onEvents}
+          header={
+            <Hud
+              controller={controller}
+              muted={save.muted}
+              onPause={() => {
+                if (controller.running) setPaused(true);
+              }}
+              onToggleMute={() => {
+                sound.unlock();
+                save.toggleMute();
+              }}
+            />
+          }
+        >
+          {callout && (
+            <CalloutBurst
+              key={callout.key}
+              text={callout.text}
+              side="left"
+              color={callout.color}
+              className="pointer-events-none top-[48%] left-[58%]"
+              textClassName="text-[clamp(12px,2vw,20px)]"
+              onDone={() => setCallout(null)}
+            />
+          )}
+          {moveCallout && (
+            <CalloutBurst
+              key={moveCallout.key}
+              text={moveCallout.text}
+              side="right"
+              color={moveCallout.color}
+              className={
+                moveCallout.collect
+                  ? 'pointer-events-none top-[14%] left-[12%]'
+                  : 'pointer-events-none top-[14%] left-[30%]'
+              }
+              textClassName={
+                moveCallout.collect ? 'text-[clamp(10px,1.7vw,22px)]' : 'text-[clamp(13px,2.4vw,24px)]'
+              }
+              icon={
+                (moveCallout.move || moveCallout.collect) && (
+                  <span className="inline-flex not-italic [-webkit-text-stroke:0]">
+                    {moveCallout.move ? <MoveButtonGlyph move={moveCallout.move} /> : <CollectGlyph />}
+                  </span>
+                )
+              }
+              onDone={() => setMoveCallout(null)}
+            />
+          )}
+          {referee && (
+            <DogReferee key={referee.key} call={referee} paused={frozen} onDone={() => setReferee(null)} />
+          )}
+        </GameCanvas>
+        {(touchScheme || save.touchDpad) && !ended && <TouchFaceButtons controller={controller} />}
+      </div>
       <p className="rotate-hint items-center gap-2 text-sm text-white/80">
         <RotateCw className="size-4" aria-hidden="true" /> {josistasText[getLanguage()].rotate}
       </p>
-      {paused && !ended && !showSettings && !showCalibration && (
+      {briefing && (
+        <BriefingCard
+          briefing={briefing}
+          onDone={() => {
+            useSaveStore.getState().markBriefed(briefing.stageId);
+            setBriefing(null);
+          }}
+        />
+      )}
+      {paused && !ended && !showSettings && !showCalibration && stage && reviewBriefing && (
+        <BriefingCard briefing={stageBriefing(stage.id)} review onDone={() => setReviewBriefing(false)} />
+      )}
+      {paused && !ended && !showSettings && !showCalibration && !reviewBriefing && (
         <PauseOverlay
           onResume={() => setPaused(false)}
           onRestart={() => launch(stage)}
           onQuit={() => quit(stage ? 'map' : 'title')}
           onSettings={() => setShowSettings(true)}
+          onBriefing={stage ? () => setReviewBriefing(true) : undefined}
         />
       )}
-      {ended && !showRecruit && !showVictory && (
+      {ended && !showRecruit && !showVictory && !showTrophy && (
         <ResultOverlay
           result={ended.result}
           extras={ended.extras}
-          onRetry={() => launch(stage)}
-          onSquad={() => openSquad(stage)}
+          cup={ended.cup}
+          onRetry={ended.cup && ended.result.cleared ? null : () => launch(stage)}
+          onSquad={cupDone ? null : () => openSquad(run ? stageDef(runStage(run)) : stage)}
           onNext={nextStage}
           onMap={() => quit(stage ? 'map' : 'title')}
         />
@@ -418,10 +564,14 @@ export function App() {
           onClose={() => {
             setShowRecruit(false);
             setShowVictory(ended.victory);
+            setShowTrophy(!!ended.cup?.trophy);
           }}
         />
       )}
       {showVictory && <VictoryOverlay onClose={() => setShowVictory(false)} />}
+      {showTrophy && ended?.cup?.trophy && (
+        <CupTrophyOverlay cup={ended.cup} onClose={() => setShowTrophy(false)} />
+      )}
       {settingsModal}
       {calibration}
     </main>

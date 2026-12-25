@@ -25,8 +25,9 @@ export const JOSISTAS: Record<JosistaId, JosistaSpec> = {
     role: 'Readability',
     color: '#F97316',
     perkName: 'Lantern Guide',
-    perkDescription: 'Keeps a faint beat ring and ghost arrow visible during Boca Fechada and blackouts.',
-    captainBoostDescription: 'Also highlights Deixa ficar rests in gold.',
+    perkDescription:
+      'Keeps a faint beat ring and ghost arrow visible during Boca Fechada and blackouts; lights the incoming colour ball and keeps collecting open 1 beat after it leaves your hands.',
+    captainBoostDescription: 'Also highlights Deixa ficar rests in gold; collecting stays open 2 beats.',
     description:
       'Warm light skin, long straight dark brown hair, always smiling. Tilted burnt-orange and espresso witch hat with a gold buckle, busy floral/paisley orange and brown V-neck blouse.',
   },
@@ -49,8 +50,9 @@ export const JOSISTAS: Record<JosistaId, JosistaSpec> = {
     role: 'Safety',
     color: '#1D4ED8',
     perkName: 'Surge Protector',
-    perkDescription: 'Keeps 50% of your combo after a miss; blocks 1 accidental tap on Deixa ficar.',
-    captainBoostDescription: '2 accidental-tap blocks.',
+    perkDescription:
+      'Keeps 50% of your combo after a miss; blocks 1 accidental tap on Deixa ficar or 1 collect fumble.',
+    captainBoostDescription: '2 accidental-tap blocks (shared with collect fumbles).',
     description:
       'Light skin, short slightly wavy dark hair, trimmed dark beard and mustache, round dark tortoiseshell glasses. Bright royal-blue polo shirt, dark electric cables coiled on forearms.',
   },

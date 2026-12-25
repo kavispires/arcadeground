@@ -1,22 +1,35 @@
 import { buildChart, type Chart, extendChart, isPassLike } from './chartBuilder';
-import { ENDLESS_MISSES, GRADE_OK, GRADE_SUPERB } from './constants';
+import {
+  type ColourState,
+  chargeMeter,
+  createColourState,
+  grantColours,
+  isComplete,
+  pressCollect,
+  updateColours,
+} from './colours';
+import { COLLECT_SHOW_BEATS, COLOURS_TO_CLEAR, ENDLESS_MISSES, GRADE_OK, GRADE_SUPERB } from './constants';
 import { createJudgeState, type JudgeState, judgeInput, judgeRelease, judgeTimeouts } from './judge';
+import { COLLECT_BUTTON } from './moves';
 import { mulberry32, type Rng } from './prng';
-import type { Fumble } from './simulation';
+import { type Fumble, seatPose } from './simulation';
 import type { StageDef } from './stages';
 import type {
   ActivePerks,
+  BallColour,
   GameEvent,
   GameMode,
-  InputDir,
   MatchResult,
+  PlayerInput,
+  SeatIndex,
   SeatOccupant,
+  SeatPose,
   StageGrade,
 } from './types';
 
 /**
  * A match in progress. Pure state driven by the song clock: the UI feeds `songSec` (AudioContext time
- * minus the calibration offset) into `advanceMatch` every frame and directional presses into `inputMatch`.
+ * minus the calibration offset) into `advanceMatch` every frame and presses into `inputMatch`.
  */
 export interface Match {
   mode: GameMode;
@@ -37,6 +50,10 @@ export interface Match {
   bestBpm: number;
   /** Endless: verses whose BPM has been banked. */
   versesBanked: number;
+  /** League: the colour-ball goal (null in Endless). */
+  colours: ColourState | null;
+  /** The last colour ball collected, and when (South holds it up for `COLLECT_SHOW_BEATS`). */
+  lastCollect: { beat: number; colour: BallColour } | null;
 }
 
 export interface MatchOptions {
@@ -64,7 +81,27 @@ export function createMatch({ stage, seats, seed = Date.now() }: MatchOptions): 
     cheated: false,
     bestBpm: 0,
     versesBanked: 0,
+    colours: stage ? createColourState(chart, stage.id) : null,
+    lastCollect: null,
   };
+}
+
+/** The colour ball South is holding up right now (just collected), or null. */
+export function collectShowing(match: Match, beat = match.beat): BallColour | null {
+  const shown = match.lastCollect;
+  return shown && beat >= shown.beat && beat < shown.beat + COLLECT_SHOW_BEATS ? shown.colour : null;
+}
+
+/**
+ * The pose a seat shows: everyone cheers once the match is cleared; South's `oops` (fumble) beats its `cheer`
+ * while holding up a colour ball it just collected, which beats the table's own pose.
+ */
+export function displayPose(match: Match, seat: SeatIndex, beat = match.beat): SeatPose {
+  if (match.finished && match.result?.cleared) return 'cheer';
+  const fumble = seat === 0 ? match.fumble : null;
+  const pose = seatPose(match.chart, beat, seat, fumble);
+  if (seat === 0 && pose !== 'oops' && collectShowing(match, beat)) return 'cheer';
+  return pose;
 }
 
 /** Perks in force on the current verse (the Wildcard may change them verse to verse). */
@@ -82,6 +119,12 @@ export function currentVerseIndex(match: Match): number {
 
 function push(match: Match, events: GameEvent[]): void {
   for (const event of events) {
+    if (event.type === 'judged' && match.colours) {
+      match.pending.push(event);
+      push(match, chargeMeter(match.colours, event.points, match.beat));
+      continue;
+    }
+    if (event.type === 'colour_collected') match.lastCollect = { beat: event.beat, colour: event.colour };
     if (event.type === 'fumble') {
       const source = match.chart.events.find((e) => e.beat === event.beat);
       match.fumble = {
@@ -95,15 +138,29 @@ function push(match: Match, events: GameEvent[]): void {
   }
 }
 
-export function inputMatch(match: Match, input: InputDir, songSec = match.songSec): void {
+export function inputMatch(match: Match, input: PlayerInput, songSec = match.songSec): void {
   if (match.finished) return;
+  // A only collects colour balls: it never judges (or misses) a beat.
+  if (input === COLLECT_BUTTON) {
+    collectMatch(match, songSec);
+    return;
+  }
   push(match, judgeInput(match.chart, match.judge, input, songSec, match.rng));
   checkEnd(match);
 }
 
-/** Letting go of a direction (only a Sip's end beat cares). */
-export function releaseMatch(match: Match, input: InputDir, songSec = match.songSec): void {
-  if (match.finished) return;
+function collectMatch(match: Match, songSec: number): void {
+  const { colours, chart } = match;
+  if (!colours) return;
+  const beat = chart.tempo.secToBeat(songSec);
+  const blocks = { used: match.judge.holdBlocksUsed };
+  push(match, pressCollect(colours, chart, beat, currentPerks(match), blocks));
+  match.judge.holdBlocksUsed = blocks.used;
+}
+
+/** Letting go of an input (only a Sip's end beat cares, on X). */
+export function releaseMatch(match: Match, input: PlayerInput, songSec = match.songSec): void {
+  if (match.finished || input === COLLECT_BUTTON) return;
   push(match, judgeRelease(match.chart, match.judge, input, songSec, match.rng));
   checkEnd(match);
 }
@@ -118,6 +175,7 @@ export function advanceMatch(match: Match, songSec: number): void {
     if (match.beat > last.startBeat - 8) extendChart(chart, chart.verses.length + 1);
   }
   push(match, judgeTimeouts(chart, match.judge, songSec, match.rng));
+  if (match.colours) push(match, updateColours(match.colours, chart, match.beat, currentPerks(match)));
   while (match.cueCursor < chart.cues.length && chart.cues[match.cueCursor].beat <= match.beat) {
     push(match, [{ type: 'cue', cue: chart.cues[match.cueCursor] }]);
     match.cueCursor += 1;
@@ -161,19 +219,26 @@ export function gradeFor(accuracy: number, misses: number): StageGrade {
   return 'try_again';
 }
 
+/**
+ * League stages clear on their 3 colours; the grade still comes from accuracy (at least OK once cleared).
+ * Without the colours it is Try again whatever the accuracy.
+ */
 export function matchResult(match: Match): MatchResult {
-  const { judge, chart } = match;
-  const judged = chart.events.filter((e) => e.judged !== null).length;
-  const total = chart.endless ? Math.max(1, judged) : chart.events.length;
+  const { judge, chart, colours } = match;
+  const judged = chart.endless ? chart.events.filter((e) => e.judged !== null).length : 0;
+  // Collect beats spent collecting are excused: out of the totals.
+  const excused = chart.events.filter((e) => e.judged === 'excused').length;
+  const total = chart.endless ? Math.max(1, judged) : Math.max(1, chart.events.length - excused);
   const accuracy = (judge.perfects + judge.goods) / total;
-  let grade = chart.endless ? 'try_again' : gradeFor(accuracy, judge.misses);
-  if (match.cheated && grade === 'try_again') grade = 'ok';
+  const cleared = !!colours && isComplete(colours);
+  const byAccuracy = gradeFor(accuracy, judge.misses);
+  const grade: StageGrade = !cleared ? 'try_again' : byAccuracy === 'try_again' ? 'ok' : byAccuracy;
   return {
     mode: match.mode,
     stageId: match.stage?.id ?? null,
     grade,
     goldRibbon: grade === 'perfect' && judge.goods === 0,
-    cleared: !chart.endless && grade !== 'try_again',
+    cleared,
     accuracy,
     perfects: judge.perfects,
     goods: judge.goods,
@@ -182,6 +247,8 @@ export function matchResult(match: Match): MatchResult {
     bestStreak: judge.bestStreak,
     bestBpm: match.bestBpm,
     cheated: match.cheated,
+    targetColours: colours ? [...colours.targets] : [],
+    colours: colours ? [...colours.collected] : [],
   };
 }
 
@@ -193,8 +260,8 @@ export function drainEvents(match: Match): GameEvent[] {
 }
 
 /**
- * The XYBAXYBA cheat: every remaining beat lands Perfect and the League stage ends through the normal
- * results flow. Endless Circle has nothing to win, so it refuses.
+ * The debug SKIP / LB RB LB RB cheat: every remaining beat lands Perfect and the League stage ends
+ * through the normal results flow. Endless Circle has nothing to win, so it refuses.
  */
 export function cheatWin(match: Match): boolean {
   if (match.mode === 'endless' || match.finished) return false;
@@ -209,16 +276,17 @@ export function cheatWin(match: Match): boolean {
     judge.hype = Math.min(1, judge.hype + 0.03);
   }
   judge.cursor = chart.events.length;
+  if (match.colours) grantColours(match.colours, chart);
   match.cheated = true;
   match.fumble = null;
   finish(match);
   return true;
 }
 
-/** Boss Composure: empties exactly when the National Team reaches the 70% hit threshold. */
+/** Boss Composure: each colour collected knocks a third off; it empties when the Final is won. */
 export function bossComposure(match: Match): number {
-  const hits = match.judge.perfects + match.judge.goods;
-  return Math.max(0, 1 - hits / (GRADE_OK * match.chart.events.length));
+  const collected = match.colours?.collected.length ?? 0;
+  return Math.max(0, 1 - collected / COLOURS_TO_CLEAR);
 }
 
 /** Seconds of song time at a beat (for the UI and scheduler). */

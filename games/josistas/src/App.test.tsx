@@ -30,7 +30,14 @@ describe('first launch', () => {
     expect(screen.getByText('Captain: Kavis')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /National League/ }));
-    expect(screen.getByRole('button', { name: /Stage 1/ }).hasAttribute('disabled')).toBe(false);
-    expect(screen.getByRole('button', { name: /Stage 2/ }).hasAttribute('disabled')).toBe(true);
+    const municipal = screen.getByRole('button', { name: /Municipal Cup/ });
+    expect(municipal.hasAttribute('disabled')).toBe(false);
+    expect(municipal.textContent).toContain('Bakery Corner Kickoff');
+    expect(screen.getByRole('button', { name: /State Cup/ }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: /State Cup/ }).textContent).not.toContain('LAN House');
+    expect(screen.getByRole('button', { name: /LNEJ Grand Final/ }).hasAttribute('disabled')).toBe(true);
+
+    fireEvent.click(municipal);
+    expect(screen.getByText('Municipal Cup · Stage 1/3')).toBeTruthy();
   });
 });

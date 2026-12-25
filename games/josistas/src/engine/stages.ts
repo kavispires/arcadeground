@@ -65,7 +65,7 @@ export function tavernOutcome(roll: number): 'slow' | 'fast' | 'reverse' {
 export const STAGES: readonly StageDef[] = [
   {
     id: 1,
-    name: 'Qualifier',
+    name: 'Bakery Corner Kickoff',
     host: 'bia',
     style: 'samba',
     keyLabel: 'C',
@@ -79,7 +79,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 2,
-    name: 'Open',
+    name: 'Festa Junina by Lanternlight',
     host: 'drica',
     style: 'folk_waltz',
     keyLabel: 'G',
@@ -92,7 +92,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 3,
-    name: 'Cup',
+    name: 'Beach Kiosk Open',
     host: 'flaviane',
     style: 'bossa',
     keyLabel: 'F',
@@ -108,7 +108,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 4,
-    name: 'Masters',
+    name: 'LAN House Invitational',
     host: 'didigo',
     style: 'chip_pop',
     keyLabel: 'D',
@@ -124,7 +124,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 5,
-    name: 'Invitational',
+    name: 'Overpass Baile Funk',
     host: 'kavis',
     style: 'electro_funk',
     keyLabel: 'C',
@@ -140,7 +140,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 6,
-    name: 'Tavern Classic',
+    name: 'Tavern Dice Night',
     host: 'marcelo',
     style: 'harpsichord',
     keyLabel: 'Dm',
@@ -153,7 +153,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 7,
-    name: 'Winter Classic',
+    name: 'Mountain Winter Classic',
     host: 'maris',
     style: 'music_box',
     keyLabel: 'Eb',
@@ -169,7 +169,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 8,
-    name: 'Semifinal',
+    name: 'Neon Wrong-Way Semifinal',
     host: 'astephanie',
     style: 'synthwave',
     keyLabel: 'Am',
@@ -183,7 +183,7 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: 9,
-    name: 'Playoff',
+    name: 'Handbrake Playoff',
     host: 'mariana',
     style: 'rock',
     keyLabel: 'Em',

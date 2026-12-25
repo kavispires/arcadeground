@@ -2,10 +2,14 @@ import { useTranslation } from '@shared/i18n';
 import clsx from 'clsx';
 import { Pause, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { canCollect, meterFill } from '../engine/colours';
 import { ENDLESS_MISSES } from '../engine/constants';
-import { bossComposure } from '../engine/match';
+import { bossComposure, currentPerks } from '../engine/match';
+import type { BallColour } from '../engine/types';
 import { josistasText } from '../i18n/text';
+import { BALL_HEX } from '../renderer/ballColours';
 import type { GameController } from './gameController';
+import { CollectGlyph } from './MoveButton';
 
 interface Snapshot {
   score: number;
@@ -14,6 +18,10 @@ interface Snapshot {
   composure: number | null;
   misses: number;
   bpm: number;
+  /** League colour goal: collected colours (comma-joined so snapshots compare by value), charge, collect (A) prompt. */
+  colours: string | null;
+  charge: number;
+  collectable: boolean;
 }
 
 function snapshot(controller: GameController): Snapshot {
@@ -25,7 +33,43 @@ function snapshot(controller: GameController): Snapshot {
     composure: match.stage?.boss ? bossComposure(match) : null,
     misses: match.judge.misses,
     bpm: Math.round(match.chart.tempo.bpmAt(Math.max(0, match.beat))),
+    colours: match.colours ? match.colours.collected.join(',') : null,
+    charge: match.colours ? Math.round(meterFill(match.colours) * 50) / 50 : 0,
+    collectable: !!match.colours && canCollect(match.colours, match.chart, match.beat, currentPerks(match)),
   };
+}
+
+/** The stage's 3 target colours: outlined until collected, then filled. */
+export function ColourSlots({
+  targets,
+  collected,
+  label,
+}: {
+  targets: readonly BallColour[];
+  collected: readonly BallColour[];
+  label: string;
+}) {
+  const names = useTranslation(josistasText).colourNames;
+  return (
+    <span
+      className="flex items-center gap-1"
+      role="img"
+      aria-label={`${label}: ${collected.length}/${targets.length}`}
+    >
+      {targets.map((colour) => {
+        const done = collected.includes(colour);
+        return (
+          <span
+            key={colour}
+            title={names[colour]}
+            data-collected={done}
+            className="size-3.5 rounded-full border-2"
+            style={{ borderColor: BALL_HEX[colour], background: done ? BALL_HEX[colour] : 'transparent' }}
+          />
+        );
+      })}
+    </span>
+  );
 }
 
 const same = (a: Snapshot, b: Snapshot) =>
@@ -70,6 +114,8 @@ export function Hud({
     return () => window.clearInterval(id);
   }, [controller]);
   const endless = controller.match.mode === 'endless';
+  const targets = controller.match.colours?.targets ?? [];
+  const collected = (hud.colours ? hud.colours.split(',') : []) as BallColour[];
   return (
     <div className="flex items-center gap-3 bg-ink-soft/95 px-3 py-1.5 text-white">
       <div className="flex flex-col leading-none">
@@ -80,6 +126,30 @@ export function Hud({
         <span className="text-[10px] tracking-wider text-white/60 uppercase">{t.combo}</span>
         <span className="font-mono text-lg font-bold tabular-nums">{hud.streak}</span>
       </div>
+      {hud.colours !== null && (
+        <div className="flex flex-col gap-0.5" data-testid="colour-goal">
+          <span className="text-[10px] tracking-wider text-white/60 uppercase">{t.colours}</span>
+          <div className="flex items-center gap-1.5">
+            <ColourSlots targets={targets} collected={collected} label={t.colours} />
+            <span
+              className={clsx('inline-flex', !hud.collectable && 'invisible')}
+              aria-hidden={!hud.collectable}
+            >
+              <CollectGlyph />
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            title={t.meter}
+            className="h-1 w-full overflow-hidden rounded-full bg-white/10"
+          >
+            <div
+              className="h-full bg-white/80 transition-[width]"
+              style={{ width: `${hud.charge * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
       <Meter label={t.hype} value={hud.hype} className="bg-gradient-to-r from-accent-deep to-accent-bright" />
       {hud.composure !== null && (
         <Meter

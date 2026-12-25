@@ -29,18 +29,20 @@ const steps = (actions: ReturnType<typeof verseActions>, from: number, to: numbe
 describe('Sip (Cup)', () => {
   const chart = () => chartFor(stageDef(3));
 
-  it('holds Up from "Jó" to "jo": judged on the press and on the release', () => {
+  it('holds X from "Jó" to "jo": judged on the press and on letting go of X', () => {
     const c = chart();
     const sip = find(c, 'sip');
     const release = pairOf(c, sip);
     expect([sip.beat - COUNT_IN_BEATS, release.beat - COUNT_IN_BEATS]).toEqual([2, 3.5]);
     expect(release.action).toBe('sip_release');
+    expect([sip.expectedInput, release.expectedInput]).toEqual(['X', 'X']);
     const state = createJudgeState();
     const r = rng();
-    expect(judgeInput(c, state, 'up', sip.timeSec, r)[0]).toMatchObject({ judgment: 'perfect' });
-    // Pressing again does not count as the let-go.
-    expect(judgeInput(c, state, 'up', release.timeSec, r)).toEqual([]);
-    expect(judgeRelease(c, state, 'up', release.timeSec + 0.06, r)[0]).toMatchObject({
+    expect(judgeInput(c, state, 'X', sip.timeSec, r)[0]).toMatchObject({ judgment: 'perfect' });
+    // Pressing again, or letting go of a direction, does not count as the let-go.
+    expect(judgeInput(c, state, 'X', release.timeSec, r)).toEqual([]);
+    expect(judgeRelease(c, state, 'up', release.timeSec, r)).toEqual([]);
+    expect(judgeRelease(c, state, 'X', release.timeSec + 0.06, r)[0]).toMatchObject({
       eventId: release.id,
       judgment: 'good',
     });
@@ -51,9 +53,9 @@ describe('Sip (Cup)', () => {
     const state = createJudgeState();
     const r = rng();
     const sip = find(early, 'sip');
-    judgeInput(early, state, 'up', sip.timeSec, r);
+    judgeInput(early, state, 'X', sip.timeSec, r);
     const release = pairOf(early, sip);
-    expect(judgeRelease(early, state, 'up', release.timeSec - 0.3, r)[0]).toMatchObject({
+    expect(judgeRelease(early, state, 'X', release.timeSec - 0.3, r)[0]).toMatchObject({
       eventId: release.id,
       judgment: 'miss',
     });
@@ -61,9 +63,9 @@ describe('Sip (Cup)', () => {
     const late = chart();
     const lateState = createJudgeState();
     const lateSip = find(late, 'sip');
-    judgeInput(late, lateState, 'up', lateSip.timeSec, r);
+    judgeInput(late, lateState, 'X', lateSip.timeSec, r);
     const lateRelease = pairOf(late, lateSip);
-    expect(judgeRelease(late, lateState, 'up', lateRelease.timeSec + 0.3, r)[0]).toMatchObject({
+    expect(judgeRelease(late, lateState, 'X', lateRelease.timeSec + 0.3, r)[0]).toMatchObject({
       eventId: lateRelease.id,
       judgment: 'miss',
     });
@@ -71,10 +73,19 @@ describe('Sip (Cup)', () => {
     const held = chart();
     const heldState = createJudgeState();
     const heldSip = find(held, 'sip');
-    judgeInput(held, heldState, 'up', heldSip.timeSec, r);
+    judgeInput(held, heldState, 'X', heldSip.timeSec, r);
     const heldRelease = pairOf(held, heldSip);
     judgeTimeouts(held, heldState, heldRelease.timeSec + 0.3, r);
     expect(heldRelease.judged).toBe('miss');
+  });
+
+  it('judges a wrong input on the Sip press like a wrong direction: a miss', () => {
+    const c = chart();
+    const sip = find(c, 'sip');
+    expect(judgeInput(c, createJudgeState(), 'up', sip.timeSec, rng())[0]).toMatchObject({
+      eventId: sip.id,
+      judgment: 'miss',
+    });
   });
 
   it('announces the move once, a few beats before it first appears', () => {
@@ -90,6 +101,7 @@ describe('Freeze (Winter Classic)', () => {
     const freeze = find(c, 'freeze');
     const thaw = pairOf(c, freeze);
     expect([freeze.beat - COUNT_IN_BEATS, thaw.beat - COUNT_IN_BEATS]).toEqual([4, 5.5]);
+    // Freeze rides the pass direction: X is only for collecting colours.
     expect([freeze.expectedInput, thaw.expectedInput]).toEqual(['right', 'right']);
     const state = createJudgeState();
     const r = rng();
@@ -106,10 +118,10 @@ describe('Freeze (Winter Classic)', () => {
 });
 
 describe('Across (Invitational)', () => {
-  it('is cued Up and sends every ball two seats over', () => {
+  it('is cued Y and sends every ball two seats over', () => {
     const c = chartFor(stageDef(5));
     const across = find(c, 'across');
-    expect(across.expectedInput).toBe('up');
+    expect(across.expectedInput).toBe('Y');
     const before = ballStates(c, across.beat - 0.6, SOLO, null);
     const mid = ballStates(c, across.beat - 0.25, SOLO, null);
     const after = ballStates(c, across.beat + 0.05, SOLO, null);
@@ -130,10 +142,26 @@ describe('Slam (Playoff)', () => {
     expect(multiplier).toBeGreaterThan(1);
     const state = createJudgeState();
     const r = rng();
-    expect(judgeInput(c, state, 'down', first.timeSec, r)[0]).toMatchObject({ points: 100 });
-    expect(judgeInput(c, state, 'down', second.timeSec, r)[0]).toMatchObject({
+    expect([first.expectedInput, second.expectedInput]).toEqual(['B', 'B']);
+    expect(judgeInput(c, state, 'B', first.timeSec, r)[0]).toMatchObject({ points: 100 });
+    expect(judgeInput(c, state, 'B', second.timeSec, r)[0]).toMatchObject({
       points: Math.round(100 * multiplier),
     });
+  });
+});
+
+describe('face buttons and Reverse', () => {
+  it('flips the pass / feint / Freeze directions, Across keeps its button', () => {
+    const c = chartFor(stageDef(10));
+    const reversed = c.events.filter((e) => e.verse === 1);
+    expect(c.verses[1].direction).toBe(-1);
+    expect(reversed.find((e) => e.action === 'pass')?.expectedInput).toBe('left');
+    const buttons = (action: BeatAction) => [
+      ...new Set(reversed.filter((e) => e.action === action).map((e) => e.expectedInput)),
+    ];
+    expect(buttons('freeze')).toEqual(['left']);
+    expect(buttons('thaw')).toEqual(['left']);
+    expect(buttons('across')).toEqual(['Y']);
   });
 });
 
