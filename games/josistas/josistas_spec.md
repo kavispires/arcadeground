@@ -31,6 +31,10 @@
 > - **Party Mode (unlock all: every Josista, every cup and the Final)** and the sprite inspector are only offered in debug builds (`isDebugMode()`), not
 >   in normal Title settings. The SKIP / LB RB LB RB cheat (`cheatWin`) is debug-only too, like the other hub
 >   games; it wins the current League stage through the normal results flow and does nothing in Endless.
+> - **Demo:** the title's **Demo** button plays a random League stage from a cup already open with the current
+>   squad, at the hands of an autopilot (`engine/autopilot.ts`: collects a colour ball as soon as it may, then plays
+>   every due beat with the input the chart expects). No briefing, nothing saved; touch controls hide, and any key,
+>   tap or pad button (or 3 s after the match ends) returns to the title.
 > - **Squad Select** is shown before every match (also before 5 recruits, as a table preview / Captain picker).
 > - **Pre-stage briefing:** after Squad Select and before the count-in, a card lists what to do with the picked
 >   controller's glyphs: stage 1 the basics (pass, Tira / Bota, Deixa ficar, zigue-zá, the 3-colour goal), later

@@ -1,3 +1,4 @@
+import { DEMO_TEXT } from '@shared/demo';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
 import { Logo, MenuButton, Overlay, Screen, SettingsButton } from '@shared/ui/kit';
@@ -10,6 +11,7 @@ import {
   Image,
   Infinity as InfinityIcon,
   Map as MapIcon,
+  MonitorPlay,
   Play,
   RotateCcw,
   Star,
@@ -55,6 +57,7 @@ interface TitleProps {
   save: SaveData;
   onLeague: () => void;
   onEndless: () => void;
+  onDemo: () => void;
   onHowTo: () => void;
   onSettings: () => void;
   onReset: () => void;
@@ -69,6 +72,7 @@ export function TitleScreen(props: TitleProps) {
   const text = useTranslation(josistasText);
   const t = text.title;
   const controls = useControlsText();
+  const demo = useTranslation(DEMO_TEXT);
   const [confirmReset, setConfirmReset] = useState(false);
   const won = roster.clearedStages.includes(BOSS_STAGE);
   return (
@@ -109,7 +113,12 @@ export function TitleScreen(props: TitleProps) {
             )}
           </span>
         </MenuButton>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
+          <MenuButton onClick={props.onDemo} className="px-2! text-sm!">
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorPlay className="size-4" aria-hidden="true" /> {demo.button}
+            </span>
+          </MenuButton>
           <MenuButton onClick={props.onHowTo} className="px-2! text-sm!">
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> {t.howToPlay}

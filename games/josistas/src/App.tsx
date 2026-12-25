@@ -1,5 +1,6 @@
 import { useControls } from '@shared/controls';
 import { isDebugMode } from '@shared/debug';
+import { DemoBadge, useDemoExit } from '@shared/demo';
 import { HubLink } from '@shared/HubLink';
 import { getLanguage } from '@shared/i18n';
 import { CalloutBurst } from '@shared/ui/CalloutBurst';
@@ -12,10 +13,12 @@ import type { ThemeId } from './audio/soundtrack';
 import { type Briefing, stageBriefing } from './engine/briefing';
 import {
   type CardId,
+  CUPS,
   type CupRun,
   clearRunStage,
   cupDef,
   isCupId,
+  isCupUnlocked,
   isRunComplete,
   runStage,
   startCup,
@@ -276,6 +279,45 @@ export function App() {
     [sound, setReviewBriefing],
   );
 
+  const demoEnd = useRef(0);
+  const leaveDemo = useCallback(() => {
+    window.clearTimeout(demoEnd.current);
+    setSession(null);
+    setEnded(null);
+    setPaused(false);
+    setCallout(null);
+    setMoveCallout(null);
+    setReferee(null);
+    setScreen('title');
+  }, []);
+  useDemoExit(!!session?.demo, leaveDemo);
+
+  /** The autopilot plays a League stage from a cup already open with the current squad; nothing is saved. */
+  const startDemo = () => {
+    const state = useSaveStore.getState();
+    const { clearedStages } = state.roster;
+    const pool = CUPS.filter((cup) => isCupUnlocked(clearedStages, state.cupTrophies, cup.id)).flatMap(
+      (cup) => cup.stages,
+    );
+    const stageId = pool[Math.floor(Math.random() * pool.length)] ?? 1;
+    sound.unlock();
+    counter.current += 1;
+    setPaused(false);
+    setEnded(null);
+    setCallout(null);
+    setMoveCallout(null);
+    setReferee(null);
+    setBriefing(null);
+    setReviewBriefing(false);
+    setSession({
+      id: counter.current,
+      stage: stageDef(stageId),
+      seats: tableSeats(state.roster),
+      seed: `${Date.now()}-${counter.current}`,
+      demo: true,
+    });
+  };
+
   const quit = (to: Screen) => {
     setBriefing(null);
     setReviewBriefing(false);
@@ -323,6 +365,13 @@ export function App() {
       const end = events.find((e) => e.type === 'match_end');
       if (end?.type !== 'match_end') return;
       const { result } = end;
+      if (session?.demo) {
+        sound.whistle(true);
+        if (result.cleared) sound.cheer();
+        window.clearTimeout(demoEnd.current);
+        demoEnd.current = window.setTimeout(leaveDemo, 3000);
+        return;
+      }
       const store = useSaveStore.getState();
       if (result.mode === 'endless') {
         const newBest = store.recordEndless(result);
@@ -352,7 +401,7 @@ export function App() {
       sound.whistle(true);
       if (result.cleared) sound.cheer();
     },
-    [referees, sound, setRun, controller],
+    [referees, sound, setRun, controller, session, leaveDemo],
   );
 
   const settingsModal = showSettings && !showCalibration && (
@@ -430,6 +479,7 @@ export function App() {
           save={save}
           onLeague={() => setScreen('map')}
           onEndless={() => openSquad(null)}
+          onDemo={startDemo}
           onHowTo={() => setShowHowTo(true)}
           onSettings={() => setShowSettings(true)}
           onReset={save.resetSave}
@@ -458,7 +508,7 @@ export function App() {
       onPointerDown={() => sound.unlock()}
     >
       <div className="flex min-h-0 w-full flex-1 items-stretch justify-center gap-2">
-        {save.touchDpad && !ended && <TouchDpad controller={controller} />}
+        {save.touchDpad && !ended && !session.demo && <TouchDpad controller={controller} />}
         <GameCanvas
           controller={controller}
           sound={sound}
@@ -518,7 +568,9 @@ export function App() {
             <DogReferee key={referee.key} call={referee} paused={frozen} onDone={() => setReferee(null)} />
           )}
         </GameCanvas>
-        {(touchScheme || save.touchDpad) && !ended && <TouchFaceButtons controller={controller} />}
+        {(touchScheme || save.touchDpad) && !ended && !session.demo && (
+          <TouchFaceButtons controller={controller} />
+        )}
       </div>
       <p className="rotate-hint items-center gap-2 text-sm text-white/80">
         <RotateCw className="size-4" aria-hidden="true" /> {josistasText[getLanguage()].rotate}
@@ -574,6 +626,7 @@ export function App() {
       )}
       {settingsModal}
       {calibration}
+      {session.demo && <DemoBadge />}
     </main>
   );
 }

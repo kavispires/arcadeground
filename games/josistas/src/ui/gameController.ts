@@ -1,6 +1,7 @@
 import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
 import { LEAD_IN_SEC } from '../audio/soundEngine';
+import { autopilotInputs } from '../engine/autopilot';
 import {
   advanceMatch,
   cheatWin,
@@ -66,6 +67,8 @@ export interface Session {
   stage: StageDef | null;
   seats: SeatOccupant[];
   seed: string;
+  /** Demo mode: the autopilot plays and nothing is saved. */
+  demo?: boolean;
 }
 
 /**
@@ -89,6 +92,7 @@ export class GameController {
   /** False until the song clock starts (the pre-stage briefing is up): inputs and pause are ignored. */
   private started = false;
   private cheat: CheatCode | null;
+  private readonly demo: boolean;
 
   constructor(
     session: Session,
@@ -96,7 +100,8 @@ export class GameController {
   ) {
     this.match = createMatch({ stage: session.stage, seats: session.seats, seed: session.seed });
     this.offsetSec = offsetMs / 1000;
-    this.cheat = cheats ? new CheatCode(() => cheatWin(this.match)) : null;
+    this.cheat = cheats && !session.demo ? new CheatCode(() => cheatWin(this.match)) : null;
+    this.demo = !!session.demo;
   }
 
   /** Starts the song clock; `clock` is the sound engine when its AudioContext is running. */
@@ -204,8 +209,14 @@ export class GameController {
 
   /** Advances the engine to the current song time (frozen while paused). */
   tick(now = performance.now()): void {
-    this.pollGamepad();
+    if (!this.demo) this.pollGamepad();
     if (!this.started || this.paused) return;
+    if (this.demo) {
+      const songSec = this.songSec(now);
+      const { press, release } = autopilotInputs(this.match, songSec);
+      for (const input of release) releaseMatch(this.match, input, songSec);
+      for (const input of press) inputMatch(this.match, input, songSec);
+    }
     advanceMatch(this.match, this.songSec(now));
   }
 
