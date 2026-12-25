@@ -106,9 +106,10 @@ export function StorySlides({
     return (
       <PauseMenu
         onResume={() => setMenu(false)}
-        onQuit={onQuit ?? onBack ?? (() => setMenu(false))}
-        actions={[
-          ...(hero
+        // Quit leaves for the map, like Quit in the battle's own pause menu.
+        onQuit={onBack ?? onQuit ?? (() => setMenu(false))}
+        actions={
+          hero
             ? [
                 {
                   label: `${text.overworld.swapHero} · ${CHARACTERS[hero.id].name}`,
@@ -116,17 +117,8 @@ export function StorySlides({
                   onClick: hero.onSwap,
                 },
               ]
-            : []),
-          ...(onBack && onQuit
-            ? [
-                {
-                  label: text.pause.backToMap,
-                  icon: <ArrowLeft className="size-4" aria-hidden="true" />,
-                  onClick: onBack,
-                },
-              ]
-            : []),
-        ]}
+            : []
+        }
       />
     );
   }

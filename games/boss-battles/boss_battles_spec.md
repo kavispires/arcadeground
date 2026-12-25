@@ -58,7 +58,8 @@
 >   pop-ups. Only the intro iris wipe and screen flash/shake stay in code.
 > - **Pre-fight slides menu:** the last slide before a fight offers **Fight!**, **Swap Hero** (shows the current
 >   hero), **Back to the map** and **Quit** (to the title). On any pre-fight slide the pause button (Start / P)
->   opens a small menu (Resume, Swap Hero, Back to the map, Quit) and View swaps directly. Swapping retells the slides with the new hero
+>   opens the standard pause menu (Resume · Swap Hero · Quit, where Quit goes back to the map like the
+>   battle's own Quit) and View swaps directly. Swapping retells the slides with the new hero
 >   and keeps the page; backing out still marks what was read as seen.
 > - **Campaign and story:** the title's main button is **Campaign** (it opens the island map). Story slides
 >   (`ui/Story.tsx`, logic in `ui/storyline.ts`, text in `i18n/text.ts` → `story`) tell how a wave of Chaos corrupted
