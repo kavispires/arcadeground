@@ -1,4 +1,5 @@
 import { isDebugMode } from '@shared/debug';
+import { DemoBadge, useDemoExit } from '@shared/demo';
 import { HubLink } from '@shared/HubLink';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { useGamepadMenu } from '@shared/useGamepadMenu';
@@ -12,13 +13,14 @@ import {
   addRacePoints,
   cupField,
   isCcUnlocked,
+  isRacerUnlocked,
   isTrackUnlocked,
   playableCc,
   type RaceOutcome,
   type Standing,
   type Trophy,
 } from './engine/progression';
-import { BOSS_ID, RACERS } from './engine/racers';
+import { BOSS_ID, PLAYABLE_IDS, RACERS } from './engine/racers';
 import { debugFireItem, humanKart, type RaceResult, raceResults } from './engine/simulation';
 import { CUP_TRACKS, TRACK_IDS, TRACKS } from './engine/tracks';
 import type { CupId, GameEvent, GameMode, HudSnapshot, ItemType, RaceConfig, RacerId } from './engine/types';
@@ -54,7 +56,14 @@ type Screen = 'title' | 'setup' | 'sprites' | 'podium';
 type GpRun = { cup: CupId; race: number; standings: Standing[] };
 
 /** `instantFusionSkip`: the boss fusion was already seen this visit, so it can be skipped right away. */
-type Session = { id: number; config: RaceConfig; gp: GpRun | null; instantFusionSkip: boolean };
+type Session = {
+  id: number;
+  config: RaceConfig;
+  gp: GpRun | null;
+  instantFusionSkip: boolean;
+  /** Title-screen demo: the CPU drives the player's kart and nothing is recorded. */
+  demo?: boolean;
+};
 
 /** What the results card shows once the race is over (recorded exactly once per session). */
 type Finish = {
@@ -136,6 +145,26 @@ function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun
   };
 }
 
+const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+
+/** A single race on a random unlocked track with a random unlocked racer, driven by the CPU. */
+function demoConfig(): RaceConfig {
+  const { progress, enabledItems } = useSaveStore.getState();
+  const trackId = pick(TRACK_IDS.filter((id) => isTrackUnlocked(progress, id)));
+  const player = pick(PLAYABLE_IDS.filter((id) => isRacerUnlocked(progress, id)));
+  return {
+    mode: 'single_race',
+    trackId,
+    cc: playableCc(progress, '150cc'),
+    playerRacer: player,
+    cpuRacers: cupField(TRACKS[trackId].cup, player),
+    equalStats: false,
+    seed: Date.now(),
+    items: enabledItems.length < ITEM_TYPES.length ? [...enabledItems] : undefined,
+    autopilot: true,
+  };
+}
+
 function songFor(config: RaceConfig | undefined): SongId {
   if (!config) return 'menu';
   if (config.mode === 'boss_showdown') return 'boss';
@@ -164,6 +193,7 @@ export function App() {
     unlocked200: boolean;
   } | null>(null);
   const sessionCount = useRef(0);
+  const demoEnd = useRef(0);
   const fusionSeen = useRef(false);
   const calloutCount = useRef(0);
   const minimapRef = useRef<HTMLCanvasElement>(null);
@@ -284,7 +314,7 @@ export function App() {
   }, [showGo]);
 
   const launch = useCallback(
-    (config: RaceConfig, gp: GpRun | null) => {
+    (config: RaceConfig, gp: GpRun | null, demo = false) => {
       sound.unlock();
       sessionCount.current += 1;
       const boss = config.mode === 'boss_showdown';
@@ -300,6 +330,7 @@ export function App() {
         config: { ...config, seed: `${Date.now()}-${sessionCount.current}` },
         gp,
         instantFusionSkip,
+        demo,
       });
     },
     [sound],
@@ -313,11 +344,14 @@ export function App() {
   };
 
   const toTitle = () => {
+    window.clearTimeout(demoEnd.current);
     setSession(null);
     setFinish(null);
     setPaused(false);
     setScreen('title');
   };
+
+  useDemoExit(!!session?.demo, toTitle);
 
   const toSetup = () => {
     setSession(null);
@@ -379,6 +413,8 @@ export function App() {
         else showCallout(CALLOUTS.lap(event.lap, controller.state.laps), 'lap');
       } else if (event.type === 'finish' && event.kartId === humanId) {
         showCallout(CALLOUTS.finish, 'finish');
+      } else if (event.type === 'race_end' && session.demo) {
+        demoEnd.current = window.setTimeout(toTitle, 3000);
       } else if (event.type === 'race_end' && finish?.sessionId !== session.id) {
         recordFinish(session, controller);
       }
@@ -461,6 +497,7 @@ export function App() {
           }}
           onSettings={() => setShowSettings(true)}
           onHowTo={() => setShowHowTo(true)}
+          onDemo={() => launch(demoConfig(), null, true)}
           onInspector={() => setScreen('sprites')}
           onUnlockAll={save.setUnlockAll}
           onReset={save.resetSave}
@@ -478,7 +515,7 @@ export function App() {
   const boss = RACERS[BOSS_ID].name;
 
   let overlay = null;
-  if (results && raceOver) {
+  if (results && raceOver && !session.demo) {
     const actions: ResultAction[] = [];
     let heading = r.title;
     let subheading: string | undefined = trackName(config.trackId, language);
@@ -599,7 +636,7 @@ export function App() {
         {hud?.phase === 'fusion' && (
           <FusionReveal instantSkip={session.instantFusionSkip} onSkip={() => controller.skipFusion()} />
         )}
-        {!raceOver && (
+        {!raceOver && !session.demo && (
           <button
             type="button"
             aria-label={text.race.pauseButton}
@@ -610,7 +647,7 @@ export function App() {
           </button>
         )}
       </GameCanvas>
-      {coarsePointer && !raceOver && (
+      {coarsePointer && !raceOver && !session.demo && (
         <TouchControls
           controller={controller}
           autoGas={save.autoGas}
@@ -630,6 +667,7 @@ export function App() {
       )}
       {overlay}
       {settings}
+      {session.demo && <DemoBadge />}
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { DEMO_TEXT } from '@shared/demo';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import type { ControlRow } from '@shared/ui/controls';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
@@ -12,7 +13,7 @@ import {
   type VolumeChannel,
 } from '@shared/ui/kit';
 import clsx from 'clsx';
-import { Flag, HelpCircle, Lock, ScanEye, Timer, Trophy } from 'lucide-react';
+import { Flag, HelpCircle, Lock, MonitorPlay, ScanEye, Timer, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { ITEM_TYPES } from '../engine/constants';
 import { isCupOpen, type Progress } from '../engine/progression';
@@ -204,6 +205,7 @@ export function Title({
   onMode,
   onSettings,
   onHowTo,
+  onDemo,
   onInspector,
   onUnlockAll,
   onReset,
@@ -214,12 +216,14 @@ export function Title({
   onMode: (mode: GameMode) => void;
   onSettings: () => void;
   onHowTo: () => void;
+  onDemo: () => void;
   onInspector: () => void;
   onUnlockAll: (on: boolean) => void;
   onReset: () => void;
 }) {
   const t = useTranslation(tdKartText).title;
   const controls = useTranslation(tdKartText).controls;
+  const demo = useTranslation(DEMO_TEXT);
   const [confirm, setConfirm] = useState(false);
   const showdownOpen = isCupOpen(progress, 'rainbow');
   const party = progress.unlockAllPartyMode;
@@ -271,6 +275,11 @@ export function Title({
           <MenuButton onClick={onHowTo}>
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> {t.howToPlay}
+            </span>
+          </MenuButton>
+          <MenuButton onClick={onDemo}>
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorPlay className="size-4" aria-hidden="true" /> {demo.button}
             </span>
           </MenuButton>
           <SettingsButton onClick={onSettings} />

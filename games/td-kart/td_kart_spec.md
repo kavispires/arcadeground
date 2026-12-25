@@ -13,6 +13,9 @@
 > - **200cc:** a fourth engine class (×1.3 top speed) the spec doesn't have. It unlocks with a gold trophy in any cup
 >   on 150cc (or Party Mode); until then the button shows a lock and a hint, a remembered 200cc pick runs at 150cc, and
 >   the podium announces "200cc unlocked!" on the winning cup. Trophies and Time Trial bests are kept per class.
+> - **Demo:** the title's **Demo** button runs a single race at 150cc on a random unlocked track with a random
+>   unlocked racer, driven by the CPU (`RaceConfig.autopilot`). Nothing is saved; any key, tap or pad button (or the
+>   race ending) returns to the title.
 > - **Item selection:** Settings → Items lets the player pick which items boxes hand out (at least one stays on) in
 >   every race mode. A box rolls from the enabled items in the kart's rank row; if that row has none of them, it picks
 >   evenly among the enabled items allowed right now, and gives nothing if none is (e.g. only the Pão de Queijo, still
