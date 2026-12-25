@@ -147,7 +147,7 @@ export function createInitialState({ mode, seed, stageIndex = 0 }: NewGameOption
   return state;
 }
 
-/** (Re)builds a Tour stage: geometry, balloons, player spawn and timer. Keeps score, lives and weapon. */
+/** (Re)builds a Tour stage: geometry, balloons, player spawn and timer. Keeps score, lives and the shield; the weapon resets to the basic harpoon. */
 export function loadStage(state: GameState, index: number): void {
   const stage = STAGES[index];
   state.stageIndex = index;
@@ -183,9 +183,8 @@ export function loadStage(state: GameState, index: number): void {
       dirY: balloon.dirY,
     }),
   );
-  const weapon = state.player.weapon;
   const shield = state.player.hasShield;
-  state.player = createPlayer(tileX(stage.playerSpawn.col), tileY(stage.playerSpawn.row), weapon);
+  state.player = createPlayer(tileX(stage.playerSpawn.col), tileY(stage.playerSpawn.row), 'single');
   state.player.hasShield = shield;
   state.projectiles = [];
   state.pickups = [];

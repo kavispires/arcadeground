@@ -153,7 +153,7 @@ Recommended defaults (`GRAVITY = 280 px/s²`, `BASE_VX = 62 px/s` — keep tunab
 
 ### 4.4 Weapons & Pickups
 
-Only **one weapon** is active at a time (picking up a new weapon replaces the old one). **Utility items** trigger immediately and stack independently of your weapon.
+Only **one weapon** is active at a time (picking up a new weapon replaces the old one). In Tour Mode every stage starts with the basic **Single Harpoon**, whatever weapon finished the previous one. **Utility items** trigger immediately and stack independently of your weapon.
 
 | Pickup                   | Type    | Duration / Limit                 | Behavior                                                                                                                                                                        |
 | :----------------------- | :------ | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

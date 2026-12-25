@@ -391,6 +391,15 @@ describe('stage flow', () => {
     expect(state.phase).toBe('ready');
   });
 
+  it('the next stage starts with the single harpoon whatever weapon cleared the last one', () => {
+    const state = arena();
+    state.player.weapon = 'machine_gun';
+    state.balloons = [];
+    run(state, 1 + ticksFor(STAGE_CLEAR_TIME));
+    expect(state.stageIndex).toBe(1);
+    expect(state.player.weapon).toBe('single');
+  });
+
   it('clearing the last stage is a victory', () => {
     const state = createInitialState({ mode: 'tour', seed: 'x', stageIndex: STAGES.length - 1 });
     state.balloons = [];
