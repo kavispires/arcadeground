@@ -231,6 +231,7 @@ _(Guard all global hotkeys when an `<input>` or `<textarea>` is focused, prevent
 - **Node-to-node flow:** Press `Left`/`Right` to hop along unlocked nodes; press `Jump` / `Enter` to trigger a crisp iris-wipe **straight into the boss battle** (no hallway!).
 - **Clearing a node:** Pops a **"NEW HERO JOINED!"** recruit banner (if locked), drops a colored flag/crown onto the node (plus a **No-Hit Gold Star** if cleared without taking damage), highlights the next dotted segment, and automatically marches your chibi hero to the next node.
 - **Swap Hero:** Press `Select` / click **Swap Hero** anytime on the overworld to switch to any unlocked friend (or walk back to replay cleared nodes for No-Hit stars).
+- **Demo:** the title's **Demo** button drops a random playable hero into a fight against a random boss already reached on the map, with an autopilot at the controls (`engine/autopilot.ts`: every few frames it rehearses short input plans on a copy of the battle and follows the one that hurts the boss most without getting hit). Nothing is saved (no clears, stars or checkpoints); the pause button, touch controls and end-of-fight cards stay hidden, and any key, tap or pad button (or 3 s after the fight ends) returns to the title.
 
 ---
 

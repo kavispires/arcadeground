@@ -1,5 +1,6 @@
 import { CheatCode } from '@shared/cheat';
 import { connectedGamepad, PAD_START, padDirections, padPressed } from '@shared/gamepad';
+import { type Autopilot, createAutopilot } from '../engine/autopilot';
 import { FIXED_DT, MAX_FRAME_DT } from '../engine/constants';
 import { cheatWin, createBattle, drainEvents, stepBattle } from '../engine/simulation';
 import type { BattleConfig, BattleState, GameEvent, InputState } from '../engine/types';
@@ -80,8 +81,15 @@ export class GameController {
     pausePressed: false,
   };
 
-  constructor(config: BattleConfig, { cheats = false }: { cheats?: boolean } = {}) {
+  /** Demo mode: the autopilot plays the hero and the real inputs are ignored. */
+  private autopilot: Autopilot | null;
+
+  constructor(
+    config: BattleConfig,
+    { cheats = false, demo = false }: { cheats?: boolean; demo?: boolean } = {},
+  ) {
     this.state = createBattle(config);
+    this.autopilot = demo ? createAutopilot() : null;
     this.cheat = cheats ? new CheatCode(() => cheatWin(this.state)) : null;
     for (const [index] of PAD_BUTTONS) this.suppressedPad.add(index);
   }
@@ -210,11 +218,12 @@ export class GameController {
   }
 
   advance(frameDt: number): void {
-    this.pollGamepad();
+    if (!this.autopilot) this.pollGamepad();
     if (this.paused) return;
     this.accumulator += Math.min(Math.max(frameDt, 0), MAX_FRAME_DT);
     while (this.accumulator >= FIXED_DT) {
-      stepBattle(this.state, this.currentInput(), FIXED_DT);
+      const input = this.autopilot ? this.autopilot.next(this.state) : this.currentInput();
+      stepBattle(this.state, input, FIXED_DT);
       this.latched.clear();
       this.accumulator -= FIXED_DT;
     }

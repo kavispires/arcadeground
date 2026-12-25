@@ -1,9 +1,10 @@
+import { DEMO_TEXT } from '@shared/demo';
 import { DOGS, DogPicture } from '@shared/dogs';
 import { useTranslation } from '@shared/i18n';
 import type { Binding, ControlRow } from '@shared/ui/controls';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
 import { MenuButton, Overlay, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
-import { HelpCircle, Map as MapIcon, ScanEye, Star } from 'lucide-react';
+import { HelpCircle, Map as MapIcon, MonitorPlay, ScanEye, Star } from 'lucide-react';
 import { useState } from 'react';
 import { CHARACTERS } from '../engine/characters';
 import type { ClearOutcome } from '../engine/overworld';
@@ -58,6 +59,7 @@ export function Title({
   save,
   debugTools,
   onPlay,
+  onDemo,
   onSettings,
   onHowTo,
   onInspector,
@@ -67,6 +69,7 @@ export function Title({
   save: SaveData;
   debugTools: boolean;
   onPlay: () => void;
+  onDemo: () => void;
   onSettings: () => void;
   onHowTo: () => void;
   onInspector: () => void;
@@ -75,6 +78,7 @@ export function Title({
 }) {
   const t = useTranslation(bossBattlesText).title;
   const controls = useTranslation(bossBattlesText).controls;
+  const demo = useTranslation(DEMO_TEXT);
   const [confirm, setConfirm] = useState(false);
   const cleared = save.clearedBossIds.length + (save.bossDefeated ? 1 : 0);
   return (
@@ -97,6 +101,11 @@ export function Title({
           <MenuButton onClick={onHowTo}>
             <span className="inline-flex items-center gap-1.5">
               <HelpCircle className="size-4" aria-hidden="true" /> {t.howToPlay}
+            </span>
+          </MenuButton>
+          <MenuButton onClick={onDemo}>
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorPlay className="size-4" aria-hidden="true" /> {demo.button}
             </span>
           </MenuButton>
           <SettingsButton onClick={onSettings} />

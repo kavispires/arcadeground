@@ -1,4 +1,5 @@
 import { isDebugMode } from '@shared/debug';
+import { DemoBadge, useDemoExit } from '@shared/demo';
 import { HubLink } from '@shared/HubLink';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { SettingsModal } from '@shared/ui/kit';
@@ -7,7 +8,7 @@ import { Pause, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundEngine } from './audio/soundEngine';
 import { battleSong, type SongId } from './audio/soundtrack';
-import { CHARACTERS, FINAL_BOSS_ID } from './engine/characters';
+import { CHARACTERS, FINAL_BOSS_ID, REGULAR_IDS } from './engine/characters';
 import {
   type ClearOutcome,
   FINAL_NODE,
@@ -45,7 +46,7 @@ function useMediaQuery(query: string): boolean {
 
 type ScreenId = 'title' | 'overworld' | 'sprites';
 
-type Session = { id: number; config: BattleConfig };
+type Session = { id: number; config: BattleConfig; demo?: boolean };
 
 /** What the end-of-fight card shows (recorded exactly once per session). */
 type Result =
@@ -81,7 +82,7 @@ export function App() {
   useEffect(() => () => sound.dispose(), [sound]);
 
   const controller = useMemo(
-    () => (session ? new GameController(session.config, { cheats: debug }) : null),
+    () => (session ? new GameController(session.config, { cheats: debug, demo: session.demo }) : null),
     [session, debug],
   );
 
@@ -194,6 +195,42 @@ export function App() {
     [sound, showBanner, text],
   );
 
+  const demoEnd = useRef(0);
+  const leaveDemo = useCallback(() => {
+    window.clearTimeout(demoEnd.current);
+    setSession(null);
+    setResult(null);
+    setPaused(false);
+    setBanner(null);
+    setPowerUp(null);
+    setScreen('title');
+  }, []);
+  useDemoExit(!!session?.demo, leaveDemo);
+
+  /** The autopilot fights a boss already reached on the map with a random hero; nothing is saved. */
+  const startDemo = () => {
+    const state = useSaveStore.getState().save;
+    const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+    const nodes = Array.from({ length: FINAL_NODE + 1 }, (_, i) => i).filter((i) => isNodeUnlocked(state, i));
+    const node = pick(nodes.length ? nodes : [0]);
+    const bossId = nodeBoss(state, node);
+    if (!bossId) return;
+    const heroes = playableIds(state).filter((id) => id !== bossId);
+    const hero = pick(heroes.length ? heroes : REGULAR_IDS.filter((id) => id !== bossId));
+    sound.unlock();
+    sessionCount.current += 1;
+    setHud(null);
+    setPaused(false);
+    setResult(null);
+    setPowerUp(null);
+    showBanner(text.banners.vs(CHARACTERS[bossId].name), 'vs');
+    setSession({
+      id: sessionCount.current,
+      config: { heroId: hero, bossId, slot: node + 1, seed: freshSeed() },
+      demo: true,
+    });
+  };
+
   /** Plays story slides (if there are any), then continues. */
   const playStory = (next: Story | null, then: () => void) => {
     if (next) setStory({ story: next, then });
@@ -254,6 +291,11 @@ export function App() {
     const b = text.banners;
     const isFinal = session.config.bossId === FINAL_BOSS_ID;
     for (const e of events) {
+      if (session.demo && (e.type === 'victory' || e.type === 'defeat')) {
+        window.clearTimeout(demoEnd.current);
+        demoEnd.current = window.setTimeout(leaveDemo, 3000);
+        continue;
+      }
       switch (e.type) {
         case 'fight':
           showBanner(b.fight, 'fight');
@@ -268,7 +310,7 @@ export function App() {
           }
           break;
         case 'checkpoint':
-          useSaveStore.getState().setCheckpoint(true);
+          if (!session.demo) useSaveStore.getState().setCheckpoint(true);
           showBanner(b.checkpoint, 'good');
           break;
         case 'barrier_drop':
@@ -381,6 +423,7 @@ export function App() {
             sound.unlock();
             setScreen('overworld');
           }}
+          onDemo={startDemo}
           onSettings={() => setShowSettings(true)}
           onHowTo={() => setShowHowTo(true)}
           onInspector={() => setScreen('sprites')}
@@ -464,7 +507,7 @@ export function App() {
         <BattleHud hud={hud} />
         <BannerCallout banner={banner} onDone={() => setBanner(null)} />
         {!fightOver && <PowerUpSplash splash={powerUp} onDone={() => setPowerUp(null)} />}
-        {!fightOver && (
+        {!fightOver && !session.demo && (
           <button
             type="button"
             aria-label={text.hud.pause}
@@ -475,7 +518,7 @@ export function App() {
           </button>
         )}
       </GameCanvas>
-      {coarsePointer && !fightOver && (
+      {coarsePointer && !fightOver && !session.demo && (
         <TouchControls controller={controller} onPress={() => sound.unlock()} overlay={shortLandscape} />
       )}
       {paused && !showSettings && (
@@ -491,6 +534,7 @@ export function App() {
       )}
       {overlay}
       {settings}
+      {session.demo && <DemoBadge />}
     </main>
   );
 }
