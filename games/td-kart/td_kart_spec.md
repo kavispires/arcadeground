@@ -21,6 +21,8 @@
 >   every race mode. A box rolls from the enabled items in the kart's rank row; if that row has none of them, it picks
 >   evenly among the enabled items allowed right now, and gives nothing if none is (e.g. only the Pão de Queijo, still
 >   locked).
+>   The list is read when each race starts (Retry, Race again and Restart included), and a change from the pause menu's
+>   Settings applies to the race in progress from the next box on.
 > - **Pause and motion:** pausing freezes the simulation, sounds and every CSS animation (`data-paused`); hiding the tab pauses. With reduced motion the callouts only fade, the flag and warning stop animating and camera shake is off.
 > - **Boss fusion intro:** before every Rainbow Showdown (not the 8-kart Prism single race), the eight friends except Bia converge and fuse into Kafladidristemarmaris, mirroring TD Kabum's boss reveal (engine phase `fusion`, ~4 s, race clock and grid held, then the countdown; `cheatWin` still works). It is skippable with Enter / Space, pad A / Menu or a tap after 1 s, instantly on Race Again / Restart, and the skip press never reaches the race. Pause freezes it, reduced motion cross-fades, and it has its own riser and impact sounds; the boss song starts with the countdown.
 > - **Officials:** the four shared dogs are DOM overlays on the race view (countdown light, WRONG WAY! sign, rescue fishing line, checkered flag) rather than canvas sprites; only the rescue line itself is drawn on the canvas. The minimap is a small HUD canvas.

@@ -78,12 +78,16 @@ type Finish = {
 
 const GP_RACES = 3;
 
+/** The item boxes' items from Settings (undefined = every item, the default table). */
+function currentItems(enabledItems = useSaveStore.getState().enabledItems): RaceConfig['items'] {
+  return enabledItems.length < ITEM_TYPES.length ? [...enabledItems] : undefined;
+}
+
 function raceConfig(mode: GameMode, setup: RaceSetup, player: RacerId, gp: GpRun | null): RaceConfig {
   const seed = Date.now();
-  const { progress, enabledItems } = useSaveStore.getState();
+  const { progress } = useSaveStore.getState();
   const cc = playableCc(progress, setup.cc);
-  // Every item on is the default table (no filter).
-  const items = enabledItems.length < ITEM_TYPES.length ? [...enabledItems] : undefined;
+  const items = currentItems();
   if (gp) {
     return {
       mode: 'grand_prix',
@@ -149,7 +153,7 @@ const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list
 
 /** A single race on a random unlocked track with a random unlocked racer, driven by the CPU. */
 function demoConfig(): RaceConfig {
-  const { progress, enabledItems } = useSaveStore.getState();
+  const { progress } = useSaveStore.getState();
   const trackId = pick(TRACK_IDS.filter((id) => isTrackUnlocked(progress, id)));
   const player = pick(PLAYABLE_IDS.filter((id) => isRacerUnlocked(progress, id)));
   return {
@@ -160,7 +164,7 @@ function demoConfig(): RaceConfig {
     cpuRacers: cupField(TRACKS[trackId].cup, player),
     equalStats: false,
     seed: Date.now(),
-    items: enabledItems.length < ITEM_TYPES.length ? [...enabledItems] : undefined,
+    items: currentItems(),
     autopilot: true,
   };
 }
@@ -243,6 +247,13 @@ export function App() {
       useSaveStore.getState().toggleMute();
     };
   }, [controller, save.autoGas, coarsePointer, sound]);
+
+  // Items changed in Settings mid-race (pause menu) apply from the next item box on.
+  const enabledItems = save.enabledItems;
+  useEffect(() => {
+    if (controller)
+      controller.state.config = { ...controller.state.config, items: currentItems(enabledItems) };
+  }, [controller, enabledItems]);
 
   // Debug mode only: the live race controller, for poking at state from the console or browser tests.
   useEffect(() => {
@@ -327,7 +338,8 @@ export function App() {
       setShowGo(false);
       setSession({
         id: sessionCount.current,
-        config: { ...config, seed: `${Date.now()}-${sessionCount.current}` },
+        // Retry / Race again / Restart replay a race's config: refresh the items so Settings changes apply.
+        config: { ...config, items: currentItems(), seed: `${Date.now()}-${sessionCount.current}` },
         gp,
         instantFusionSkip,
         demo,
