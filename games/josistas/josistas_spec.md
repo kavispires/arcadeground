@@ -35,6 +35,15 @@
 >   squad, at the hands of an autopilot (`engine/autopilot.ts`: collects a colour ball as soon as it may, then plays
 >   every due beat with the input the chart expects). No briefing, nothing saved; touch controls hide, and any key,
 >   tap or pad button (or 3 s after the match ends) returns to the title.
+> - **Tutorial (stage 0, `engine/tutorial.ts`):** the first card on the League screen, always open (pad focus starts
+>   there until it is cleared or any stage is). It skips Squad Select and the briefing and plays the plain song at
+>   80 → 92 BPM with **coach cards**: Welcome (the goal) and Pass before the count-in, then the match freezes 1.5 beats
+>   before the first Ti-ra / Bo-ta, Deixa ficar and zigue-zá, on the first colour ball, 2 beats before the practice
+>   verse ("no more stops") and on the 3rd colour (cleared!). It lives outside `STAGES` (no recruit, grade, cup or
+>   League count); a clear only sets `tutorialDone` (a check on its card). The pause menu has no Briefing there.
+> - **Grand Final fusion:** before its briefing and count-in, the eight friends whose names make
+>   Kafladidristemarmaris (everyone but Bia) converge and fuse into his portrait under "Eight friends. One boss."
+>   (3.8 s, `FUSION_REVEAL_MS`, with a fusion sound), every time the Final starts.
 > - **Squad Select** is shown before every match (also before 5 recruits, as a table preview / Captain picker).
 > - **Pre-stage briefing:** after Squad Select and before the count-in, a card lists what to do with the picked
 >   controller's glyphs: stage 1 the basics (pass, Tira / Bota, Deixa ficar, zigue-zá, the 3-colour goal), later

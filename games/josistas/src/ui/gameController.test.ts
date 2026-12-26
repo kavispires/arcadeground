@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LEAD_IN_SEC } from '../audio/soundEngine';
 import { stageDef } from '../engine/stages';
+import { TUTORIAL_LEAD_BEATS, TUTORIAL_STAGE } from '../engine/tutorial';
 import type { BeatAction } from '../engine/types';
 import { GameController, keyInput } from './gameController';
 
@@ -119,5 +120,33 @@ describe('before the song starts (pre-stage briefing)', () => {
     buttons = [0];
     controller.tick();
     expect(fumbles()).toHaveLength(1);
+  });
+});
+
+describe('tutorial', () => {
+  it('stops itself just before the first Ti-ra and waits until resumed', () => {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const controller = new GameController({
+      ...session(),
+      stage: TUTORIAL_STAGE,
+      seats: [...session().seats],
+    });
+    const stops: string[] = [];
+    controller.onTutorialStop = (step) => stops.push(step);
+    controller.start(null, now - LEAD_IN_SEC * 1000);
+    const { tempo, events } = controller.match.chart;
+    const lift = events.find((e) => e.action === 'lift');
+    if (!lift) throw new Error('missing lift');
+    now = 1000 + tempo.beatToSec(lift.beat - TUTORIAL_LEAD_BEATS - 0.25) * 1000;
+    controller.tick(now);
+    expect(stops).toEqual([]);
+    now = 1000 + tempo.beatToSec(lift.beat - TUTORIAL_LEAD_BEATS + 0.05) * 1000;
+    controller.tick(now);
+    expect(stops).toEqual(['tira_bota']);
+    expect(controller.paused).toBe(true);
+    controller.setPaused(false, now);
+    controller.tick(now);
+    expect(stops).toEqual(['tira_bota']);
   });
 });

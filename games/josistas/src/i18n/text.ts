@@ -1,6 +1,7 @@
 import type { Localized } from '@shared/i18n';
 import type { BasicItem, TwistId } from '../engine/briefing';
 import type { CupTrophy } from '../engine/cups';
+import type { TutorialStep } from '../engine/tutorial';
 import type { BallColour, MoveId, StageGrade, VariantId } from '../engine/types';
 
 /**
@@ -45,6 +46,9 @@ const en = {
     trophy: 'Golden Caxangá Trophy',
     moves: 'Moves',
     d20: 'd20 picks',
+    tutorial: 'Tutorial',
+    tutorialHint: 'Start here: learn the song step by step',
+    tutorialDone: 'Done',
   },
   grades: {
     try_again: 'Try Again',
@@ -119,6 +123,48 @@ const en = {
   } satisfies Record<BallColour, string>,
   pause: {
     briefing: 'Briefing',
+  },
+  fusion: {
+    tagline: 'Eight friends. One boss.',
+  },
+  tutorial: {
+    label: 'Tutorial',
+    next: 'Got it!',
+    go: "Let's go!",
+    steps: {
+      welcome: {
+        title: 'Welcome to the table!',
+        text: 'Everyone sings "Os escravos de Jó" and passes the ball around on the beat. You are the seat at the bottom. The song stops before each new part to explain it.',
+      },
+      pass: {
+        title: 'Pass on the beat',
+        text: 'After the 1-2-3-GO! count-in, press this on every beat as the ball reaches you. The strip at the bottom shows each syllable and what to press; hit it right on time for a Perfect.',
+      },
+      tira_bota: {
+        title: 'Ti-ra! Bo-ta!',
+        text: 'Next up: lift the ball on "Ti-ra!" and put it down on "Bo-ta!".',
+      },
+      deixa: {
+        title: 'Deixa ficar',
+        text: '"Deixa o Zé Pereira ficar": leave the ball where it is. Press nothing until the cues come back.',
+      },
+      zigue: {
+        title: 'Zigue-zigue-zá',
+        text: 'Fake the pass out and back on "zi-gue zi-gue", then really pass it on "zá!".',
+      },
+      colour: {
+        title: 'A colour ball!',
+        text: 'It travels with the passes. When it lands in your hands the cue shows this button: press it to collect the colour. Pressing it with empty hands is a fumble.',
+      },
+      practice: {
+        title: 'Now on your own',
+        text: 'That was the whole song! Once more, a bit faster and with no stops. To clear the stage, collect 3 colours before the song ends.',
+      },
+      complete: {
+        title: '3 colours: cleared!',
+        text: 'That is how you win every stage. Keep playing to the end for bonus points, then head to the Municipal Cup.',
+      },
+    } satisfies Record<TutorialStep, { title: string; text: string }>,
   },
   briefing: {
     stage: (n: number, name: string) => `Stage ${n} · ${name}`,
@@ -337,6 +383,9 @@ export const josistasText: Localized<JosistasText> = {
       trophy: 'Troféu Caxangá de Ouro',
       moves: 'Movimentos',
       d20: 'd20 escolhe',
+      tutorial: 'Tutorial',
+      tutorialHint: 'Comece aqui: aprenda a música passo a passo',
+      tutorialDone: 'Feito',
     },
     grades: {
       try_again: 'Tente de novo',
@@ -411,6 +460,48 @@ export const josistasText: Localized<JosistasText> = {
     },
     pause: {
       briefing: 'Instruções',
+    },
+    fusion: {
+      tagline: 'Oito amigos. Um chefão.',
+    },
+    tutorial: {
+      label: 'Tutorial',
+      next: 'Entendi!',
+      go: 'Vamos lá!',
+      steps: {
+        welcome: {
+          title: 'Bem-vindo à mesa!',
+          text: 'Todo mundo canta "Os escravos de Jó" e passa a bola no ritmo. Você é o lugar de baixo. A música para antes de cada parte nova para explicar.',
+        },
+        pass: {
+          title: 'Passe no ritmo',
+          text: 'Depois da contagem 1-2-3-GO!, aperte isto em cada batida quando a bola chegar em você. A faixa de baixo mostra cada sílaba e o que apertar; acerte no tempo para um Perfect.',
+        },
+        tira_bota: {
+          title: 'Ti-ra! Bo-ta!',
+          text: 'Agora: levante a bola no "Ti-ra!" e ponha de volta no "Bo-ta!".',
+        },
+        deixa: {
+          title: 'Deixa ficar',
+          text: '"Deixa o Zé Pereira ficar": deixe a bola onde está. Não aperte nada até as dicas voltarem.',
+        },
+        zigue: {
+          title: 'Zigue-zigue-zá',
+          text: 'Finja o passe para fora e de volta no "zi-gue zi-gue", e passe de verdade no "zá!".',
+        },
+        colour: {
+          title: 'Uma bola colorida!',
+          text: 'Ela anda com os passes. Quando cair nas suas mãos, a dica mostra este botão: aperte para pegar a cor. Apertar com as mãos vazias é uma bola fora.',
+        },
+        practice: {
+          title: 'Agora é com você',
+          text: 'Essa foi a música inteira! Mais uma vez, um pouco mais rápido e sem paradas. Para passar de fase, pegue 3 cores antes da música acabar.',
+        },
+        complete: {
+          title: '3 cores: fase concluída!',
+          text: 'É assim que se vence cada fase. Continue até o fim para ganhar pontos extras e depois vá para a Copa Municipal.',
+        },
+      },
     },
     briefing: {
       stage: (n, name) => `Fase ${n} · ${name}`,

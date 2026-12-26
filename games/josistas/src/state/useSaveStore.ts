@@ -39,6 +39,8 @@ export interface SaveData {
   effectsVolume: number;
   /** League stages whose pre-stage briefing has been seen (shown once per stage until a reset). */
   briefedStages: number[];
+  /** The Tutorial was cleared once (its League card shows a check). */
+  tutorialDone: boolean;
 }
 
 interface SaveStore extends SaveData {
@@ -58,6 +60,7 @@ interface SaveStore extends SaveData {
   toggleMute: () => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
   markBriefed: (stageId: number) => void;
+  completeTutorial: () => void;
   /** Erases the roster, grades and records; keeps sound and calibration settings. */
   resetSave: () => void;
 }
@@ -75,6 +78,7 @@ export const initialSave: SaveData = {
   musicVolume: 100,
   effectsVolume: 100,
   briefedStages: [],
+  tutorialDone: false,
 };
 
 function volumePercent(value: unknown): number {
@@ -187,6 +191,7 @@ export const useSaveStore = create<SaveStore>()(
       setTouchDpad: (touchDpad) => set({ touchDpad }),
       toggleMute: () => set((state) => ({ muted: !state.muted })),
       setVolume: (channel, value) => set({ [channel]: volumePercent(value) }),
+      completeTutorial: () => set({ tutorialDone: true }),
       markBriefed: (stageId) => set({ briefedStages: sanitizeStageIds([...get().briefedStages, stageId]) }),
       resetSave: () => {
         const { muted, musicVolume, effectsVolume, audioOffsetMs, touchDpad } = get();
@@ -218,6 +223,7 @@ export const useSaveStore = create<SaveStore>()(
         musicVolume: state.musicVolume,
         effectsVolume: state.effectsVolume,
         briefedStages: state.briefedStages,
+        tutorialDone: state.tutorialDone,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<SaveData>;
@@ -235,6 +241,7 @@ export const useSaveStore = create<SaveStore>()(
           musicVolume: volumePercent(saved.musicVolume),
           effectsVolume: volumePercent(saved.effectsVolume),
           briefedStages: sanitizeStageIds(saved.briefedStages),
+          tutorialDone: saved.tutorialDone === true,
         };
       },
     },

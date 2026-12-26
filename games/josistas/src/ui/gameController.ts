@@ -12,6 +12,7 @@ import {
   releaseMatch,
 } from '../engine/match';
 import type { StageDef } from '../engine/stages';
+import { type TutorialStep, type TutorialStop, tutorialStops } from '../engine/tutorial';
 import type { FaceButton, GameEvent, InputDir, PlayerInput, SeatOccupant } from '../engine/types';
 import { FACE_KEYS } from './controlBindings';
 
@@ -81,6 +82,9 @@ export class GameController {
   paused = false;
   /** Called when the player asks to pause or resume (key, Start); the app owns the pause UI. */
   onPauseToggle: (() => void) | null = null;
+  /** Tutorial: the match just stopped itself for this coach card; the app resumes it when dismissed. */
+  onTutorialStop: ((step: TutorialStep) => void) | null = null;
+  private stops: TutorialStop[];
   private offsetSec: number;
   private clock: SongClock | null = null;
   private wallStart = 0;
@@ -102,6 +106,7 @@ export class GameController {
     this.offsetSec = offsetMs / 1000;
     this.cheat = cheats && !session.demo ? new CheatCode(() => cheatWin(this.match)) : null;
     this.demo = !!session.demo;
+    this.stops = session.stage?.tutorial && !session.demo ? tutorialStops(this.match.chart) : [];
   }
 
   /** Starts the song clock; `clock` is the sound engine when its AudioContext is running. */
@@ -211,13 +216,20 @@ export class GameController {
   tick(now = performance.now()): void {
     if (!this.demo) this.pollGamepad();
     if (!this.started || this.paused) return;
+    const songSec = this.songSec(now);
     if (this.demo) {
-      const songSec = this.songSec(now);
       const { press, release } = autopilotInputs(this.match, songSec);
       for (const input of release) releaseMatch(this.match, input, songSec);
       for (const input of press) inputMatch(this.match, input, songSec);
     }
-    advanceMatch(this.match, this.songSec(now));
+    const stop = this.stops[0];
+    if (stop && this.match.chart.tempo.secToBeat(songSec) >= stop.beat) {
+      this.stops.shift();
+      this.setPaused(true, now);
+      this.onTutorialStop?.(stop.step);
+      return;
+    }
+    advanceMatch(this.match, songSec);
   }
 
   drainEvents(): GameEvent[] {

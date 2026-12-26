@@ -1,7 +1,7 @@
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { Logo, MenuButton, Screen } from '@shared/ui/kit';
 import clsx from 'clsx';
-import { Lock, Play, Star, Trophy } from 'lucide-react';
+import { CircleCheck, GraduationCap, Lock, Play, Star, Trophy } from 'lucide-react';
 import {
   type CardId,
   CUPS,
@@ -29,11 +29,16 @@ export const TROPHY_COLOR: Record<CupTrophy, string> = {
   gold: 'text-yellow-300',
 };
 
-/** The League as Mario Kart-style cups: three 3-stage cups, then the Grand Final, each opened by the one before. */
+/**
+ * The League as Mario Kart-style cups: the Tutorial first (always open), then three 3-stage cups and the Grand
+ * Final, each opened by the one before.
+ */
 export function CupSelect({
   roster,
   trophies,
   unlockAll = false,
+  tutorialDone,
+  onTutorial,
   onPlay,
   onBack,
 }: {
@@ -41,6 +46,8 @@ export function CupSelect({
   trophies: CupTrophies;
   /** Party Mode (debug): every cup and the Final are open. */
   unlockAll?: boolean;
+  tutorialDone: boolean;
+  onTutorial: () => void;
   onPlay: (cup: CardId) => void;
   onBack: () => void;
 }) {
@@ -48,7 +55,11 @@ export function CupSelect({
   const t = text.map;
   const language = useLanguage();
   const cleared = roster.clearedStages;
-  const furthest = CUPS.filter((cup) => isCupUnlocked(cleared, trophies, cup.id)).at(-1)?.id;
+  // A new player lands on the Tutorial; after that, on the furthest open cup.
+  const startHere = !tutorialDone && cleared.length === 0;
+  const furthest = startHere
+    ? null
+    : CUPS.filter((cup) => isCupUnlocked(cleared, trophies, cup.id)).at(-1)?.id;
   return (
     <Screen>
       <Logo small>{t.title}</Logo>
@@ -58,6 +69,25 @@ export function CupSelect({
         </p>
       )}
       <ol className="grid w-full max-w-xl gap-2">
+        <li>
+          <button
+            type="button"
+            onClick={onTutorial}
+            data-pad-default={startHere ? '' : undefined}
+            className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-ink-soft/80 px-4 py-2.5 text-left transition hover:border-accent-bright hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-accent-bright"
+          >
+            <GraduationCap className="size-6 shrink-0 text-accent-bright" aria-hidden="true" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-display text-lg leading-tight font-black">{t.tutorial}</span>
+              <span className="text-xs text-white/70">{t.tutorialHint}</span>
+            </span>
+            {tutorialDone ? (
+              <CircleCheck className="size-6 shrink-0 text-emerald-300" aria-label={t.tutorialDone} />
+            ) : (
+              <Play className="size-5 shrink-0 text-accent-bright" aria-hidden="true" />
+            )}
+          </button>
+        </li>
         {CUPS.map((cup) => {
           const final = cup.id === 'final';
           const unlocked = isCupUnlocked(cleared, trophies, cup.id, unlockAll);

@@ -145,6 +145,8 @@ export const PLAYABLE_IDS: readonly JosistaId[] = [
 ];
 
 export const BOSS_ID: JosistaId = 'kafladidristemarmaris';
+/** The eight friends who fuse into the boss (his name is built from theirs: Ka·fla·di·dri·ste·mar·ma·ris). */
+export const FUSION_MEMBERS: readonly JosistaId[] = PLAYABLE_IDS.filter((id) => id !== 'bia');
 export const ALL_JOSISTA_IDS: readonly JosistaId[] = [...PLAYABLE_IDS, BOSS_ID];
 
 /** The LNEJ Rookie Stand-in: a numbered #00 training mannequin with a neutral ball and no perk. */

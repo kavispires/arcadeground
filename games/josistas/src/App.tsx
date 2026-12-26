@@ -27,6 +27,7 @@ import {
 import { BOSS_ID } from './engine/josistas';
 import { tableSeats } from './engine/roster';
 import { type StageDef, stageDef } from './engine/stages';
+import { TUTORIAL_INTRO, TUTORIAL_STAGE, type TutorialStep } from './engine/tutorial';
 import type { GameEvent, JosistaId, MatchResult, MoveId } from './engine/types';
 import { MOVE_NAMES } from './i18n/content';
 import { josistasText } from './i18n/text';
@@ -37,6 +38,7 @@ import { CalibrationModal } from './ui/CalibrationModal';
 import { ChooseStarter } from './ui/ChooseStarter';
 import { CupSelect } from './ui/CupSelect';
 import { DogReferee, DogReferees, type RefereeCall } from './ui/DogReferee';
+import { FUSION_REVEAL_MS, FusionReveal } from './ui/FusionReveal';
 import { GameCanvas } from './ui/GameCanvas';
 import { GameController, type Session } from './ui/gameController';
 import { Hud } from './ui/Hud';
@@ -56,6 +58,7 @@ import { CollectGlyph, MoveButtonGlyph } from './ui/MoveButton';
 import { SpriteInspector } from './ui/SpriteInspector';
 import { SquadSelect } from './ui/SquadSelect';
 import { TouchDpad, TouchFaceButtons } from './ui/TouchControls';
+import { CoachCard } from './ui/Tutorial';
 
 type Screen = 'title' | 'map' | 'squad' | 'sprites';
 
@@ -160,6 +163,17 @@ export function App() {
   // The pre-stage briefing (before the count-in) and the pause menu's look at it again.
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [reviewBriefing, setReviewBriefingState] = useState(false);
+  // The Grand Final opens with the eight friends fusing into the boss, before its briefing and count-in.
+  const [fusion, setFusion] = useState(false);
+  // Tutorial coach cards, first one showing: the intro pair before the count-in, the rest freeze the song.
+  const [coach, setCoachState] = useState<TutorialStep[]>([]);
+  const coachRef = useRef<TutorialStep[]>([]);
+  const setCoach = useCallback((next: TutorialStep[] | ((queue: TutorialStep[]) => TutorialStep[])) => {
+    coachRef.current = typeof next === 'function' ? next(coachRef.current) : next;
+    setCoachState(coachRef.current);
+  }, []);
+  const coachIntro = coach.length > 0 && TUTORIAL_INTRO.includes(coach[0]);
+  const coachHold = coach.length > 0 && !coachIntro;
   const reviewRef = useRef(false);
   const setReviewBriefing = useCallback((on: boolean) => {
     reviewRef.current = on;
@@ -186,7 +200,16 @@ export function App() {
     (window as { __josistas?: unknown }).__josistas = { controller };
   }, [debug, controller]);
 
-  useGamepadMenu(!session || !!briefing || paused || !!ended || showSettings || showCalibration || showHowTo);
+  useGamepadMenu(
+    !session ||
+      (!!briefing && !fusion) ||
+      coach.length > 0 ||
+      paused ||
+      !!ended ||
+      showSettings ||
+      showCalibration ||
+      showHowTo,
+  );
 
   useEffect(() => {
     sound.setMuted(save.muted);
@@ -225,14 +248,16 @@ export function App() {
   }, [sound]);
 
   // Start the song (or the wall clock without audio) for each new match, once its briefing is dismissed.
-  const briefingUp = !!briefing;
+  const briefingUp = !!briefing || fusion || coachIntro;
   useEffect(() => {
     if (!controller || briefingUp) return;
     // Pause / Start while the briefing is open from the pause menu goes back to the menu.
     controller.onPauseToggle = () => {
+      if (coachRef.current.length > 0) return;
       if (reviewRef.current) setReviewBriefing(false);
       else setPaused((p) => !p);
     };
+    controller.onTutorialStop = (step) => setCoach((queue) => [...queue, step]);
     sound.unlock();
     const stage = controller.match.stage;
     const playing = sound.startSong(controller.match.chart, {
@@ -242,17 +267,26 @@ export function App() {
     controller.start(playing ? sound : null);
     return () => {
       controller.onPauseToggle = null;
+      controller.onTutorialStop = null;
       sound.stopSong();
       sound.pause(false);
     };
-  }, [controller, sound, briefingUp, setReviewBriefing]);
+  }, [controller, sound, briefingUp, setReviewBriefing, setCoach]);
+
+  useEffect(() => {
+    if (!fusion) return;
+    sound.unlock();
+    sound.fusion();
+    const timer = window.setTimeout(() => setFusion(false), FUSION_REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [fusion, sound]);
 
   // Pause freezes everything: the engine, the AudioContext (and its song clock) and CSS animations.
   useEffect(() => {
     if (!controller) return;
-    controller.setPaused(paused);
-    sound.pause(paused);
-  }, [controller, sound, paused]);
+    controller.setPaused(paused || coachHold);
+    sound.pause(paused || coachHold);
+  }, [controller, sound, paused, coachHold]);
 
   const launch = useCallback(
     (stage: StageDef | null) => {
@@ -268,7 +302,9 @@ export function App() {
       setReferee(null);
       setReviewBriefing(false);
       const briefed = useSaveStore.getState().briefedStages;
-      setBriefing(stage && !briefed.includes(stage.id) ? stageBriefing(stage.id) : null);
+      setBriefing(stage && !stage.tutorial && !briefed.includes(stage.id) ? stageBriefing(stage.id) : null);
+      setFusion(!!stage?.boss);
+      setCoach(stage?.tutorial ? [...TUTORIAL_INTRO] : []);
       setSession({
         id: counter.current,
         stage,
@@ -276,7 +312,7 @@ export function App() {
         seed: `${Date.now()}-${counter.current}`,
       });
     },
-    [sound, setReviewBriefing],
+    [sound, setReviewBriefing, setCoach],
   );
 
   const demoEnd = useRef(0);
@@ -308,6 +344,8 @@ export function App() {
     setMoveCallout(null);
     setReferee(null);
     setBriefing(null);
+    setFusion(false);
+    setCoach([]);
     setReviewBriefing(false);
     setSession({
       id: counter.current,
@@ -320,6 +358,8 @@ export function App() {
 
   const quit = (to: Screen) => {
     setBriefing(null);
+    setFusion(false);
+    setCoach([]);
     setReviewBriefing(false);
     setRun(null);
     setSession(null);
@@ -333,6 +373,12 @@ export function App() {
     setSession(null);
     setEnded(null);
     setScreen('squad');
+  };
+
+  const openTutorial = () => {
+    setRun(null);
+    setScreen('map');
+    launch(TUTORIAL_STAGE);
   };
 
   const openCup = (cup: CardId) => {
@@ -350,6 +396,18 @@ export function App() {
           setCallout({ ...c, key: counter.current });
         }
         const match = controller?.match;
+        if (match?.stage?.tutorial && !session?.demo) {
+          const step =
+            event.type === 'colour_spawn' && match.colours?.spawned === 1
+              ? 'colour'
+              : event.type === 'colour_collected' && event.complete
+                ? 'complete'
+                : null;
+          if (step) {
+            controller?.setPaused(true);
+            setCoach((queue) => [...queue, step]);
+          }
+        }
         const firstColourTip = match?.stage?.id === 1 && match.colours?.spawned === 1;
         const move = moveCalloutFor(event, firstColourTip);
         if (move) {
@@ -365,6 +423,7 @@ export function App() {
       const end = events.find((e) => e.type === 'match_end');
       if (end?.type !== 'match_end') return;
       const { result } = end;
+      setCoach([]);
       if (session?.demo) {
         sound.whistle(true);
         if (result.cleared) sound.cheer();
@@ -378,6 +437,15 @@ export function App() {
         setEnded({
           result,
           extras: { homeExhibition: false, newBest },
+          recruited: null,
+          victory: false,
+          cup: null,
+        });
+      } else if (session?.stage?.tutorial) {
+        if (result.cleared) store.completeTutorial();
+        setEnded({
+          result,
+          extras: { homeExhibition: false, newBest: false },
           recruited: null,
           victory: false,
           cup: null,
@@ -401,7 +469,7 @@ export function App() {
       sound.whistle(true);
       if (result.cleared) sound.cheer();
     },
-    [referees, sound, setRun, controller, session, leaveDemo],
+    [referees, sound, setRun, controller, session, leaveDemo, setCoach],
   );
 
   const settingsModal = showSettings && !showCalibration && (
@@ -456,6 +524,8 @@ export function App() {
             trophies={save.cupTrophies}
             unlockAll={save.unlockAllPartyMode}
             onPlay={openCup}
+            tutorialDone={save.tutorialDone}
+            onTutorial={openTutorial}
             onBack={() => setScreen('title')}
           />
           <HubLink />
@@ -499,7 +569,7 @@ export function App() {
   const nextStage =
     run && ended?.cup && ended.result.cleared && !cupDone ? () => launch(stageDef(runStage(run))) : null;
   const bench = roster.unlockedIds.filter((id) => !session.seats.includes(id) && id !== BOSS_ID);
-  const frozen = paused || showSettings || showCalibration;
+  const frozen = paused || showSettings || showCalibration || coachHold;
 
   return (
     <main
@@ -575,7 +645,11 @@ export function App() {
       <p className="rotate-hint items-center gap-2 text-sm text-white/80">
         <RotateCw className="size-4" aria-hidden="true" /> {josistasText[getLanguage()].rotate}
       </p>
-      {briefing && (
+      {fusion && <FusionReveal />}
+      {coach[0] && !paused && !ended && !showSettings && !showCalibration && (
+        <CoachCard key={coach[0]} step={coach[0]} onDone={() => setCoach((queue) => queue.slice(1))} />
+      )}
+      {briefing && !fusion && (
         <BriefingCard
           briefing={briefing}
           onDone={() => {
@@ -593,7 +667,7 @@ export function App() {
           onRestart={() => launch(stage)}
           onQuit={() => quit(stage ? 'map' : 'title')}
           onSettings={() => setShowSettings(true)}
-          onBriefing={stage ? () => setReviewBriefing(true) : undefined}
+          onBriefing={stage && !stage.tutorial ? () => setReviewBriefing(true) : undefined}
         />
       )}
       {ended && !showRecruit && !showVictory && !showTrophy && (
@@ -602,7 +676,7 @@ export function App() {
           extras={ended.extras}
           cup={ended.cup}
           onRetry={ended.cup && ended.result.cleared ? null : () => launch(stage)}
-          onSquad={cupDone ? null : () => openSquad(run ? stageDef(runStage(run)) : stage)}
+          onSquad={cupDone || stage?.tutorial ? null : () => openSquad(run ? stageDef(runStage(run)) : stage)}
           onNext={nextStage}
           onMap={() => quit(stage ? 'map' : 'title')}
         />

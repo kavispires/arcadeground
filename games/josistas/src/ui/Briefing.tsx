@@ -94,6 +94,11 @@ function useLine(item: BriefingItem): { glyph: ReactNode; name: string; text: st
   }
 }
 
+/** The control glyph (or icon) a briefing line shows for an item, with the picked controller's buttons. */
+export function BriefingGlyph({ item }: { item: BriefingItem }) {
+  return <>{useLine(item).glyph}</>;
+}
+
 function Line({ item }: { item: BriefingItem }) {
   const { glyph, name, text } = useLine(item);
   return (

@@ -46,6 +46,8 @@ export interface StageDef {
   /** Bia's Qualifier: the crowd cheers on every zá!. */
   cheerOnZa?: boolean;
   boss?: boolean;
+  /** The Tutorial (stage 0): coach cards pause the song before each new part (see `tutorial.ts`). */
+  tutorial?: boolean;
 }
 
 const v = (bpm: number, change: TempoChange = 'step', extra: Partial<VersePlan> = {}): VersePlan => ({

@@ -298,6 +298,16 @@ export class SoundEngine {
     });
   }
 
+  /** The Grand Final's fusion: a rising drone, a climbing run and a bright chord as the boss appears. */
+  fusion(): void {
+    this.fx(65, 130, 1.4, 'sawtooth', 0.16);
+    [131, 147, 175, 196, 233, 262, 294, 349].forEach((f, i) => {
+      this.fx(f, f, 0.22, 'triangle', 0.17, i * 0.16);
+    });
+    for (const f of [175, 262, 349, 523]) this.fx(f, f, 0.6, 'square', 0.07, 1.32);
+    this.hiss(0.45, 0.18, 2200, 1.32);
+  }
+
   /** A tap on an empty beat or menu blip. */
   blip(): void {
     this.fx(880, 880, 0.05, 'square', 0.06);
