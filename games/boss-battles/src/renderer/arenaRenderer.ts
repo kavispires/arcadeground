@@ -80,8 +80,8 @@ export function drawArena(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: 
         ctx.fillStyle = 'rgba(163,230,53,0.12)';
         ctx.beginPath();
         ctx.moveTo(x, ARENA_TOP - 6);
-        ctx.lineTo(x - 40, FLOOR_Y);
-        ctx.lineTo(x + 40, FLOOR_Y);
+        ctx.lineTo(x - 40, s.floorY);
+        ctx.lineTo(x + 40, s.floorY);
         ctx.closePath();
         ctx.fill();
       }
@@ -89,7 +89,7 @@ export function drawArena(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: 
     case 'power_plant':
       if (!reducedMotion && Math.floor(t * 3) % 5 === 0) {
         ctx.fillStyle = 'rgba(250,204,21,0.06)';
-        ctx.fillRect(0, -HEADROOM, VIEW_WIDTH, FLOOR_Y + HEADROOM);
+        ctx.fillRect(0, -HEADROOM, VIEW_WIDTH, s.floorY + HEADROOM);
       }
       break;
     case 'cafe': {
@@ -120,7 +120,7 @@ export function drawArena(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: 
         for (let x = 0; x < VIEW_WIDTH; x += 12) {
           ctx.fillStyle = colors[(x / 12 + shift) % colors.length];
           ctx.globalAlpha = 0.5;
-          ctx.fillRect(x, FLOOR_Y + 9, 12, 2);
+          ctx.fillRect(x, s.floorY + 9, 12, 2);
         }
         ctx.globalAlpha = 1;
       }
@@ -132,7 +132,7 @@ export function drawArena(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: 
   const step = s.boss.phase - 1;
   if (step > 0 && !s.boss.isFinal) {
     ctx.fillStyle = `rgba(127,29,29,${0.08 * step})`;
-    ctx.fillRect(ARENA_LEFT, -HEADROOM, ARENA_RIGHT - ARENA_LEFT, FLOOR_Y + HEADROOM);
+    ctx.fillRect(ARENA_LEFT, -HEADROOM, ARENA_RIGHT - ARENA_LEFT, s.floorY + HEADROOM);
   }
 }
 
@@ -178,10 +178,10 @@ export function drawPlatform(ctx: Ctx2D, pl: Platform): void {
   paintPlatform(ctx, pl);
 }
 
-export function drawZone(ctx: Ctx2D, z: Zone, t: number, reducedMotion: boolean): void {
+export function drawZone(ctx: Ctx2D, z: Zone, t: number, reducedMotion: boolean, floor = FLOOR_Y): void {
   const frame = `zone_${z.kind}` as PropFrame;
   if (!hasCustomProp(frame)) {
-    paintZoneCode(ctx, z, t, reducedMotion);
+    paintZoneCode(ctx, z, t, reducedMotion, floor);
     return;
   }
   // Warning: a faint blinking preview of the zone; then the full art.
@@ -189,13 +189,13 @@ export function drawZone(ctx: Ctx2D, z: Zone, t: number, reducedMotion: boolean)
   const blink = reducedMotion ? 1 : Math.floor(t * 10) % 2;
   ctx.save();
   ctx.globalAlpha = warning ? (blink ? 0.45 : 0.2) : 1;
-  drawProp(ctx, frame, zoneRect(z));
+  drawProp(ctx, frame, zoneRect(z, floor));
   ctx.restore();
 }
 
 /** High tide water (Mariana, final boss Phase 3). */
 export function drawTide(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: boolean): void {
-  if (s.tide.level >= FLOOR_Y + 8) return;
+  if (s.tide.level >= s.floorY + 8) return;
   ctx.fillStyle = 'rgba(20,184,166,0.55)';
   ctx.beginPath();
   ctx.moveTo(ARENA_LEFT, WORLD_HEIGHT);
@@ -210,14 +210,14 @@ export function drawTide(ctx: Ctx2D, s: BattleState, t: number, reducedMotion: b
 }
 
 /** Final boss Phase 5: the energy barrier guarding the Axe alcove. */
-export function drawBarrier(ctx: Ctx2D, x: number, t: number, reducedMotion: boolean): void {
+export function drawBarrier(ctx: Ctx2D, x: number, floor: number, t: number, reducedMotion: boolean): void {
   const a = reducedMotion ? 0.6 : 0.45 + 0.25 * Math.sin(t * 9);
   const g = ctx.createLinearGradient(x - 4, 0, x + 4, 0);
   g.addColorStop(0, 'rgba(236,72,153,0)');
   g.addColorStop(0.5, `rgba(236,72,153,${a})`);
   g.addColorStop(1, 'rgba(236,72,153,0)');
   ctx.fillStyle = g;
-  ctx.fillRect(x - 5, ARENA_TOP, 10, FLOOR_Y - ARENA_TOP);
+  ctx.fillRect(x - 5, ARENA_TOP, 10, floor - ARENA_TOP);
   ctx.fillStyle = '#f9a8d4';
-  ctx.fillRect(x - 0.5, ARENA_TOP, 1, FLOOR_Y - ARENA_TOP);
+  ctx.fillRect(x - 0.5, ARENA_TOP, 1, floor - ARENA_TOP);
 }

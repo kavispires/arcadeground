@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS_DOWN_STAGGER, BOSS_DOWN_TIME, bossExitPose } from './bossExit';
 import { createBoss } from './bosses';
+import { FINAL_BOSS_ID } from './characters';
 import {
   COYOTE_TIME,
   FIXED_DT,
@@ -85,6 +86,17 @@ describe('movement', () => {
       stepBattle(s, input({ jumpPressed: true, jumpHeld: true }));
       expect(s.player.vy < -200).toBe(expected);
     }
+  });
+
+  it('stands and lands on the raised Chaos Castle floor; other arenas keep FLOOR_Y', () => {
+    const castle = quiet(makeBattle({ bossId: FINAL_BOSS_ID }));
+    expect(castle.floorY).toBeLessThan(FLOOR_Y);
+    expect(castle.player.y).toBe(castle.floorY);
+    expect(castle.boss.y).toBe(castle.floorY);
+    apex(castle, { jumpHeld: true }, 'jump');
+    expect(castle.player.grounded).toBe(true);
+    expect(castle.player.y).toBe(castle.floorY);
+    expect(makeBattle().floorY).toBe(FLOOR_Y);
   });
 
   it('buffers a jump pressed just before landing', () => {

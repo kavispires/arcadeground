@@ -1,4 +1,5 @@
 /** Tunables for the Boss Battles engine (spec §3, §4, §6). Units: logical pixels and seconds. */
+import type { ArenaId } from './types';
 
 export const FIXED_DT = 1 / 60;
 /** Raw frame deltas are clamped to this before feeding the accumulator. */
@@ -15,6 +16,9 @@ export const ARENA_LEFT = 16;
 export const ARENA_RIGHT = 464;
 export const ARENA_TOP = 36;
 export const FLOOR_Y = 240;
+/** Arenas whose walkable floor sits above FLOOR_Y to match their backdrop art (the castle's painted walkway). */
+const ARENA_FLOOR_Y: Partial<Record<ArenaId, number>> = { chaos_castle: 222 };
+export const arenaFloorY = (arena: ArenaId): number => ARENA_FLOOR_Y[arena] ?? FLOOR_Y;
 export const ARENA_CENTER = (ARENA_LEFT + ARENA_RIGHT) / 2;
 
 // --- Player movement ---------------------------------------------------------------------------

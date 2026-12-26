@@ -6,6 +6,7 @@ import {
   ARENA_LEFT,
   ARENA_RIGHT,
   ARENA_TOP,
+  arenaFloorY,
   FLOOR_Y,
   HEADROOM,
   VIEW_HEIGHT,
@@ -475,11 +476,15 @@ export function mirrorHeadroom(ctx: Ctx2D, res: number): void {
 
 /** Paints the procedural room for the whole 4:3 view (headroom included) at `res` pixels per logical pixel. */
 export function paintStageBackdrop(ctx: Ctx2D, arena: ArenaId, variant: number, res: number): void {
-  ctx.save();
-  ctx.scale(res, res);
-  ctx.translate(0, HEADROOM);
-  paintBackdrop(ctx, arena, variant);
-  ctx.restore();
+  // Rooms are drawn floored at FLOOR_Y; a raised arena floor repaints the room lifted on top (the bottom edge keeps the first copy).
+  const lift = FLOOR_Y - arenaFloorY(arena);
+  for (const dy of lift > 0 ? [0, -lift] : [0]) {
+    ctx.save();
+    ctx.scale(res, res);
+    ctx.translate(0, HEADROOM + dy);
+    paintBackdrop(ctx, arena, variant);
+    ctx.restore();
+  }
 }
 
 /** Drop-in backdrops are 960 x 720 (2x the 4:3 480 x 360 view). */
@@ -503,12 +508,13 @@ export function paintArenaTemplate(ctx: Ctx2D, arena: ArenaId, variant: number):
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.fillRect(0, 0, VIEW_WIDTH, HUD_BAND);
   ctx.translate(0, HEADROOM);
+  const floor = arenaFloorY(arena);
   ctx.strokeStyle = '#ff0000';
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 3]);
   ctx.beginPath();
-  ctx.moveTo(0, FLOOR_Y + 0.5);
-  ctx.lineTo(VIEW_WIDTH, FLOOR_Y + 0.5);
+  ctx.moveTo(0, floor + 0.5);
+  ctx.lineTo(VIEW_WIDTH, floor + 0.5);
   ctx.moveTo(ARENA_LEFT + 0.5, -HEADROOM);
   ctx.lineTo(ARENA_LEFT + 0.5, WORLD_HEIGHT);
   ctx.moveTo(ARENA_RIGHT + 0.5, -HEADROOM);
@@ -533,8 +539,8 @@ export function paintArenaTemplate(ctx: Ctx2D, arena: ArenaId, variant: number):
   );
   ctx.fillText('playfield top', ARENA_LEFT + 4, 3);
   ctx.fillText('ceiling', ARENA_LEFT + 4, ARENA_TOP + 2);
-  ctx.fillText('floor: feet stand on this line', ARENA_LEFT + 4, FLOOR_Y + 2);
-  ctx.fillText('wall', 2, FLOOR_Y - 12);
-  ctx.fillText('wall', ARENA_RIGHT + 2, FLOOR_Y - 12);
+  ctx.fillText('floor: feet stand on this line', ARENA_LEFT + 4, floor + 2);
+  ctx.fillText('wall', 2, floor - 12);
+  ctx.fillText('wall', ARENA_RIGHT + 2, floor - 12);
   ctx.restore();
 }

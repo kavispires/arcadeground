@@ -42,7 +42,7 @@ export function scriptFor(id: CharacterId): BossScript {
   return id === FINAL_BOSS_ID ? FINAL_BOSS : REGULAR_BOSSES[id];
 }
 
-export function createBoss(id: CharacterId, slot: number): BossState {
+export function createBoss(id: CharacterId, slot: number, floorY = FLOOR_Y): BossState {
   const isFinal = id === FINAL_BOSS_ID;
   const script = scriptFor(id);
   const scale = isFinal ? FINAL_BOSS_SCALE : BOSS_SCALE;
@@ -51,7 +51,7 @@ export function createBoss(id: CharacterId, slot: number): BossState {
     id,
     isFinal,
     x: script.home.x,
-    y: script.home.y,
+    y: Math.min(script.home.y, floorY),
     vx: 0,
     vy: 0,
     facing: -1,
@@ -147,9 +147,9 @@ export function startRecoil(s: BattleState, leap = false): void {
     const landed = STOMP_LEAP_TIME / b.scaling.speedMult + STOMP_LEAP_SETTLE;
     b.stateTimer = landed;
     b.invulnTimer = landed;
-  } else if (!b.memo.fly && b.y >= FLOOR_Y - 0.5) {
+  } else if (!b.memo.fly && b.y >= s.floorY - 0.5) {
     const away = s.player.x >= b.x ? -1 : 1;
-    startHop(c, { x: b.x + away * 26, y: FLOOR_Y, peak: 16, time: 0.35 / b.scaling.speedMult });
+    startHop(c, { x: b.x + away * 26, y: s.floorY, peak: 16, time: 0.35 / b.scaling.speedMult });
   } else if (!b.memo.fly && !platformAt(s, b.x, b.y)) {
     b.memo.air = 1;
   }
@@ -162,7 +162,7 @@ function leapTarget(s: BattleState): Target {
   const away = s.player.x >= b.x ? -1 : 1;
   const far = clampX(b.x + away * STOMP_LEAP_DISTANCE);
   const x = Math.abs(far - b.x) >= STOMP_LEAP_DISTANCE / 2 ? far : clampX(b.x - away * STOMP_LEAP_DISTANCE);
-  return { x, y: b.memo.fly ? b.y : FLOOR_Y, peak: STOMP_LEAP_PEAK, time: STOMP_LEAP_TIME };
+  return { x, y: b.memo.fly ? b.y : s.floorY, peak: STOMP_LEAP_PEAK, time: STOMP_LEAP_TIME };
 }
 
 /** Starts the 1.5 s invincible phase shift; the next phase begins in `finishPhaseShift`. */
@@ -174,7 +174,7 @@ export function startPhaseShift(s: BattleState): void {
   b.hop = null;
   b.shell = false;
   currentMoves.delete(b);
-  if (!b.memo.fly && b.y < FLOOR_Y - 0.5 && !platformAt(s, b.x, b.y)) b.memo.air = 1;
+  if (!b.memo.fly && b.y < s.floorY - 0.5 && !platformAt(s, b.x, b.y)) b.memo.air = 1;
   clearHazards(s);
 }
 
@@ -222,7 +222,7 @@ function settleAfterHop(c: Ctx): void {
   const b = c.b;
   const plat = platformAt(c.s, b.x, b.y);
   b.memo.ride = plat && plat.vx !== 0 ? plat.id + 1 : 0;
-  b.memo.air = !plat && b.y < FLOOR_Y - 0.5 && !b.memo.fly ? 1 : 0;
+  b.memo.air = !plat && b.y < c.s.floorY - 0.5 && !b.memo.fly ? 1 : 0;
 }
 
 function landIfAirborne(c: Ctx, next: 'idle' | 'opening' | 'telegraph'): boolean {
@@ -353,7 +353,7 @@ export function onHazardLand(s: BattleState, p: Projectile): void {
       id: s.nextId++,
       kind: p.kind === 'mimic' ? 'mimic' : 'plushie',
       behavior: 'walker',
-      y: FLOOR_Y - p.radius,
+      y: s.floorY - p.radius,
       vy: 0,
       gravity: 0,
       vx: (s.player.x >= p.x ? 1 : -1) * 55 * s.boss.scaling.speedMult,
@@ -363,7 +363,15 @@ export function onHazardLand(s: BattleState, p: Projectile): void {
       isSpinBounceable: true,
     });
   } else if (p.kind === 'coin_box') {
-    s.items.push({ id: s.nextId++, kind: 'coin', x: p.x, y: FLOOR_Y - 4, vy: -120, grounded: false, age: 0 });
+    s.items.push({
+      id: s.nextId++,
+      kind: 'coin',
+      x: p.x,
+      y: s.floorY - 4,
+      vy: -120,
+      grounded: false,
+      age: 0,
+    });
     s.events.push({ type: 'item_spawn', kind: 'coin' });
   } else if (p.kind === 'espresso') {
     zone(c, 'puddle', p.x - 17, 34, 5, 0.25, 3.5);

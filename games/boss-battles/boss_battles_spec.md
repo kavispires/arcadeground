@@ -122,7 +122,7 @@ Keep the entire simulation in a **pure, headless TypeScript engine** with zero R
 ### Logical Canvas & Arena
 
 - **Logical canvas:** `480` by `270 px` (`16:9` widescreen retro ratio, scaled responsively with crisp `image-rendering: pixelated` or `2x` DPR backing). Portrait phones display a letterboxed view with a "rotate your phone" hint.
-- **Single-screen boss room:** Playable interior `x ∈ [16, 464]`, `y ∈ [36, 240]` (`FLOOR_Y = 240`, `16 px` solid side walls, `36 px` top HUD bar).
+- **Single-screen boss room:** Playable interior `x ∈ [16, 464]`, `y ∈ [36, 240]` (`FLOOR_Y = 240`, `16 px` solid side walls, `36 px` top HUD bar). The Chaos Castle raises its floor to `y = 222` (`arenaFloorY`) so fighters stand on the painted bridge walkway.
 - **Shared `td-fliperama` modules to reuse:** `shared/gamepad.ts`, `shared/useGamepadMenu.ts`, `shared/music/` (`score.ts`, `synth.ts`, `midi.ts`), `shared/dogs.tsx` (`shared/assets/dogs/dog-1..4.png`), `shared/ui/` (`kit.tsx`, `controls.tsx`, `CalloutBurst.tsx`, `theme.css`), and `shared/HubLink.tsx`.
 
 ### Suggested Folder Structure

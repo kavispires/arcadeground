@@ -310,6 +310,8 @@ export type BattleState = {
   phaseTimer: number;
   hitstop: number;
   arena: ArenaId;
+  /** The arena's floor (`arenaFloorY`): FLOOR_Y everywhere except the Chaos Castle. */
+  floorY: number;
   player: PlayerState;
   boss: BossState;
   projectiles: Projectile[];
@@ -317,7 +319,7 @@ export type BattleState = {
   platforms: Platform[];
   block: QBlock | null;
   items: Item[];
-  /** Water surface y (FLOOR_Y + 8 = dry) and where it is heading. */
+  /** Water surface y (floorY + 8 = dry) and where it is heading. */
   tide: { level: number; target: number; speed: number };
   /** Final boss Phase 5: x where the barrier blocks the axe alcove (null when down or absent). */
   barrierX: number | null;

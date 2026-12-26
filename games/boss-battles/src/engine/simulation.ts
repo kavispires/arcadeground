@@ -27,6 +27,7 @@ import {
   ARENA_LEFT,
   ARENA_RIGHT,
   ARENA_TOP,
+  arenaFloorY,
   BONUS_POINTS,
   COLLAPSE_TIME,
   COYOTE_TIME,
@@ -101,11 +102,15 @@ const ITEM_SIZE = 12;
 /** Items pop up out of the block before they can be collected. */
 const ITEM_PICKUP_DELAY = 0.3;
 
-export function createPlayer(heroId: BattleConfig['heroId'], tier: PowerTier = 'big'): PlayerState {
+export function createPlayer(
+  heroId: BattleConfig['heroId'],
+  tier: PowerTier = 'big',
+  floorY = FLOOR_Y,
+): PlayerState {
   return {
     heroId,
     x: PLAYER_START_X,
-    y: FLOOR_Y,
+    y: floorY,
     vx: 0,
     vy: 0,
     facing: 1,
@@ -132,7 +137,9 @@ export function createPlayer(heroId: BattleConfig['heroId'], tier: PowerTier = '
 }
 
 export function createBattle(config: BattleConfig): BattleState {
-  const boss = createBoss(config.bossId, config.slot);
+  const arena = scriptFor(config.bossId).arena;
+  const floorY = arenaFloorY(arena);
+  const boss = createBoss(config.bossId, config.slot, floorY);
   const s: BattleState = {
     config,
     rngState: config.seed | 0,
@@ -141,15 +148,16 @@ export function createBattle(config: BattleConfig): BattleState {
     phase: 'intro',
     phaseTimer: 0,
     hitstop: 0,
-    arena: scriptFor(config.bossId).arena,
-    player: createPlayer(config.heroId),
+    arena,
+    floorY,
+    player: createPlayer(config.heroId, 'big', floorY),
     boss,
     projectiles: [],
     zones: [],
     platforms: [],
     block: null,
     items: [],
-    tide: { level: FLOOR_Y + 12, target: FLOOR_Y + 12, speed: 16 },
+    tide: { level: floorY + 12, target: floorY + 12, speed: 16 },
     barrierX: null,
     axe: null,
     lavaRight: ARENA_LEFT,
@@ -331,7 +339,7 @@ function stepPlayer(s: BattleState, input: InputState, dt: number): void {
         p.grounded = false;
         p.platformId = null;
       }
-    } else p.y = FLOOR_Y;
+    } else p.y = s.floorY;
   } else {
     const held = input.jumpHeld || input.spinHeld;
     if (p.vy < 0 && !held) p.jumpCut = true;
@@ -350,7 +358,7 @@ function stepPlayer(s: BattleState, input: InputState, dt: number): void {
           break;
         }
       }
-      if (!p.grounded && p.y >= FLOOR_Y) land(s, FLOOR_Y, null);
+      if (!p.grounded && p.y >= s.floorY) land(s, s.floorY, null);
     }
   }
 
@@ -434,7 +442,7 @@ export function damageBoss(
 function startBossDown(s: BattleState): void {
   s.phase = 'boss_down';
   s.phaseTimer = 0;
-  s.tide.target = FLOOR_Y + 8;
+  s.tide.target = s.floorY + 8;
 }
 
 function winBattle(s: BattleState): void {
@@ -545,8 +553,8 @@ function stepBlockAndItems(s: BattleState, dt: number): void {
         item.grounded = true;
       }
     }
-    if (item.y >= FLOOR_Y) {
-      item.y = FLOOR_Y;
+    if (item.y >= s.floorY) {
+      item.y = s.floorY;
       item.grounded = true;
     }
   }
@@ -582,9 +590,9 @@ function stepDefeatedBoss(s: BattleState, dt: number): void {
     b.y += b.vy * dt;
     return;
   }
-  if (b.y < FLOOR_Y) {
+  if (b.y < s.floorY) {
     b.vy = Math.min(400, b.vy + 900 * dt);
-    b.y = Math.min(FLOOR_Y, b.y + b.vy * dt);
+    b.y = Math.min(s.floorY, b.y + b.vy * dt);
   }
 }
 
@@ -680,7 +688,7 @@ function interactions(s: BattleState): void {
   }
 
   // High tide: standing in the water hurts (and pops you up toward the boards).
-  if (s.tide.level < FLOOR_Y - 4 && p.grounded && p.platformId === null && p.y > s.tide.level + 2) {
+  if (s.tide.level < s.floorY - 4 && p.grounded && p.platformId === null && p.y > s.tide.level + 2) {
     if (hurtPlayer(s)) {
       p.vy = -260;
       p.grounded = false;

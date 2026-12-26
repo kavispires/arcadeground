@@ -22,7 +22,6 @@ import {
   CELL_WORLD,
   COLLAPSE_TIME,
   FINAL_BOSS_SCALE,
-  FLOOR_Y,
   HEADROOM,
   INTRO_TIME,
   INVULN_TIME,
@@ -235,7 +234,7 @@ export class BattleRenderer {
         case 'slam':
           this.kick(3, 0.25, reducedMotion);
           for (let i = 0; i < 6; i++)
-            this.burst(e.x + (i - 3) * 14, FLOOR_Y, 1, 'rgba(255,255,255,0.6)', 30, 'dot', 0.4);
+            this.burst(e.x + (i - 3) * 14, s.floorY, 1, 'rgba(255,255,255,0.6)', 30, 'dot', 0.4);
           break;
         case 'teleport':
           this.burst(e.fromX, e.fromY - 20, 10, '#fb923c', 90, 'star', 0.5);
@@ -283,7 +282,7 @@ export class BattleRenderer {
           this.burst(e.x, e.y, 28, color, 220, 'shard', 1.1);
           this.burst(e.x, e.y, 18, '#fde047', 200, 'star', 1.2);
           if (e.style === 'poof') this.smoke(e.x, e.y, 10, 34);
-          else if (e.style === 'blast_off') this.smoke(e.x, FLOOR_Y - 6, 5, 22);
+          else if (e.style === 'blast_off') this.smoke(e.x, s.floorY - 6, 5, 22);
           break;
         }
         case 'collapse':
@@ -395,12 +394,12 @@ export class BattleRenderer {
       const thud = BOSS_DOWN_STAGGER + BOSS_DOWN_EXIT * 0.4;
       if (prev < thud && tDown >= thud) {
         this.kick(6, 0.35, reducedMotion);
-        this.smoke(b.x - b.facing * size * 0.35, FLOOR_Y - 4, 8, 20);
-        this.burst(b.x - b.facing * size * 0.35, FLOOR_Y - 2, 12, '#d6d3d1', 120, 'dot', 0.6);
+        this.smoke(b.x - b.facing * size * 0.35, s.floorY - 4, 8, 20);
+        this.burst(b.x - b.facing * size * 0.35, s.floorY - 2, 12, '#d6d3d1', 120, 'dot', 0.6);
       }
       const sink = BOSS_DOWN_STAGGER + BOSS_DOWN_EXIT * 0.55;
       if (tDown > sink && tDown < BOSS_DOWN_STAGGER + BOSS_DOWN_EXIT && Math.random() < 0.4)
-        this.burst(b.x - b.facing * size * 0.35, FLOOR_Y - 1, 1, '#a8a29e', 60, 'dot', 0.4);
+        this.burst(b.x - b.facing * size * 0.35, s.floorY - 1, 1, '#a8a29e', 60, 'dot', 0.4);
     }
   }
 
@@ -462,7 +461,8 @@ export class BattleRenderer {
     ctx.translate(0, HEADROOM);
     drawArena(ctx, s, t, reducedMotion);
     this.drawCollapseFloor(ctx, s);
-    for (const z of s.zones) if (z.kind !== 'wave' && z.kind !== 'lava') drawZone(ctx, z, t, reducedMotion);
+    for (const z of s.zones)
+      if (z.kind !== 'wave' && z.kind !== 'lava') drawZone(ctx, z, t, reducedMotion, s.floorY);
     for (const pl of s.platforms) drawPlatform(ctx, pl);
     if (s.axe)
       this.drawItemFrame(
@@ -474,13 +474,14 @@ export class BattleRenderer {
         0,
         reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(t * 6),
       );
-    if (s.barrierX !== null) drawBarrier(ctx, s.barrierX, t, reducedMotion);
+    if (s.barrierX !== null) drawBarrier(ctx, s.barrierX, s.floorY, t, reducedMotion);
     this.drawItems(ctx, s, t);
     this.drawBlock(ctx, s, t, reducedMotion);
     this.drawBoss(ctx, s, frameDt, paused, reducedMotion);
     this.drawPlayer(ctx, s.player, s, t, paused, reducedMotion);
     for (const p of s.projectiles) this.drawProjectile(ctx, p);
-    for (const z of s.zones) if (z.kind === 'wave' || z.kind === 'lava') drawZone(ctx, z, t, reducedMotion);
+    for (const z of s.zones)
+      if (z.kind === 'wave' || z.kind === 'lava') drawZone(ctx, z, t, reducedMotion, s.floorY);
     drawTide(ctx, s, t, reducedMotion);
     this.drawParticles(ctx);
     if (this.roll) this.drawRoll(ctx, s.boss, this.roll.value);
@@ -741,7 +742,7 @@ export class BattleRenderer {
     ctx.save();
     if (clipToFloor) {
       ctx.beginPath();
-      ctx.rect(ARENA_LEFT - 200, -200, ARENA_RIGHT - ARENA_LEFT + 400, FLOOR_Y + 200);
+      ctx.rect(ARENA_LEFT - 200, -200, ARENA_RIGHT - ARENA_LEFT + 400, s.floorY + 200);
       ctx.clip();
     }
     if (invuln) ctx.globalAlpha = 0.65;
@@ -935,9 +936,9 @@ export class BattleRenderer {
       const local = Math.max(0, k * 1.6 - order);
       if (local <= 0) continue;
       ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(x, FLOOR_Y, 16, 12);
+      ctx.fillRect(x, s.floorY, 16, 12);
       ctx.fillStyle = '#6b7280';
-      ctx.fillRect(x + 1, FLOOR_Y + local * local * 200, 14, 8);
+      ctx.fillRect(x + 1, s.floorY + local * local * 200, 14, 8);
     }
   }
 
@@ -1006,7 +1007,7 @@ export class BattleRenderer {
 
 /** Ground height under (x, y): the floor or a platform top just below. */
 function groundBelow(s: BattleState, x: number, y: number): number {
-  let best = FLOOR_Y;
+  let best = s.floorY;
   for (const pl of s.platforms) {
     if (Math.abs(x - pl.x) <= pl.w / 2 && pl.y >= y - 1 && pl.y < best) best = pl.y;
   }

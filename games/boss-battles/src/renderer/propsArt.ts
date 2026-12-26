@@ -28,14 +28,14 @@ export function platformRect(pl: PlatformShape): { x: number; y: number; w: numb
 }
 
 /** Where a zone's cell is drawn in the world (floor effects hug the floor line). */
-export function zoneRect(z: ZoneShape): { x: number; y: number; w: number; h: number } {
+export function zoneRect(z: ZoneShape, floor = FLOOR_Y): { x: number; y: number; w: number; h: number } {
   switch (z.kind) {
     case 'puddle':
-      return { x: z.x, y: FLOOR_Y - 5, w: z.w, h: 8 };
+      return { x: z.x, y: floor - 5, w: z.w, h: 8 };
     case 'tremor':
-      return { x: z.x, y: FLOOR_Y - 4, w: z.w, h: 4 };
+      return { x: z.x, y: floor - 4, w: z.w, h: 4 };
     case 'lava':
-      return { x: z.x, y: z.y, w: z.w, h: FLOOR_Y + 20 - z.y };
+      return { x: z.x, y: z.y, w: z.w, h: floor + 20 - z.y };
     default:
       return { x: z.x, y: z.y, w: z.w, h: z.h };
   }
@@ -130,7 +130,13 @@ export function paintPlatformCode(ctx: Ctx2D, pl: PlatformShape, bottom = FLOOR_
 }
 
 /** The code drawing of a zone (warning outline or active effect). */
-export function paintZoneCode(ctx: Ctx2D, z: ZoneShape, t: number, reducedMotion: boolean): void {
+export function paintZoneCode(
+  ctx: Ctx2D,
+  z: ZoneShape,
+  t: number,
+  reducedMotion: boolean,
+  floor = FLOOR_Y,
+): void {
   const warning = z.age < z.warn;
   const blink = reducedMotion ? 1 : Math.floor(t * 10) % 2;
   switch (z.kind) {
@@ -154,12 +160,12 @@ export function paintZoneCode(ctx: Ctx2D, z: ZoneShape, t: number, reducedMotion
       break;
     case 'tremor':
       ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.fillRect(z.x, FLOOR_Y - 2, z.w, 2);
+      ctx.fillRect(z.x, floor - 2, z.w, 2);
       break;
     case 'puddle':
       ctx.fillStyle = warning ? 'rgba(120,53,15,0.4)' : 'rgba(161,98,7,0.85)';
       ctx.beginPath();
-      ctx.ellipse(z.x + z.w / 2, FLOOR_Y - 1, z.w / 2, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(z.x + z.w / 2, floor - 1, z.w / 2, 3, 0, 0, Math.PI * 2);
       ctx.fill();
       break;
     case 'spotlight': {
@@ -204,12 +210,12 @@ export function paintZoneCode(ctx: Ctx2D, z: ZoneShape, t: number, reducedMotion
       break;
     }
     case 'lava': {
-      const g = ctx.createLinearGradient(0, z.y, 0, FLOOR_Y + 20);
+      const g = ctx.createLinearGradient(0, z.y, 0, floor + 20);
       g.addColorStop(0, '#fde047');
       g.addColorStop(0.4, '#f97316');
       g.addColorStop(1, '#7f1d1d');
       ctx.fillStyle = g;
-      ctx.fillRect(z.x, z.y, z.w, FLOOR_Y + 20 - z.y);
+      ctx.fillRect(z.x, z.y, z.w, floor + 20 - z.y);
       ctx.fillStyle = 'rgba(253,224,71,0.7)';
       for (let i = 0; i < 4; i++) {
         const bx = z.x + ((i * 11 + (reducedMotion ? 0 : t * 9)) % z.w);

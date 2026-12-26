@@ -84,7 +84,7 @@ const sparkDouble: MoveDef = {
 
 const lumber: MoveDef = {
   id: 'lumber',
-  to: (c) => ({ x: clampX(c.p.x - towardPlayer(c) * 110, 50), y: FLOOR_Y, peak: 20, time: 0.8 }),
+  to: (c) => ({ x: clampX(c.p.x - towardPlayer(c) * 110, 50), y: c.s.floorY, peak: 20, time: 0.8 }),
   telegraph: 0.1,
   duration: 0.1,
   opening: 0.2,
@@ -101,9 +101,9 @@ const soundwave: MoveDef = {
         kind: 'soundwave',
         behavior: 'grow',
         x: c.b.x + c.b.facing * 20,
-        y: Math.min(c.b.y, FLOOR_Y) - 34,
+        y: Math.min(c.b.y, c.s.floorY) - 34,
         vx: 125 * c.b.facing * speed(c),
-        vy: aimVy(c, c.b.x, Math.min(c.b.y, FLOOR_Y) - 34, 125 * speed(c)),
+        vy: aimVy(c, c.b.x, Math.min(c.b.y, c.s.floorY) - 34, 125 * speed(c)),
         radius: 5,
         amp: 14,
         ttl: 5,
@@ -130,7 +130,7 @@ const hatTeleport: MoveDef = {
 
 const d20Pound: MoveDef = {
   id: 'd20_pound',
-  to: (c) => ({ x: clampX(c.p.x, 60), y: FLOOR_Y, peak: 90, time: 0.9 }),
+  to: (c) => ({ x: clampX(c.p.x, 60), y: c.s.floorY, peak: 90, time: 0.9 }),
   telegraph: 0.3,
   duration: 0.3,
   opening: 1.3,
@@ -153,8 +153,8 @@ const parasolSplash: MoveDef = {
     c.b.y += 48 * speed(c) * dt;
     c.b.x = clampX(c.b.x + towardPlayer(c) * 36 * speed(c) * dt, 50);
     every(t, dt, 0.3, 0.55, 6, () => lob(c, 'splash', c.b.x, chestY(c.b), clampX(c.p.x), 30, { radius: 6 }));
-    if (c.b.y >= FLOOR_Y) {
-      c.b.y = FLOOR_Y;
+    if (c.b.y >= c.s.floorY) {
+      c.b.y = c.s.floorY;
       c.b.memo.air = 0;
       return true;
     }
@@ -190,7 +190,7 @@ const ballsAndRings: MoveDef = {
           kind: 'ring',
           behavior: 'skim',
           x: c.b.x + c.b.facing * 18,
-          y: FLOOR_Y - 5,
+          y: c.s.floorY - 5,
           vx: 220 * c.b.facing * s,
           radius: 5,
           ttl: 4,
@@ -300,8 +300,8 @@ const swoop: MoveDef = {
   tick: (c, _t, dt) => {
     const b = c.b;
     b.x += Math.sign(b.memo.swoopX - b.x) * Math.min(Math.abs(b.memo.swoopX - b.x), 160 * speed(c) * dt);
-    b.y = Math.min(FLOOR_Y - 4, b.y + 260 * speed(c) * dt);
-    return b.y >= FLOOR_Y - 4;
+    b.y = Math.min(c.s.floorY - 4, b.y + 260 * speed(c) * dt);
+    return b.y >= c.s.floorY - 4;
   },
 };
 
@@ -311,7 +311,7 @@ const MEDLEY: MoveDef[] = [
   soccerVolley,
   sparkDouble,
   soundwave,
-  { ...d20Pound, to: (c) => ({ x: clampX(c.p.x, 90), y: FLOOR_Y, peak: 90, time: 0.9 }) },
+  { ...d20Pound, to: (c) => ({ x: clampX(c.p.x, 90), y: c.s.floorY, peak: 90, time: 0.9 }) },
   {
     id: 'splash_burst',
     telegraph: 0.4,
@@ -408,7 +408,7 @@ export const FINAL_BOSS: BossScript = {
     const b = c.b;
     if (b.phase === 3 && c.s.phase === 'fighting') {
       b.memo.tideT = ((b.memo.tideT ?? 0) + dt) % 10;
-      c.s.tide.target = b.memo.tideT < 6.5 ? FLOOR_Y - 14 : FLOOR_Y + 12;
+      c.s.tide.target = b.memo.tideT < 6.5 ? c.s.floorY - 14 : c.s.floorY + 12;
     }
     if (b.phase === 5 && s5(c)) b.x = Math.max(c.s.lavaRight + 24, Math.min(BARRIER_X - 24, b.x));
     if (
@@ -448,7 +448,7 @@ export function setupFinalPhase(c: Ctx, phase: number): void {
   }
   if (phase === 4) {
     s.platforms = [];
-    s.tide.target = FLOOR_Y + 12;
+    s.tide.target = c.s.floorY + 12;
     b.inClownCar = true;
     b.memo.fly = 1;
     b.memo.air = 0;
@@ -458,16 +458,16 @@ export function setupFinalPhase(c: Ctx, phase: number): void {
   }
   if (phase === 5) {
     s.platforms = [];
-    s.tide.target = FLOOR_Y + 12;
-    s.tide.level = FLOOR_Y + 12;
+    s.tide.target = c.s.floorY + 12;
+    s.tide.level = c.s.floorY + 12;
     b.inClownCar = false;
     b.memo.fly = 0;
     b.width = 38;
     b.height = 52;
-    b.memo.air = b.y < FLOOR_Y - 0.5 ? 1 : 0;
+    b.memo.air = b.y < c.s.floorY - 0.5 ? 1 : 0;
     s.lavaRight = ARENA_LEFT + LAVA_WIDTH;
     s.barrierX = BARRIER_X;
-    s.axe = { x: AXE_X, y: FLOOR_Y };
+    s.axe = { x: AXE_X, y: c.s.floorY };
     zone(c, 'lava', ARENA_LEFT, LAVA_WIDTH, 10, 0, Number.POSITIVE_INFINITY);
     b.x = Math.max(LEFT + 20, Math.min(BARRIER_X - 40, b.x));
   }

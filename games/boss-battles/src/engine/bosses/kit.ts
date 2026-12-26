@@ -1,5 +1,5 @@
 /** Shared building blocks for boss scripts: move definitions, hops, hazards and zones. */
-import { ARENA_LEFT, ARENA_RIGHT, FLOOR_Y, PROJECTILE_GRAVITY } from '../constants';
+import { ARENA_LEFT, ARENA_RIGHT, PROJECTILE_GRAVITY } from '../constants';
 import { makeProjectile, type ProjectileInit } from '../projectiles';
 import { extraBurst } from '../scaling';
 import type {
@@ -96,7 +96,7 @@ export function floorShot(
     kind,
     behavior: 'roll',
     x: c.b.x + dir * (c.b.width / 2),
-    y: FLOOR_Y - radius,
+    y: c.s.floorY - radius,
     vx: vx * dir * speed(c),
     radius,
     ttl: 6,
@@ -117,7 +117,7 @@ export function lob(
   const g = PROJECTILE_GRAVITY * 0.7;
   const vy = -Math.sqrt(2 * g * Math.max(10, rise));
   const up = -vy / g;
-  const down = Math.sqrt((2 * Math.max(1, FLOOR_Y - (y - rise))) / g);
+  const down = Math.sqrt((2 * Math.max(1, c.s.floorY - (y - rise))) / g);
   const flight = (up + down) / speed(c);
   return hazard(c, {
     kind,
@@ -165,7 +165,7 @@ export function zone(
   warn: number,
   ttl: number,
   vx = 0,
-  y = FLOOR_Y - h,
+  y = c.s.floorY - h,
 ): Zone {
   const z: Zone = { id: c.s.nextId++, kind, x, y, w, h, warn, ttl, vx, age: 0 };
   c.s.zones.push(z);
@@ -185,7 +185,7 @@ export function shockwaves(c: Ctx, vx = 190): void {
       kind: 'shockwave',
       behavior: 'shockwave',
       x: c.b.x + dir * (c.b.width / 2 + 4),
-      y: FLOOR_Y - 6,
+      y: c.s.floorY - 6,
       vx: vx * dir * speed(c),
       radius: 6,
       ttl: 3,
@@ -284,5 +284,5 @@ export function chain(a: MoveDef, b: MoveDef): MoveDef {
 
 /** Lands the boss on the floor when an attack leaves it airborne. */
 export function floorTarget(c: Ctx): Target {
-  return { x: clampX(c.b.x), y: FLOOR_Y, peak: 10, time: 0.45 };
+  return { x: clampX(c.b.x), y: c.s.floorY, peak: 10, time: 0.45 };
 }

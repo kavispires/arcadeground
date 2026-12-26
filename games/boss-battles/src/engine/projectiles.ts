@@ -4,14 +4,7 @@
  */
 import type { ProjectileKind } from './characters';
 import { CHARACTERS } from './characters';
-import {
-  ARENA_LEFT,
-  ARENA_RIGHT,
-  D20_CRIT_CHANCE,
-  FLOOR_Y,
-  PROJECTILE_GRAVITY,
-  SHOT_DAMAGE,
-} from './constants';
+import { ARENA_LEFT, ARENA_RIGHT, D20_CRIT_CHANCE, PROJECTILE_GRAVITY, SHOT_DAMAGE } from './constants';
 import { pick, random } from './prng';
 import type { BattleState, CharacterId, Facing, Projectile, ProjectileBehavior } from './types';
 
@@ -142,7 +135,7 @@ export function spawnPlayerShot(
       if (grounded) {
         makeProjectile(s, {
           ...base,
-          y: FLOOR_Y - 4,
+          y: s.floorY - 4,
           behavior: 'skim',
           vx: 260 * facing,
           radius: 5,
@@ -262,7 +255,7 @@ export function stepProjectile(
       p.vy += p.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      const floor = FLOOR_Y - p.radius;
+      const floor = s.floorY - p.radius;
       if (
         p.y >= floor &&
         (p.gravity > 0 || behavior === 'roll' || behavior === 'shockwave' || behavior === 'walker')
@@ -321,7 +314,7 @@ export function stepProjectile(
       p.dead = true;
     }
   }
-  if (p.y > FLOOR_Y + 30 || p.y < -60) p.dead = true;
+  if (p.y > s.floorY + 30 || p.y < -60) p.dead = true;
 }
 
 /**
