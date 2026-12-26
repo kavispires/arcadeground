@@ -1,7 +1,7 @@
 import { DEMO_TEXT } from '@shared/demo';
 import { useLanguage, useTranslation } from '@shared/i18n';
 import { ControlsLine, ControlsTable } from '@shared/ui/controls';
-import { Logo, MenuButton, Overlay, PauseMenu, Screen, SettingsButton } from '@shared/ui/kit';
+import { MenuButton, Overlay, PauseMenu, Screen, SettingsButton, TitleBackdrop } from '@shared/ui/kit';
 import clsx from 'clsx';
 import {
   ArrowRight,
@@ -66,6 +66,9 @@ interface TitleProps {
   onPartyMode?: (on: boolean) => void;
 }
 
+/** The title-screen poster (also the hub card), preloaded in `main.tsx`. */
+export const POSTER_URL = `${import.meta.env.BASE_URL}josistas/poster.jpg`;
+
 export function TitleScreen(props: TitleProps) {
   const { save } = props;
   const { roster } = save;
@@ -76,22 +79,11 @@ export function TitleScreen(props: TitleProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const won = roster.clearedStages.includes(BOSS_STAGE);
   return (
-    <Screen className="justify-center">
-      <div className="flex flex-col items-center gap-2">
-        <Trophy
-          className="size-12 text-accent-bright drop-shadow-[0_0_18px_rgba(250,204,21,0.6)]"
-          aria-hidden="true"
-        />
-        <Logo>{text.gameTitle}</Logo>
-        <p className="text-center text-sm font-semibold tracking-[0.25em] text-white/80 uppercase">
-          {t.tagline}
-        </p>
-      </div>
-      <div className="flex flex-wrap justify-center gap-1" aria-hidden="true">
-        {roster.activeSquadIds.map((id) => (
-          <Portrait key={id} id={id} size={56} />
-        ))}
-      </div>
+    <Screen className="relative isolate justify-end pb-6 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:pb-3">
+      {/* The poster carries the logo (mid-image): crop from the bottom so it lands above the menu. */}
+      <TitleBackdrop src={POSTER_URL} crop="object-[50%_100%] [@media(max-height:520px)]:object-[50%_70%]" />
+      <h1 className="sr-only">{text.gameTitle}</h1>
+      <p className="sr-only">{t.tagline}</p>
       <div className="flex w-full max-w-sm flex-col gap-3">
         <MenuButton primary autoFocus onClick={props.onLeague}>
           <span className="inline-flex items-center gap-2">

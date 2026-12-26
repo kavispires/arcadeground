@@ -7,10 +7,11 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { josistasText } from './i18n/text';
 import { SPRITE_SHEET_URLS } from './renderer/spriteBank';
+import { POSTER_URL } from './ui/Menus';
 import './index.css';
 
 /** Every image the game draws, fetched behind the loading screen so no art pops in mid-game. */
-const ASSET_URLS = [...SPRITE_SHEET_URLS, ...DOG_IMAGE_URLS];
+const ASSET_URLS = [...SPRITE_SHEET_URLS, ...DOG_IMAGE_URLS, POSTER_URL];
 
 applyDocumentLanguage();
 watchControlInput();

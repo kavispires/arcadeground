@@ -92,7 +92,8 @@
 >   - **Teaching:** How to play has a Colour balls section; stage 1 shows "Collect 3 colours!" with the A glyph on
 >     its first colour ball; collect beats show A in the cue line / table cue, plus an A prompt in the HUD (and beside
 >     South when no collect beat is cued) while it is collectable.
-> - **Title screen** uses the shared `Logo` (no poster art).
+> - **Title screen** shows the poster (`public/josistas/poster.jpg`, also the hub card) behind the menu via the shared
+>   `TitleBackdrop`; its painted logo replaces the text title (kept for screen readers).
 > - **Surprises:** "Who are you?" lists names only (3×3, alphabetical, like the other games). League stages have
 >   host-free names (EN / PT): 1 Bakery Corner Kickoff / Pontapé da Padaria, 2 Festa Junina by Lanternlight /
 >   Arraiá à Luz de Lampião, 3 Beach Kiosk Open / Aberto do Quiosque da Praia, 4 LAN House Invitational / Torneio
