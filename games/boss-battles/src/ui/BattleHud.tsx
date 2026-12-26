@@ -23,7 +23,7 @@ export function BossBar({ hud }: { hud: HudSnapshot }) {
   const totalHits = Math.round(hud.bossMaxHp / SUB_HP_PER_HIT);
   const rage = hud.isFinal ? hud.bossPhase >= 5 : hud.bossPhase >= 3;
   return (
-    <div className="flex flex-col items-end gap-0.5">
+    <div className="flex flex-col items-end gap-1">
       <meter
         className="sr-only"
         aria-label={t.bossHealth(hitsLeft, totalHits)}
@@ -31,7 +31,7 @@ export function BossBar({ hud }: { hud: HudSnapshot }) {
         max={hud.bossMaxHp}
         value={hud.bossHp}
       />
-      <div className="flex items-baseline gap-2 text-[clamp(9px,2.2cqw,14px)] leading-none font-black [text-shadow:0_1px_2px_#000]">
+      <div className="flex items-baseline gap-2 text-[clamp(11px,3.2cqw,28px)] leading-none font-black [text-shadow:0_2px_3px_#000]">
         <span style={{ color: boss.color }} className="brightness-150">
           {boss.name}
         </span>
@@ -39,20 +39,24 @@ export function BossBar({ hud }: { hud: HudSnapshot }) {
       </div>
       <div
         className={clsx(
-          'flex gap-1 rounded-md bg-black/55 p-1',
+          'flex gap-2 rounded-lg bg-black/55 p-2',
           rage && (hud.isFinal ? 'bb-rainbow' : 'bb-pulse'),
         )}
       >
         {Array.from({ length: hud.maxPhases }, (_, pod) => {
           const podHp = Math.max(0, Math.min(POD_HP, hud.bossHp - pod * POD_HP));
           return (
-            <div key={pod} className="flex gap-px rounded-sm bg-white/10 p-px">
+            <div key={pod} className="flex gap-0.5 rounded bg-white/10 p-0.5">
               {Array.from({ length: HITS_PER_PHASE }, (_, square) => {
                 const fill = Math.max(0, Math.min(SUB_HP_PER_HIT, podHp - square * SUB_HP_PER_HIT));
                 return (
                   <div
                     key={square}
-                    className="flex h-[clamp(6px,1.6cqw,11px)] w-[clamp(10px,2.6cqw,18px)] gap-px bg-black/60 p-px"
+                    className={clsx(
+                      'flex h-[clamp(8px,2.4cqw,22px)] gap-px bg-black/60 p-0.5',
+                      // The castle boss's 5 pods get narrower squares so the bar never meets the hero panel.
+                      hud.maxPhases > 3 ? 'w-[clamp(9px,2.2cqw,24px)]' : 'w-[clamp(14px,3.8cqw,36px)]',
+                    )}
                   >
                     {Array.from({ length: SUB_HP_PER_HIT }, (_, tick) => (
                       <span
@@ -79,8 +83,8 @@ export function HeroPanel({ hud }: { hud: HudSnapshot }) {
   const t = useTranslation(bossBattlesText).hud;
   const hero = CHARACTERS[hud.heroId];
   return (
-    <div className="flex flex-col gap-0.5 text-[clamp(9px,2.2cqw,14px)] leading-none font-black [text-shadow:0_1px_2px_#000]">
-      <div className="flex items-center gap-1.5">
+    <div className="flex flex-col gap-1 text-[clamp(11px,3.2cqw,28px)] leading-none font-black [text-shadow:0_2px_3px_#000]">
+      <div className="flex items-center gap-2">
         <span style={{ color: hero.color }} className="brightness-150">
           {hero.name}
         </span>

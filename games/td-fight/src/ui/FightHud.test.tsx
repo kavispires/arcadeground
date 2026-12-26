@@ -20,7 +20,7 @@ describe('SpecialCallouts', () => {
     const [left, right] = screen.getAllByRole('status');
     expect(left.textContent).toBe('Impatient Kick!');
     expect(left.dataset.side).toBe('left');
-    expect(left.className).toContain('top-[92px]');
+    expect(left.className).toContain('top-[108px]');
     expect(right.textContent).toBe('Volt Bolt!');
     expect(right.dataset.side).toBe('right');
   });
