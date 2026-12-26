@@ -100,7 +100,7 @@ export const PAO_HOVER_TIME = 0.6;
 export const PAO_MIN_FLIGHT = 0.8;
 /** No Pão de Queijo before this much race time, and none for this long after one lands. */
 export const PAO_MIN_RACE_TIME = 20;
-export const PAO_COOLDOWN = 15;
+export const PAO_COOLDOWN = 12;
 /** The leader's HUD warning and alarm start this long before impact. */
 export const PAO_WARNING_TIME = 2;
 export const PAO_BLAST_RADIUS = 26;
@@ -125,6 +125,8 @@ export const ROJAO_RELEASE_INVULN = 1;
 /** CPU rubber-banding bounds and the final stretch where it switches off. */
 /** CPU racers' pace on top of their per-kart skill (tuned up ~15% after launch: they were too easy). */
 export const CPU_PACE_BONUS = 1.15;
+/** Kafladidristemarmaris's pace in the Rainbow Showdown (raised 20% from 1.0: he was easy to beat). */
+export const BOSS_PACE = 1.2;
 export const RUBBER_BAND_MIN = 0.92;
 export const RUBBER_BAND_MAX = 1.06;
 export const RUBBER_BAND_OFF_FRACTION = 0.85;

@@ -11,6 +11,7 @@ import {
   VIEW_WIDTH,
 } from '../engine/constants';
 import { hazardPosition } from '../engine/items';
+import { BOSS_ID } from '../engine/racers';
 import { humanKart, trackOf } from '../engine/simulation';
 import { lanePoint, type Track } from '../engine/tracks';
 import type { GameEvent, KartState, Projectile, RaceState } from '../engine/types';
@@ -48,6 +49,8 @@ type Particle = {
 };
 
 const MAX_PARTICLES = 96;
+/** Kafladidristemarmaris's kart is drawn 25% bigger (on top of the boss's own 1.35× in the Showdown); the hitbox is unchanged. */
+const KAFLA_SPRITE_SCALE = 1.25;
 
 export type RenderOptions = { reducedMotion: boolean };
 
@@ -354,7 +357,10 @@ export class RaceRenderer {
     const rojao = k.rojaoTimer > 0;
     if (rojao) z += 4 + Math.sin(this.time * 30) * 0.6;
     if (k.rescueTimer > 0) z += Math.sin(Math.min(1, (1.3 - k.rescueTimer) / 0.5) * Math.PI * 0.5) * 30;
-    const sizeMul = (k.shrinkTimer > 0 ? 0.6 : 1) * (k.isBoss ? 1.35 : 1);
+    const sizeMul =
+      (k.shrinkTimer > 0 ? 0.6 : 1) *
+      (k.isBoss ? 1.35 : 1) *
+      (k.racerId === BOSS_ID ? KAFLA_SPRITE_SCALE : 1);
     if (k.rescueTimer <= 0 || z < 6) this.queueShadow(x, y, 6 * sizeMul);
     if (!project(this.cam, x, y, z, this.tmp) || this.tmp.depth > MAX_DRAW_DEPTH) return;
     const { sx, sy, depth, scale } = this.tmp;

@@ -40,7 +40,7 @@ import type { HazardDef, ItemType, KartState, Projectile, ProjectileKind, RaceSt
  * Roulette weights for ranks 1..8 (a field of N karts is mapped onto this 8-kart scale). Each item only
  * appears inside its classic placement window: Coin 1st–2nd, Banana 1st–5th, Green Shell 2nd–6th,
  * Red Shell 3rd–7th, Feather 3rd–6th, Mushroom 3rd–8th, Star 6th–8th, Lightning 7th–8th, Pão de Queijo
- * 6th–8th (~10% there, see `paoAllowed`) and Rojão 8th only (~25%).
+ * 6th–8th (~13% there, see `paoAllowed`) and Rojão 8th only (~30%).
  */
 export const ITEM_WEIGHTS: readonly (readonly (readonly [ItemType, number])[])[] = [
   [
@@ -79,21 +79,21 @@ export const ITEM_WEIGHTS: readonly (readonly (readonly [ItemType, number])[])[]
     ['feather', 1],
     ['mushroom', 3],
     ['star', 2],
-    ['pao_de_queijo', 1.1],
+    ['pao_de_queijo', 1.5],
   ],
   [
     ['red_shell', 3],
     ['mushroom', 3],
     ['star', 2],
     ['lightning', 1],
-    ['pao_de_queijo', 1],
+    ['pao_de_queijo', 1.4],
   ],
   [
     ['mushroom', 3],
     ['star', 2.5],
     ['lightning', 2],
-    ['pao_de_queijo', 1.25],
-    ['rojao', 3],
+    ['pao_de_queijo', 1.8],
+    ['rojao', 4],
   ],
 ];
 
@@ -105,7 +105,7 @@ export function rankOnEightScale(rank: number, count: number): number {
 
 /**
  * Whether the roulette may hand out a Pão de Queijo right now: never in Time Trial, not in the first
- * 20 s, never while one is flying, and not until 15 s after the last one landed.
+ * 20 s, never while one is flying, and not until 12 s after the last one landed.
  */
 export function paoAllowed(state: RaceState): boolean {
   if (state.config.mode === 'time_trial') return false;
@@ -113,8 +113,11 @@ export function paoAllowed(state: RaceState): boolean {
   return !state.projectiles.some((p) => p.kind === 'pao_de_queijo');
 }
 
+/** Catch-up items the leader can never get, whatever the roulette table or the enabled items say. */
+const NEVER_FOR_LEADER: readonly ItemType[] = ['pao_de_queijo', 'rojao'];
+
 /**
- * The roulette's item for a kart at `rank`, limited to the race's enabled items (Settings). When none of
+ * The roulette's item for a kart at `rank` (1st never gets a Pão de Queijo or a Rojão), limited to the race's enabled items (Settings). When none of
  * this rank's items is enabled, any enabled item can come up (evenly); null when nothing can right now
  * (e.g. only the Pão de Queijo is enabled and one is already flying), and the box gives nothing.
  */
@@ -124,6 +127,7 @@ export function rollItem(state: RaceState, rank: number): ItemType | null {
   const pao = paoAllowed(state);
   const enabled = state.config.items;
   const ok = (item: ItemType) =>
+    !(rank === 1 && NEVER_FOR_LEADER.includes(item)) &&
     !(item === 'pao_de_queijo' && !pao) &&
     !(item === 'rojao' && timeTrial) &&
     (!enabled || enabled.includes(item));
@@ -587,8 +591,11 @@ export function stepPickups(state: RaceState, dt: number): void {
     if (k.rouletteTimer <= 0) continue;
     k.rouletteTimer = Math.max(0, k.rouletteTimer - dt);
     if (k.rouletteTimer > 0 || !k.rouletteItem) continue;
-    const item = k.rouletteItem;
+    // Rolled further back, but took the lead while it spun: the leader gets a leader's item instead.
+    const item =
+      k.rank === 1 && NEVER_FOR_LEADER.includes(k.rouletteItem) ? rollItem(state, 1) : k.rouletteItem;
     k.rouletteItem = null;
+    if (!item) continue;
     state.events.push({ type: 'item_got', kartId: k.id, item });
     k.heldItem = item;
     k.itemCount = 0;

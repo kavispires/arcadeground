@@ -278,7 +278,7 @@ function rolls(state: RaceState, r: number, n = 400): Set<ItemType> {
 }
 
 describe('catch-up items', () => {
-  it('Pão de Queijo: rolled only after 20 s, never with one in flight, then 15 s after it lands', () => {
+  it('Pão de Queijo: rolled only after 20 s, never with one in flight, then 12 s after it lands', () => {
     const { state, track, me } = setup();
     state.time = PAO_MIN_RACE_TIME - 1;
     expect(rolls(state, 8).has('pao_de_queijo')).toBe(false);
@@ -298,6 +298,24 @@ describe('catch-up items', () => {
     expect(paoAllowed(state)).toBe(false);
     state.time += 0.1;
     expect(paoAllowed(state)).toBe(true);
+  });
+
+  it('1st place never gets either, even when only they are enabled or after taking the lead mid-roulette', () => {
+    const { state, me } = setup();
+    const leaderNever: ItemType[] = ['pao_de_queijo', 'rojao'];
+    state.time = 60;
+    state.config.items = ['pao_de_queijo', 'rojao', 'mushroom'];
+    for (const item of leaderNever) expect(rolls(state, 1).has(item)).toBe(false);
+    state.config.items = ['pao_de_queijo', 'rojao'];
+    expect(rolls(state, 1).size).toBe(0);
+
+    state.config.items = undefined;
+    me.rank = 1;
+    me.rouletteItem = 'rojao';
+    me.rouletteTimer = FIXED_DT;
+    stepPickups(state, FIXED_DT);
+    expect(me.heldItem).not.toBeNull();
+    expect(leaderNever).not.toContain(me.heldItem);
   });
 
   it('neither is ever rolled in Time Trial', () => {

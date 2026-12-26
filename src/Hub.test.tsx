@@ -54,7 +54,14 @@ describe('Hub', () => {
   });
 
   it('lists every visible game in a random order on each visit', () => {
-    const visible = ['Bia Pop!', 'Boss Battles', 'Escravos de Jó National League', 'Kabum!', 'TD Fight', 'TD Kart'];
+    const visible = [
+      'Bia Pop!',
+      'Boss Battles',
+      'Escravos de Jó National League',
+      'Kabum!',
+      'TD Fight',
+      'TD Kart',
+    ];
     const random = vi.spyOn(Math, 'random');
     random.mockReturnValue(0);
     const first = render(<Hub />);
