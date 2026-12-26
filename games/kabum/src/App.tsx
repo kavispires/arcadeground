@@ -98,7 +98,16 @@ export function App() {
   const phase = hud?.phase;
   useGamepadMenu(!session || showSettings || phase === 'paused' || phase === 'match_end');
 
-  const track: TrackId = session ? (session.config.boss ? 'boss' : session.config.arena) : 'menu';
+  // A level's song starts from the top on GO! (not under the intro) and stops at the match end for the jingle.
+  const [musicSession, setMusicSession] = useState<number | null>(null);
+  if (session && phase === 'playing' && musicSession !== session.id) setMusicSession(session.id);
+  const track: TrackId | null = !session
+    ? 'menu'
+    : musicSession !== session.id || phase === 'match_end'
+      ? null
+      : session.config.boss
+        ? 'boss'
+        : session.config.arena;
   const fusionReveal = hud?.fusionReveal === true;
   useEffect(() => {
     sound.muted = save.muted;

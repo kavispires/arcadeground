@@ -19,7 +19,7 @@ export class SoundEngine {
   private effectsVolume = 1;
   private noise: AudioBuffer | null = null;
   private music = createMusicPlayer();
-  private track: TrackId = 'menu';
+  private track: TrackId | null = 'menu';
   private musicVolume = 0;
   private musicRate = 1;
   private boomWindowStart = -Infinity;
@@ -31,11 +31,15 @@ export class SoundEngine {
     if (this.ctx && this.effects) this.effects.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.035);
   }
 
-  /** Loops a song on its own gain; switching tracks restarts it, the same track only changes the volume. */
-  setMusic(track: TrackId, volume: number): void {
+  /**
+   * Loops a song on its own gain; switching tracks restarts it, the same track only changes the volume.
+   * `null` stops the song, so the next track (even the same one) starts from the top.
+   */
+  setMusic(track: TrackId | null, volume: number): void {
     this.track = track;
     this.musicVolume = volume;
-    if (this.ctx && this.master) this.music.play(this.ctx, this.master, track, volume);
+    if (track === null) this.music.stop();
+    else if (this.ctx && this.master) this.music.play(this.ctx, this.master, track, volume);
   }
 
   /** Speeds the song up (and back down) without restarting it. */
@@ -267,12 +271,50 @@ export class SoundEngine {
           else this.arpeggio([523, 659, 784, 1046], 0.09, 'square', 0.13);
           break;
         case 'match_end':
-          this.arpeggio([523, 523, 784, 784, 880, 880, 1046], 0.1, 'square', 0.13);
+          if (event.winnerId === 'p1') this.winJingle();
+          else this.loseJingle();
           break;
         default:
           break;
       }
     }
+  }
+
+  /** A short major fanfare over a rising bass: the player won the match. */
+  private winJingle(): void {
+    const lead: [number, number, number][] = [
+      [523, 0, 0.12],
+      [659, 0.12, 0.12],
+      [784, 0.24, 0.12],
+      [1046, 0.36, 0.3],
+      [784, 0.72, 0.12],
+      [1046, 0.84, 0.9],
+    ];
+    for (const [f, at, len] of lead) this.tone(f, f, len, 'square', 0.13, at);
+    for (const [f, at] of [
+      [131, 0],
+      [196, 0.36],
+      [262, 0.84],
+    ] as const)
+      this.tone(f, f, 0.34, 'triangle', 0.2, at);
+    for (const f of [659, 784]) this.tone(f, f, 0.9, 'square', 0.06, 0.84);
+  }
+
+  /** A short minor tumble that sags at the end: the player lost (or drew) the match. */
+  private loseJingle(): void {
+    const lead: [number, number, number][] = [
+      [392, 0, 0.22],
+      [370, 0.26, 0.22],
+      [349, 0.52, 0.22],
+      [330, 0.78, 0.8],
+    ];
+    for (const [f, at, len] of lead) this.tone(f, f * (len > 0.5 ? 0.94 : 1), len, 'square', 0.12, at);
+    for (const [f, at] of [
+      [98, 0],
+      [87, 0.52],
+      [82, 0.78],
+    ] as const)
+      this.tone(f, f, 0.4, 'triangle', 0.2, at);
   }
 
   /** A dog barks: two quick yips with a breathy edge, on the effects channel. */
