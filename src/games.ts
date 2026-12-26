@@ -30,7 +30,7 @@ export const games: GameEntry[] = [
       en: ['Fighting', 'Single player', 'Arcade ladder'],
       pt: ['Luta', 'Um jogador', 'Modo arcade'],
     },
-    accent: '#facc15',
+    accent: '#ec4899',
     poster: 'td-fight/poster.jpg',
   },
   {
@@ -91,7 +91,7 @@ export const games: GameEntry[] = [
       pt: ['Ritmo', 'Música', 'Um jogador'],
     },
     accent: '#eab308',
-    hidden: true,
+    poster: 'josistas/poster.jpg',
   },
   {
     id: 'td-kart',

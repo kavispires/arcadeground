@@ -4,7 +4,7 @@
 > - **Naming:** the code id, folder, save key (`josistas:v1`), Vitest project (`josistas`) and MIDI script
 >   (`yarn midi:josistas`) use `josistas`, never `td-josistas`. Players see **"Escravos de Jó National League"**
 >   (EN) / **"Liga Nacional de Escravos de Jó"** (PT), never "TD Josistas". The hub card's title is EN-only (the
->   hub's `title` field is a plain string); its tagline and tags are EN/PT. The card is `hidden: true` for now.
+>   hub's `title` field is a plain string); its tagline and tags are EN/PT. The card shows `public/josistas/poster.jpg`.
 > - **UI language:** the whole UI is English + Brazilian Portuguese via `shared/i18n` (`src/i18n/text.ts`,
 >   `src/i18n/content.ts`); the karaoke lyrics stay Portuguese in both.
 > - **Purity:** `tempoMap.ts` and `melody.ts` live in `src/engine/` (not `src/audio/`) so the engine stays free

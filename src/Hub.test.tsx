@@ -54,7 +54,7 @@ describe('Hub', () => {
   });
 
   it('lists every visible game in a random order on each visit', () => {
-    const visible = ['Bia Pop!', 'Boss Battles', 'Kabum!', 'TD Fight', 'TD Kart'];
+    const visible = ['Bia Pop!', 'Boss Battles', 'Escravos de Jó National League', 'Kabum!', 'TD Fight', 'TD Kart'];
     const random = vi.spyOn(Math, 'random');
     random.mockReturnValue(0);
     const first = render(<Hub />);
@@ -87,7 +87,7 @@ describe('Hub', () => {
   it('keeps Hotline Pizza off the selection page', () => {
     render(<Hub />);
     expect(screen.queryByText('Hotline Pizza')).toBeNull();
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(5);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(6);
   });
 });
 
